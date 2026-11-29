@@ -9,6 +9,7 @@ use Telonio\Application\Forms\PasswordForm;
 use Telonio\Application\Forms\ProfiloForm;
 use SismaFramework\Core\HttpClasses\Request;
 use SismaFramework\Core\HttpClasses\Response;
+use SismaFramework\Security\HttpClasses\RememberMeAuthentication;
 
 /**
  * Gestione del profilo personale e cambio della propria password per
@@ -38,7 +39,7 @@ class ProfiloController extends SuiteController
         return $this->render->generateView('profilo/update', $this->vars, $form->getResponseType());
     }
 
-    public function password(Request $request): Response
+    public function password(Request $request, RememberMeAuthentication $accessoPersistente): Response
     {
         $password = new Password($this->dataMapper);
         $password->utente = $this->utente;
@@ -46,6 +47,7 @@ class ProfiloController extends SuiteController
         if ($this->isInvioValido($request, $form)) {
             $password = $form->resolveEntity();
             $this->dataMapper->save($password);
+            $this->revocaAccessoPersistente($accessoPersistente, $this->utente, $request, true);
             $this->aggiungiMessaggio('Password aggiornata.');
             return $this->router->redirect('profilo/update');
         }

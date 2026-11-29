@@ -6,6 +6,7 @@ use Telonio\Application\Entities\Studio;
 use Telonio\Application\Entities\Utente;
 use Telonio\Application\Enumerations\ModuloSuite;
 use Telonio\Application\Exceptions\AutenticazioneRichiestaException;
+use Telonio\Application\Models\TokenAccessoModel;
 use Telonio\Application\Models\UtenteModel;
 use SismaFramework\Core\BaseClasses\BaseController;
 use SismaFramework\Core\BaseClasses\BaseForm;
@@ -14,7 +15,9 @@ use SismaFramework\Core\HelperClasses\Debugger;
 use SismaFramework\Core\HelperClasses\Encryptor;
 use SismaFramework\Core\HelperClasses\Session;
 use SismaFramework\Core\HttpClasses\Request;
+use SismaFramework\Orm\CustomTypes\SismaDateTime;
 use SismaFramework\Orm\HelperClasses\DataMapper;
+use SismaFramework\Security\HttpClasses\RememberMeAuthentication;
 
 /**
  * Controller base delle aree riservate di tutti i moduli della suite:
@@ -45,7 +48,7 @@ abstract class SuiteController extends BaseController
 
     private function caricaUtente(): void
     {
-        if (Session::hasItem(self::SESSIONE_UTENTE) === false) {
+        if ((Session::hasItem(self::SESSIONE_UTENTE) === false) && ($this->ripristinaAccessoPersistente() === false)) {
             throw new AutenticazioneRichiestaException();
         }
         $utente = (new UtenteModel($this->dataMapper))->getEntityById((int) Session::getItem(self::SESSIONE_UTENTE));
@@ -55,6 +58,62 @@ abstract class SuiteController extends BaseController
         }
         $this->utente = $utente;
         $this->studio = $utente->studio;
+    }
+
+    /**
+     * Senza sessione (scaduta, o persa con il riavvio del server) ricostruisce
+     * l'accesso dal cookie dell'accesso persistente, se c'è: l'utente resta
+     * sulla pagina richiesta invece di tornare al login.
+     */
+    private function ripristinaAccessoPersistente(): bool
+    {
+        $request = new Request();
+        if (array_key_exists(\Config\REMEMBER_ME_COOKIE_NAME, $request->cookie) === false) {
+            return false;
+        }
+        return self::ripristinaAccesso($this->creaAccessoPersistente($request), $this->dataMapper);
+    }
+
+    protected function creaAccessoPersistente(Request $request): RememberMeAuthentication
+    {
+        $accessoPersistente = new RememberMeAuthentication($request);
+        $accessoPersistente->setRememberMeModelInterface(new TokenAccessoModel($this->dataMapper));
+        return $accessoPersistente;
+    }
+
+    /**
+     * Ricostruisce l'accesso dal cookie dell'accesso persistente; il model
+     * dei token deve essere già impostato.
+     */
+    public static function ripristinaAccesso(RememberMeAuthentication $accessoPersistente, DataMapper $dataMapper): bool
+    {
+        if ($accessoPersistente->checkRememberMe($dataMapper) === false) {
+            return false;
+        }
+        self::avviaSessione($accessoPersistente->getAuthenticableInterface(), $dataMapper);
+        return true;
+    }
+
+    public static function avviaSessione(Utente $utente, DataMapper $dataMapper): void
+    {
+        $utente->ultimoAccesso = new SismaDateTime();
+        $dataMapper->save($utente);
+        Session::setItem(self::SESSIONE_UTENTE, $utente->id);
+    }
+
+    /**
+     * Revoca l'accesso persistente dell'utente su tutti i dispositivi (cambio
+     * della password, disattivazione). Con $mantieniQuestoDispositivo il
+     * dispositivo corrente, se era ricordato, riceve un token nuovo: serve
+     * quando l'utente cambia la propria password.
+     */
+    protected function revocaAccessoPersistente(RememberMeAuthentication $accessoPersistente, Utente $utente, Request $request, bool $mantieniQuestoDispositivo = false): void
+    {
+        $accessoPersistente->setRememberMeModelInterface(new TokenAccessoModel($this->dataMapper));
+        $accessoPersistente->forgetAll($utente, $this->dataMapper);
+        if ($mantieniQuestoDispositivo && array_key_exists(\Config\REMEMBER_ME_COOKIE_NAME, $request->cookie)) {
+            $accessoPersistente->remember($utente, $this->dataMapper);
+        }
     }
 
     abstract protected function getModulo(): ?ModuloSuite;

@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.41.0-alpha] - 2026-11-29 - Accesso Persistente
+
+Versioni dei moduli: `Telonio` 0.9.0 (richiede SismaFramework 12.19.0); gli altri invariati.
+
+**Aggiornamento**: `aggiorna.sh` (cioè `sisma aggiorna-database`) crea con `Telonio/Database/schema.sql` la nuova tabella `token_accesso` (`CREATE TABLE IF NOT EXISTS`). Nessun passo manuale. Dopo l'aggiornamento eliminare `www/Cache/referenceCache.json`, se presente, per la nuova relazione tra `token_accesso` e `utente`.
+
+### ✨ Nuove Funzionalità
+
+#### `Telonio` 0.9.0 — accesso persistente ("Ricordami")
+
+- **Ricordami su questo dispositivo**: nuova casella nel login. La sessione scade dopo un'ora di inattività e si perdeva anche a ogni ricreazione del container PHP, per esempio con un aggiornamento. Con la casella selezionata l'utente resta riconosciuto per 30 giorni dall'accesso con la password, poi deve accedere di nuovo: quando la sessione non c'è più, l'accesso si ricostruisce dal cookie e l'utente resta sulla pagina richiesta invece di tornare al login.
+- **Sicurezza del token**: nel cookie ci sono un selettore e un validatore casuali, nel database (tabella `token_accesso`) solo l'hash del validatore. A ogni uso il token viene sostituito da uno nuovo, quindi un cookie copiato vale al più fino al successivo uso da parte dell'utente. Un validatore sbagliato per un selettore esistente fa revocare tutti i token dell'utente.
+- **Revoca**: il logout revoca il token del dispositivo. Il cambio della propria password revoca gli altri dispositivi e ne lascia riconosciuto solo quello in uso. La password reimpostata dall'amministratore o con `sisma studio amministratore` e la disattivazione dell'utente revocano tutti i token. I token degli utenti e degli studi disattivati non valgono.
+
+#### SismaFramework 12.19.0
+
+- **Framework aggiornato** da 12.17.0 a 12.19.0, che aggiunge `RememberMeAuthentication`, la classe `Cookie` e le costanti `REMEMBER_ME_*` e `AUTHENTICATION_REMEMBER_ME_FIELD`, riportate anche in `Config/configFramework.php` (cookie `telonioRicordami`).
+
+### 🔧 Modifiche
+
+- **Repository**: i file di configurazione locale di Claude Code (`.claude/`, `CLAUDE.md`, `CLAUDE.local.md`) non sono più tracciati.
+
 ## [0.40.0-alpha] - 2026-11-23 - Redditi ENC Completo, Stampa e Rimanenze nella Rettifica della Detrazione
 
 Versioni dei moduli: `Dichiarativi` 0.21.0; gli altri invariati.

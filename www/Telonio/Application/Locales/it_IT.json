@@ -51,6 +51,8 @@
                 "sottotitolo": "Suite gestionale per lo studio professionale",
                 "etichettaUtente": "Nome utente",
                 "etichettaPassword": "Password",
+                "etichettaRicordami": "Ricordami su questo dispositivo",
+                "aiutoRicordami": "Resti collegato per 30 giorni, anche quando la sessione scade. Non usarlo su un computer condiviso.",
                 "pulsanteAccedi": "Accedi",
                 "messaggioAccessoFallito": "Nome utente o password non corretti."
             }

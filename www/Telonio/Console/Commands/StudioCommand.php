@@ -9,6 +9,7 @@ use Telonio\Application\Forms\PasswordForm;
 use Telonio\Application\HelperClasses\CodiceFiscale;
 use Telonio\Application\HelperClasses\PartitaIva;
 use Telonio\Application\Models\PasswordModel;
+use Telonio\Application\Models\TokenAccessoModel;
 use Telonio\Application\Models\StudioModel;
 use Telonio\Application\Models\UtenteModel;
 use SismaFramework\Console\BaseClasses\BaseCommand;
@@ -194,6 +195,7 @@ OUTPUT;
         $utente->attivo = true;
         $this->dataMapper->save($utente);
         (new PasswordModel($this->dataMapper))->salvaPassword($utente, $password);
+        (new TokenAccessoModel($this->dataMapper))->revocaTokenUtente($utente);
         $this->dataMapper->commitTransaction($primaTransazione);
 
         $this->output(sprintf('Utente "%s" impostato come amministratore attivo dello studio "%s" con nuova password.', $utente->username, $studio->denominazione));

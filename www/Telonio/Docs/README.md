@@ -38,6 +38,18 @@ Per lo sviluppo, lo studio demo (`Studio Demo Associati`), l'utente
 amministratore `admin`/`admin` e l'operatore `operatore`/`operatore` vengono
 creati dalle fixture (`Application/Fixtures`) eseguendo `sisma fixtures`.
 
+## Accesso persistente
+
+La sessione scade dopo un'ora di inattività (`SESSION_LIFETIME`) e si perde quando il container PHP viene ricreato, per esempio con un aggiornamento. Con la casella **Ricordami su questo dispositivo** del login l'utente resta riconosciuto per 30 giorni (`REMEMBER_ME_LIFETIME` in `Config/configFramework.php`) dall'accesso con la password, poi deve accedere di nuovo: quando la sessione non c'è più, il cookie `telonioRicordami` ricostruisce l'accesso e l'utente resta sulla pagina richiesta.
+
+Il meccanismo è `RememberMeAuthentication` di SismaFramework:
+- nel cookie ci sono un selettore e un validatore casuali, nella tabella `token_accesso` solo l'hash del validatore;
+- a ogni ripristino il token viene sostituito da uno nuovo, quindi un cookie copiato vale al più fino al successivo uso da parte dell'utente; un validatore sbagliato per un selettore esistente fa revocare tutti i token dell'utente;
+- il logout revoca il token del dispositivo; il cambio della propria password revoca quelli degli altri dispositivi e ne dà uno nuovo a quello in uso; la password reimpostata dall'amministratore o con `sisma studio amministratore` e la disattivazione dell'utente li revocano tutti;
+- i token degli utenti disattivati o degli studi disattivati non valgono, e quelli scaduti vengono cancellati quando si presentano.
+
+Non va usato su un computer condiviso: chi lo apre entra con l'utente ricordato fino al logout.
+
 ## Modello dei dati
 
 | Entità | Contenuto |
@@ -45,6 +57,7 @@ creati dalle fixture (`Application/Fixtures`) eseguendo `sisma fixtures`.
 | `Studio` | studio professionale titolare dei dati (tenant): denominazione, codice fiscale (11 cifre per società/studi associati o 16 caratteri per professionista singolo), partita IVA, attivo sì/no |
 | `Utente` | operatore dello studio (`Studio`), username univoco, cognome, nome, e-mail, ruolo (`Enumerations\RuoloUtente`: `amministratore` o `operatore`), attivo sì/no, data e ora dell'ultimo accesso |
 | `Password` | hash bcrypt della password dell'utente con data di creazione; le password precedenti restano storicizzate ed è valida quella più recente |
+| `TokenAccesso` | token dell'accesso persistente ("Ricordami su questo dispositivo") di un utente su un dispositivo: selettore, hash del validatore, scadenza e data di creazione. Lo gestisce `RememberMeAuthentication` di SismaFramework (vedi [Accesso persistente](#accesso-persistente)) |
 | `CasellaPosta` | casella di posta in uscita dello studio, una per tipo (`Enumerations\TipoCasellaPosta`: e-mail ordinaria o PEC): server SMTP, porta, protezione (`Enumerations\CifraturaSmtp`: SSL/TLS, STARTTLS, nessuna), utente, password cifrata (`addEncryptedProperty`, vettore d'inizializzazione proprio), indirizzo e nome del mittente (vuoto: la denominazione dello studio) |
 
 Ogni utente appartiene sempre a uno studio (`utente.studio_id NOT NULL`):

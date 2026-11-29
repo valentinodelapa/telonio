@@ -7,6 +7,9 @@ use Telonio\Application\Entities\Studio;
 use Telonio\Application\Enumerations\RuoloUtente;
 use Telonio\Application\Models\PasswordModel;
 use Telonio\Application\Models\StudioModel;
+use Telonio\Application\Models\TokenAccessoModel;
+use Telonio\Application\Entities\TokenAccesso;
+use SismaFramework\Orm\CustomTypes\SismaDateTime;
 use Telonio\Application\Models\UtenteModel;
 use Telonio\Tests\SuiteTestCase;
 use SismaFramework\Core\HelperClasses\Encryptor;
@@ -119,5 +122,43 @@ class ModelsTest extends SuiteTestCase
 
         $this->testAdapter->accodaSelect([]);
         $this->assertFalse($passwordModel->verificaPassword($utente, 'SegretoSicuro123'));
+    }
+
+    public function testTokenAccessoModelValeSoloPerUtentiEStudiAttivi(): void
+    {
+        $tokenAccessoModel = new TokenAccessoModel($this->dataMapper);
+        $utente = $this->creaUtente($this->creaStudio(), RuoloUtente::operatore, 2, 'mario');
+        $scadenza = new SismaDateTime('+30 days');
+
+        $token = $tokenAccessoModel->createRememberMeInterface($utente, 'abc123', 'hash-del-validatore', $scadenza);
+        $this->assertInstanceOf(TokenAccesso::class, $token);
+        $this->assertSame($utente, $token->getAuthenticableInterface());
+        $this->assertSame('abc123', $token->selettore);
+        $this->assertSame('hash-del-validatore', $token->getTokenHash());
+        $this->assertSame($scadenza, $token->getExpirationDate());
+        $this->assertNotNull($token->dataCreazione);
+
+        // Utente e studio attivi -> il token
+        $this->testAdapter->accodaSelect([$token]);
+        $this->assertSame($token, $tokenAccessoModel->getRememberMeInterfaceBySelector('abc123'));
+
+        // Selettore sconosciuto -> null
+        $this->testAdapter->accodaSelect([]);
+        $this->assertNull($tokenAccessoModel->getRememberMeInterfaceBySelector('sconosciuto'));
+
+        // Utente disattivato -> null
+        $utente->attivo = false;
+        $this->testAdapter->accodaSelect([$token]);
+        $this->assertNull($tokenAccessoModel->getRememberMeInterfaceBySelector('abc123'));
+
+        // Studio disattivato -> null
+        $utente->attivo = true;
+        $utente->studio->attivo = false;
+        $this->testAdapter->accodaSelect([$token]);
+        $this->assertNull($tokenAccessoModel->getRememberMeInterfaceBySelector('abc123'));
+
+        // Token dell'utente
+        $this->testAdapter->accodaSelect([$token]);
+        $this->assertCount(1, $tokenAccessoModel->getRememberMeInterfaceCollectionByAuthenticableInterface($utente));
     }
 }

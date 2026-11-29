@@ -17,6 +17,7 @@ use SismaFramework\Core\Enumerations\ResponseType;
 use SismaFramework\Core\HttpClasses\Request;
 use SismaFramework\Core\HttpClasses\Response;
 use SismaFramework\Security\Enumerations\AccessControlEntry;
+use SismaFramework\Security\HttpClasses\RememberMeAuthentication;
 
 /**
  * Gestione degli operatori dello studio (riservata agli amministratori dello studio).
@@ -69,13 +70,16 @@ class UtenteController extends SuiteController
         return $this->generaVistaForm($utenteForm, $passwordForm);
     }
 
-    public function update(Request $request, Utente $utente): Response
+    public function update(Request $request, Utente $utente, RememberMeAuthentication $accessoPersistente): Response
     {
         UtentePermission::isAllowed($utente, AccessControlEntry::allow, $this->utente);
         $utenteForm = new UtenteForm($utente, $this->utente, $this->dataMapper);
         if ($this->isInvioValido($request, $utenteForm)) {
             $utente = $utenteForm->resolveEntity();
             $this->dataMapper->save($utente);
+            if ($utente->attivo === false) {
+                $this->revocaAccessoPersistente($accessoPersistente, $utente, $request);
+            }
             $this->aggiungiMessaggio('Dati dell\'utente aggiornati.');
             return $this->router->redirect('utente/index');
         }
@@ -100,7 +104,7 @@ class UtenteController extends SuiteController
         return $this->render->generateView('utente/form', $this->vars, $responseType);
     }
 
-    public function password(Request $request, Utente $utente): Response
+    public function password(Request $request, Utente $utente, RememberMeAuthentication $accessoPersistente): Response
     {
         UtentePermission::isAllowed($utente, AccessControlEntry::allow, $this->utente);
         $password = new Password($this->dataMapper);
@@ -109,6 +113,7 @@ class UtenteController extends SuiteController
         if ($this->isInvioValido($request, $form)) {
             $password = $form->resolveEntity();
             $this->dataMapper->save($password);
+            $this->revocaAccessoPersistente($accessoPersistente, $utente, $request, $utente->id === $this->utente->id);
             $this->aggiungiMessaggio('Password reimpostata per ' . $utente->getNomeCompleto() . '.');
             return $this->router->redirect('utente/index');
         }

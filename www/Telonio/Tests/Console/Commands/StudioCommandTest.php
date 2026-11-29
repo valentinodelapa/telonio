@@ -2,7 +2,9 @@
 
 namespace Telonio\Tests\Console\Commands;
 
+use Telonio\Application\Entities\TokenAccesso;
 use Telonio\Application\Enumerations\RuoloUtente;
+use SismaFramework\Orm\CustomTypes\SismaDateTime;
 use Telonio\Console\Commands\StudioCommand;
 use Telonio\Tests\SuiteTestCase;
 
@@ -103,6 +105,13 @@ class StudioCommandTest extends SuiteTestCase
         $operatoreEsistente->studio = $studioCfAlfa;
         $this->testAdapter->accodaSelect([$studioCfAlfa]); // getByCodiceFiscale
         $this->testAdapter->accodaSelect([$operatoreEsistente]); // getByUsername
+        $tokenAccesso = new TokenAccesso($this->dataMapper);
+        $tokenAccesso->id = 7;
+        $tokenAccesso->utente = $operatoreEsistente;
+        $tokenAccesso->selettore = 'abcdef0123456789abcdef01';
+        $tokenAccesso->hashValidatore = str_repeat('0', 64);
+        $tokenAccesso->dataScadenza = new SismaDateTime('+30 days');
+        $this->testAdapter->accodaSelect([$tokenAccesso]); // token dell'accesso persistente da revocare
 
         $reset = $this->eseguiComando(['0' => 'amministratore'], [
             'studio' => 'RSSMRA80A01H501U',
@@ -113,6 +122,8 @@ class StudioCommandTest extends SuiteTestCase
         $this->assertTrue($operatoreEsistente->attivo);
         $this->assertSame(RuoloUtente::amministratore, $operatoreEsistente->ruolo);
         $this->assertStringContainsString('impostato come amministratore attivo', $reset['output']);
+        $revoche = array_filter($this->testAdapter->queryEseguite, fn(array $query) => str_starts_with($query['cmd'], 'DELETE') && str_contains($query['cmd'], 'token_accesso'));
+        $this->assertCount(1, $revoche, 'La nuova password revoca gli accessi persistenti');
     }
 
     public function testAttivaEDisattivaStudio(): void

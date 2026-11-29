@@ -29,9 +29,14 @@ use Telonio\Application\HelperClasses\Html;
                             <label for="identificativo" class="form-label"><?= Html::e($etichettaUtente) ?></label>
                             <input type="text" class="form-control" id="identificativo" name="<?= Html::e(\Config\AUTHENTICATION_IDENTIFIER_FIELD) ?>" value="<?= Html::e($identificativo) ?>" autocomplete="username" required autofocus>
                         </div>
-                        <div class="mb-4">
+                        <div class="mb-3">
                             <label for="password" class="form-label"><?= Html::e($etichettaPassword) ?></label>
                             <input type="password" class="form-control" id="password" name="<?= Html::e(\Config\AUTHENTICATION_PASSWORD_FIELD) ?>" autocomplete="current-password" required>
+                        </div>
+                        <div class="form-check mb-4">
+                            <input type="checkbox" class="form-check-input" id="ricordami" name="<?= Html::e(\Config\AUTHENTICATION_REMEMBER_ME_FIELD) ?>" value="1"<?= $ricordami ? ' checked' : '' ?>>
+                            <label for="ricordami" class="form-check-label"><?= Html::e($etichettaRicordami) ?></label>
+                            <div class="form-text"><?= Html::e($aiutoRicordami) ?></div>
                         </div>
                         <button type="submit" class="btn btn-primary w-100"><?= Html::e($pulsanteAccedi) ?></button>
                     </form>

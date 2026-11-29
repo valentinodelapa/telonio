@@ -14,7 +14,10 @@ use Telonio\Application\Exceptions\AutenticazioneRichiestaException;
 use Telonio\Tests\SuiteTestCase;
 use SismaFramework\Core\Exceptions\AccessDeniedException;
 use SismaFramework\Core\HelperClasses\Encryptor;
+use SismaFramework\Core\HttpClasses\Request;
+use SismaFramework\Orm\HelperClasses\DataMapper;
 use SismaFramework\Security\HttpClasses\Authentication;
+use SismaFramework\Security\HttpClasses\RememberMeAuthentication;
 
 class ControllersTest extends SuiteTestCase
 {
@@ -49,8 +52,20 @@ class ControllersTest extends SuiteTestCase
 
         // Già autenticato -> redirect a home/index
         $this->autenticaUtente();
-        $controller->login($this->creaRequest([], [], [], 'GET'), $this->createStub(Authentication::class));
+        $controller->login($this->creaRequest([], [], [], 'GET'), $this->createStub(Authentication::class), $this->createStub(RememberMeAuthentication::class));
         $this->assertSame('home/index', $stato->redirectUrl);
+
+        // Non autenticato, pagina di login con cookie dell'accesso persistente valido -> accesso ripristinato
+        $_SESSION = [];
+        $stato->redirectUrl = null;
+        $utenteRicordato = $this->creaUtente();
+        $accessoRipristinato = $this->createMock(RememberMeAuthentication::class);
+        $accessoRipristinato->expects($this->once())->method('checkRememberMe')->willReturn(true);
+        $accessoRipristinato->method('getAuthenticableInterface')->willReturn($utenteRicordato);
+        $controller->login($this->creaRequest([], [], [], 'GET'), $this->createStub(Authentication::class), $accessoRipristinato);
+        $this->assertSame('home/index', $stato->redirectUrl);
+        $this->assertSame($utenteRicordato->id, $_SESSION[SuiteController::SESSIONE_UTENTE]);
+        $this->assertNotNull($utenteRicordato->ultimoAccesso);
 
         // Non autenticato, form inviato e valido -> salva ultimoAccesso e imposta sessione
         $_SESSION = [];
@@ -60,10 +75,22 @@ class ControllersTest extends SuiteTestCase
         $authValida->method('checkAuthenticable')->willReturn(true);
         $authValida->method('getAuthenticableInterface')->willReturn($utente);
 
-        $controller->login($this->creaRequest(), $authValida);
+        $senzaRicordami = $this->createMock(RememberMeAuthentication::class);
+        $senzaRicordami->expects($this->never())->method('checkRememberMe');
+        $senzaRicordami->method('isRememberMeRequested')->willReturn(false);
+        $senzaRicordami->expects($this->never())->method('remember');
+        $controller->login($this->creaRequest(), $authValida, $senzaRicordami);
         $this->assertSame('home/index', $stato->redirectUrl);
         $this->assertSame($utente->id, $_SESSION[SuiteController::SESSIONE_UTENTE]);
         $this->assertNotNull($utente->ultimoAccesso);
+
+        // Form valido con "Ricordami" -> token dell'accesso persistente per l'utente
+        $_SESSION = [];
+        $conRicordami = $this->createMock(RememberMeAuthentication::class);
+        $conRicordami->method('isRememberMeRequested')->willReturn(true);
+        $conRicordami->expects($this->once())->method('remember')->with($utente, $this->dataMapper);
+        $controller->login($this->creaRequest([\Config\AUTHENTICATION_REMEMBER_ME_FIELD => '1']), $authValida, $conRicordami);
+        $this->assertSame($utente->id, $_SESSION[SuiteController::SESSIONE_UTENTE]);
 
         // Non autenticato, accesso fallito -> render vista login con accessoFallito = true
         $_SESSION = [];
@@ -71,19 +98,26 @@ class ControllersTest extends SuiteTestCase
         $authFallita->method('isSubmitted')->willReturn(true);
         $authFallita->method('checkAuthenticable')->willReturn(false);
 
-        $controller->login($this->creaRequest([\Config\AUTHENTICATION_IDENTIFIER_FIELD => 'mario']), $authFallita);
+        $ricordamiRichiesto = $this->createStub(RememberMeAuthentication::class);
+        $ricordamiRichiesto->method('isRememberMeRequested')->willReturn(true);
+        $controller->login($this->creaRequest([\Config\AUTHENTICATION_IDENTIFIER_FIELD => 'mario']), $authFallita, $ricordamiRichiesto);
         $this->assertSame('auth/login', $stato->vista);
         $this->assertTrue($stato->vars['accessoFallito']);
         $this->assertSame('mario', $stato->vars['identificativo']);
+        $this->assertTrue($stato->vars['ricordami']);
 
         // Logout con GET o token CSRF non valido -> redirect a home/index
         $this->autenticaUtente($utente);
-        $controller->logout($this->creaRequest([], [], [], 'GET'));
+        $logoutRifiutato = $this->createMock(RememberMeAuthentication::class);
+        $logoutRifiutato->expects($this->never())->method('forget');
+        $controller->logout($this->creaRequest([], [], [], 'GET'), $logoutRifiutato);
         $this->assertSame('home/index', $stato->redirectUrl);
 
         // Logout con POST e CSRF valido -> redirect a auth/login
         $this->autenticaUtente($utente);
-        $controller->logout($this->creaRequest([], [], [], 'POST', true));
+        $logout = $this->createMock(RememberMeAuthentication::class);
+        $logout->expects($this->once())->method('forget')->with($this->dataMapper);
+        $controller->logout($this->creaRequest([], [], [], 'POST', true), $logout);
         $this->assertSame('auth/login', $stato->redirectUrl);
     }
 
@@ -147,11 +181,17 @@ class ControllersTest extends SuiteTestCase
         $passwordAttuale->password = Encryptor::getBlowfishHash('VecchiaPassword123');
         $this->testAdapter->accodaSelect([$passwordAttuale]);
 
-        $controllerSuccessivo->password($this->creaRequest([
+        // revoca gli accessi persistenti e, se questo dispositivo era ricordato, gli dà un token nuovo
+        $richiestaPassword = $this->creaRequest([
             'passwordAttuale' => 'VecchiaPassword123',
             'password' => 'NuovaPassword456',
             'confermaPassword' => 'NuovaPassword456',
-        ]));
+        ]);
+        $richiestaPassword->cookie = [\Config\REMEMBER_ME_COOKIE_NAME => 'abc123:def456'];
+        $accessoPersistente = $this->createMock(RememberMeAuthentication::class);
+        $accessoPersistente->expects($this->once())->method('forgetAll')->with($utente, $this->dataMapper);
+        $accessoPersistente->expects($this->once())->method('remember')->with($utente, $this->dataMapper);
+        $controllerSuccessivo->password($richiestaPassword, $accessoPersistente);
         $this->assertSame('profilo/update', $stato->redirectUrl);
 
         // Invio con CSRF non valido -> AccessDeniedException
@@ -219,15 +259,98 @@ class ControllersTest extends SuiteTestCase
             'email' => 'marco@studio.it',
             'ruolo' => 'operatore',
             'attivo' => '1',
-        ]), $operatore);
+        ]), $operatore, $this->creaAccessoPersistenteNonRevocato());
         $this->assertSame('utente/index', $stato->redirectUrl);
         $this->assertSame('Modificato', $operatore->cognome);
 
-        // Reimposta password valido
-        $controller->password($this->creaRequest([
+        // Disattivazione -> revoca gli accessi persistenti dell'operatore
+        $this->testAdapter->accodaSelect([$operatore]); // esisteUsername (stesso utente)
+        $this->testAdapter->accodaSelect([$admin]); // contaAmministratoriAttivi
+        $disattivazione = $this->createMock(RememberMeAuthentication::class);
+        $disattivazione->expects($this->once())->method('forgetAll')->with($operatore, $this->dataMapper);
+        $disattivazione->expects($this->never())->method('remember');
+        $controller->update($this->creaRequest([
+            'username' => 'operatore1',
+            'cognome' => 'Modificato',
+            'nome' => 'Marco',
+            'email' => 'marco@studio.it',
+            'ruolo' => 'operatore',
+        ]), $operatore, $disattivazione);
+        $this->assertSame('utente/index', $stato->redirectUrl);
+        $this->assertFalse($operatore->attivo);
+
+        // Reimposta password valido: revoca gli accessi persistenti dell'operatore, senza
+        // dare un token nuovo al dispositivo dell'amministratore
+        $richiestaPassword = $this->creaRequest([
             'password' => 'NuovaPassOperatore99',
             'confermaPassword' => 'NuovaPassOperatore99',
-        ]), $operatore);
+        ]);
+        $richiestaPassword->cookie = [\Config\REMEMBER_ME_COOKIE_NAME => 'abc123:def456'];
+        $reimpostazione = $this->createMock(RememberMeAuthentication::class);
+        $reimpostazione->expects($this->once())->method('forgetAll')->with($operatore, $this->dataMapper);
+        $reimpostazione->expects($this->never())->method('remember');
+        $controller->password($richiestaPassword, $operatore, $reimpostazione);
         $this->assertSame('utente/index', $stato->redirectUrl);
+    }
+
+    private function creaAccessoPersistenteNonRevocato(): RememberMeAuthentication
+    {
+        $accessoPersistente = $this->createMock(RememberMeAuthentication::class);
+        $accessoPersistente->expects($this->never())->method('forgetAll');
+        return $accessoPersistente;
+    }
+
+    private function creaProfiloControllerConAccessoPersistente(RememberMeAuthentication $accessoPersistente): ProfiloController
+    {
+        return new class($this->dataMapper, $accessoPersistente) extends ProfiloController {
+
+            public function __construct(DataMapper $dataMapper, private RememberMeAuthentication $accessoDiProva)
+            {
+                parent::__construct($dataMapper);
+            }
+
+            #[\Override]
+            protected function creaAccessoPersistente(Request $request): RememberMeAuthentication
+            {
+                return $this->accessoDiProva;
+            }
+        };
+    }
+
+    public function testSuiteControllerRipristinaLAccessoDalCookie(): void
+    {
+        $stato = $this->catturaRenderERouter();
+        $utente = $this->creaUtente();
+        $accessoPersistente = $this->createMock(RememberMeAuthentication::class);
+        $accessoPersistente->expects($this->once())->method('checkRememberMe')->with($this->dataMapper)->willReturn(true);
+        $accessoPersistente->method('getAuthenticableInterface')->willReturn($utente);
+        $this->testAdapter->accodaSelect([$utente]); // caricaUtente dopo il ripristino
+        $_COOKIE[\Config\REMEMBER_ME_COOKIE_NAME] = 'abc123:def456';
+        try {
+            $controller = $this->creaProfiloControllerConAccessoPersistente($accessoPersistente);
+        } finally {
+            unset($_COOKIE[\Config\REMEMBER_ME_COOKIE_NAME]);
+        }
+        $this->assertSame($utente->id, $_SESSION[SuiteController::SESSIONE_UTENTE]);
+        $this->assertNotNull($utente->ultimoAccesso);
+        $controller->update($this->creaRequest([], [], [], 'GET', false));
+        $this->assertSame('profilo/update', $stato->vista);
+        $this->assertSame($utente, $stato->vars['utente']);
+    }
+
+    public function testSuiteControllerConCookieNonValidoRichiedeLAccesso(): void
+    {
+        $this->catturaRenderERouter();
+        $accessoPersistente = $this->createStub(RememberMeAuthentication::class);
+        $accessoPersistente->method('checkRememberMe')->willReturn(false);
+        $_COOKIE[\Config\REMEMBER_ME_COOKIE_NAME] = 'abc123:def456';
+        try {
+            $this->creaProfiloControllerConAccessoPersistente($accessoPersistente);
+            $this->fail('Attesa AutenticazioneRichiestaException');
+        } catch (AutenticazioneRichiestaException) {
+            $this->assertArrayNotHasKey(SuiteController::SESSIONE_UTENTE, $_SESSION);
+        } finally {
+            unset($_COOKIE[\Config\REMEMBER_ME_COOKIE_NAME]);
+        }
     }
 }

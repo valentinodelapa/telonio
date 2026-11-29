@@ -9,6 +9,8 @@ www/.phpunit.cache/
 !.env.example
 /backups/
 .claude/
+CLAUDE.md
+CLAUDE.local.md
 nbproject/
 /rclone/
 /.aggiornamenti/

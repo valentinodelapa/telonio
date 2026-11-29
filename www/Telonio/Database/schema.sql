@@ -1,8 +1,8 @@
 -- =====================================================
 -- Telonio - modulo base della suite
 -- =====================================================
--- Studi (tenant), utenti e password, caselle di posta in uscita, registro
--- degli aggiornamenti del database. Lo esegue "sisma aggiorna-database" (come root, prima degli
+-- Studi (tenant), utenti e password, token dell'accesso persistente, caselle
+-- di posta in uscita, registro degli aggiornamenti del database. Lo esegue "sisma aggiorna-database" (come root, prima degli
 -- script dei moduli applicativi). I dati demo (studio e utente admin) si
 -- caricano con le fixture: sisma fixtures.
 
@@ -40,6 +40,24 @@ CREATE TABLE IF NOT EXISTS `password` (
   KEY `idx_password_utente` (`utente_id`, `data_creazione`),
   CONSTRAINT `fk_password_utente` FOREIGN KEY (`utente_id`) REFERENCES `utente` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Accesso persistente ("ricordami"): un token per utente e dispositivo, gestito
+-- da RememberMeAuthentication di SismaFramework. Il cookie contiene selettore e
+-- validatore; del validatore si salva solo l'hash (sha256). Il token viene
+-- sostituito a ogni uso e revocato al logout e al cambio della password.
+CREATE TABLE IF NOT EXISTS `token_accesso` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `utente_id` INT UNSIGNED NOT NULL,
+  `selettore` VARCHAR(64) NOT NULL,
+  `hash_validatore` VARCHAR(128) NOT NULL COMMENT 'Hash del validatore del cookie',
+  `data_scadenza` DATETIME NOT NULL,
+  `data_creazione` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_token_accesso_selettore` (`selettore`),
+  KEY `idx_token_accesso_utente` (`utente_id`),
+  CONSTRAINT `fk_token_accesso_utente` FOREIGN KEY (`utente_id`) REFERENCES `utente` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+COMMENT='Token dell accesso persistente degli utenti (ricordami)';
 
 -- Caselle da cui lo studio invia i documenti ai clienti, una per tipo
 -- (e-mail ordinaria e PEC). La password è cifrata dall'ORM con
