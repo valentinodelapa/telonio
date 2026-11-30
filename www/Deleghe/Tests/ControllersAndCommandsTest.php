@@ -41,6 +41,8 @@ use Deleghe\Console\Commands\TabelleF24Command;
 use Anagrafica\Application\Entities\Recapito;
 use Anagrafica\Application\Enumerations\TipoRecapito;
 use Deleghe\Application\Enumerations\CanaleConsegna;
+use Deleghe\Application\Enumerations\CanalePagamento;
+use Deleghe\Application\Services\MessaggioDelega;
 use PHPMailer\PHPMailer\PHPMailer;
 use Telonio\Application\Entities\CasellaPosta;
 use Telonio\Application\Enumerations\CifraturaSmtp;
@@ -220,7 +222,7 @@ class ControllersAndCommandsTest extends SuiteTestCase
                 new TestResultSet([]), // anteprima -> getPerSezione
                 new TestResultSet([]), // getDomicilio
         );
-        $delegaController->stampa($delega, false);
+        $delegaController->stampa($this->creaRequest([], [], [], 'GET'), $delega, false);
         $this->assertSame('delega/stampa', $this->cattura->vista);
 
         // delete delega in bozza
@@ -326,7 +328,7 @@ class ControllersAndCommandsTest extends SuiteTestCase
         };
 
         // PDF: le pagine della stampa sullo sfondo del modello ufficiale
-        $controller->pdf($delega, true);
+        $controller->pdf($this->creaRequest([], [], [], 'GET'), $delega, true);
         $this->assertSame('delega/pdf', $this->cattura->vista);
         $this->assertStringStartsWith('%PDF-', $this->cattura->vars['contenuto']);
         $this->assertSame('F24_2026-06-16_RSSMRA80A01H501U.pdf', $this->cattura->vars['nomeFile']);
@@ -387,6 +389,248 @@ class ControllersAndCommandsTest extends SuiteTestCase
 
         $this->assertSame(CanaleConsegna::email, CanaleConsegna::daCasella(TipoCasellaPosta::email));
         $this->assertSame('PEC', CanaleConsegna::pec->getLabel());
+    }
+
+    /**
+     * Elenco delle deleghe dello studio: ZIP dei PDF con la consegna al
+     * cliente, cambio di stato massivo, consegna dalla stampa della delega.
+     */
+    public function testElencoZipEStatoMassivo(): void
+    {
+        $soggetto = $this->creaSoggettoTest();
+        $deleghe = [];
+        foreach ([11 => StatoDelega::confermata, 12 => StatoDelega::consegnata, 13 => StatoDelega::bozza] as $id => $stato) {
+            $delega = new Delega($this->dataMapper);
+            $delega->id = $id;
+            $delega->studio = $this->studioPredefinito;
+            $delega->soggetto = $soggetto;
+            $delega->modello = ModelloF24::ordinario;
+            $delega->scadenza = new SismaDate('2026-06-16');
+            $delega->stato = $stato;
+            $deleghe[$id] = $delega;
+        }
+        $deleghe[12]->dataConsegna = new SismaDate('2026-06-10');
+        $deleghe[12]->canaleConsegna = CanaleConsegna::email;
+        $this->testAdapter->impostaSelectCallback(function (string $query, array $valori) use ($deleghe) {
+            if (preg_match('/FROM\s+`?delega`?\s/i', $query) !== 1) {
+                return str_contains($query, 'COUNT') ? TestResultSet::conteggio(0) : new TestResultSet([]);
+            }
+            if (str_contains($query, 'COUNT')) {
+                return TestResultSet::conteggio(count($deleghe));
+            }
+            if (str_contains($query, 'studio') === false) {
+                foreach ($valori as $valore) {
+                    if (is_int($valore) || ctype_digit((string) $valore)) {
+                        return new TestResultSet(isset($deleghe[(int) $valore]) ? [$deleghe[(int) $valore]] : []);
+                    }
+                }
+            }
+            return new TestResultSet(array_values($deleghe));
+        });
+        $this->accodaUtente();
+        $controller = new DelegaController($this->dataMapper);
+
+        // elenco filtrato
+        $controller->elenco('C', '2026-06-01', '2026-06-30');
+        $this->assertSame('delega/elenco', $this->cattura->vista);
+        $this->assertCount(3, $this->cattura->vars['voci']);
+        $this->assertSame(StatoDelega::confermata, $this->cattura->vars['filtri']['stato']);
+        $this->assertSame('2026-06-01', $this->cattura->vars['filtri']['dal']->format('Y-m-d'));
+        $controller->elenco('tutti');
+        $this->assertNull($this->cattura->vars['filtri']['stato']);
+        $this->assertNull($this->cattura->vars['filtri']['dal']);
+
+        // ZIP senza deleghe o con la consegna senza canale: si torna all'elenco senza cambiare nulla
+        $controller->zip($this->creaRequest(['filtroStato' => 'C']));
+        $this->assertSame('delega/elenco/stato/C', $this->cattura->redirectUrl);
+        $controller->zip($this->creaRequest(['deleghe' => ['11'], 'consegna' => '1', 'canaleConsegnaZip' => '', 'filtroStato' => 'C', 'filtroDal' => '2026-06-01']));
+        $this->assertSame('delega/elenco/stato/C/dal/2026-06-01', $this->cattura->redirectUrl);
+        $this->assertSame(StatoDelega::confermata, $deleghe[11]->stato);
+
+        // ZIP con la consegna: un PDF per delega (nome con un numero se ripetuto), la confermata diventa consegnata
+        $controller->zip($this->creaRequest(['deleghe' => ['11', '13', '99'], 'copie' => '1', 'conferma' => '1', 'consegna' => '1', 'canaleConsegnaZip' => 'M', 'segnaleDownload' => 'abc123']));
+        $this->assertSame('delega/pdf', $this->cattura->vista);
+        $this->assertSame('application/zip', $this->cattura->vars['tipoContenuto']);
+        $this->assertSame('abc123', $this->cattura->vars['segnaleDownload']);
+        $this->assertMatchesRegularExpression('/^Deleghe_F24_\d{8}_\d{6}\.zip$/', $this->cattura->vars['nomeFile']);
+        $file = tempnam(sys_get_temp_dir(), 'test-zip-');
+        file_put_contents($file, $this->cattura->vars['contenuto']);
+        $archivio = new \ZipArchive();
+        $this->assertTrue($archivio->open($file));
+        $nomi = [];
+        for ($indice = 0; $indice < $archivio->numFiles; $indice++) {
+            $nomi[] = $archivio->getNameIndex($indice);
+            $this->assertStringStartsWith('%PDF-', $archivio->getFromIndex($indice));
+        }
+        $archivio->close();
+        unlink($file);
+        $this->assertSame(['F24_2026-06-16_RSSMRA80A01H501U.pdf', 'F24_2026-06-16_RSSMRA80A01H501U_2.pdf'], $nomi);
+        $this->assertSame(StatoDelega::consegnata, $deleghe[11]->stato);
+        $this->assertSame(CanaleConsegna::aMano, $deleghe[11]->canaleConsegna);
+        $this->assertSame((new SismaDate())->format('Y-m-d'), $deleghe[11]->dataConsegna->format('Y-m-d'));
+        $this->assertSame(StatoDelega::bozza, $deleghe[13]->stato);
+
+        // quietanza massiva: per le deleghe consegnate serve il canale del pagamento
+        $controller->statoMassivo($this->creaRequest(['deleghe' => ['11', '12', '13'], 'nuovoStato' => 'Q', 'filtroStato' => 'tutti', 'filtroDal' => '2026-06-01']));
+        $this->assertSame('delega/elenco/stato/tutti/dal/2026-06-01', $this->cattura->redirectUrl);
+        $this->assertSame(StatoDelega::consegnata, $deleghe[11]->stato);
+        $controller->statoMassivo($this->creaRequest(['deleghe' => ['11', '12', '13'], 'nuovoStato' => 'Q', 'canalePagamento' => 'H', 'dataQuietanza' => '']));
+        foreach ([11, 12] as $id) {
+            $this->assertSame(StatoDelega::quietanzata, $deleghe[$id]->stato);
+            $this->assertSame('2026-06-16', $deleghe[$id]->dataQuietanza->format('Y-m-d'));
+            $this->assertSame(CanalePagamento::homeBanking, $deleghe[$id]->canalePagamento);
+        }
+        $this->assertSame(StatoDelega::bozza, $deleghe[13]->stato);
+
+        // conferma massiva: la bozza senza versamenti ha errori e resta in bozza; nessun passaggio all'indietro
+        $controller->statoMassivo($this->creaRequest(['deleghe' => ['13'], 'nuovoStato' => 'C']));
+        $this->assertSame(StatoDelega::bozza, $deleghe[13]->stato);
+        $controller->statoMassivo($this->creaRequest(['deleghe' => ['11'], 'nuovoStato' => 'B']));
+        $this->assertSame(StatoDelega::quietanzata, $deleghe[11]->stato);
+        $this->assertSame('delega/elenco/stato/tutti', $this->cattura->redirectUrl);
+
+        // stampa della bozza con errori e "conferma": resta in bozza (stampa con la filigrana)
+        $controller->stampa($this->creaRequest(['conferma' => '1', 'consegna' => '1', 'canaleConsegna' => 'M']), $deleghe[13]);
+        $this->assertSame('delega/stampa', $this->cattura->vista);
+        $this->assertSame(StatoDelega::bozza, $deleghe[13]->stato);
+        $this->assertNull($deleghe[13]->dataConsegna);
+
+        // stampa e PDF della delega confermata con "segna come consegnata"
+        $deleghe[13]->stato = StatoDelega::confermata;
+        $controller->pdf($this->creaRequest([], [], [], 'GET'), $deleghe[13], true);
+        $this->assertSame(StatoDelega::confermata, $deleghe[13]->stato);
+        $controller->stampa($this->creaRequest(['consegna' => '1', 'canaleConsegna' => 'X', 'segnaleDownload' => 'zz99']), $deleghe[13]);
+        $this->assertSame('delega/stampa', $this->cattura->vista);
+        $this->assertSame(StatoDelega::consegnata, $deleghe[13]->stato);
+        $this->assertSame(CanaleConsegna::altro, $deleghe[13]->canaleConsegna);
+        $this->assertSame('zz99', $this->cattura->vars['segnaleDownload']);
+        $this->testAdapter->impostaSelectCallback(null);
+    }
+
+    public function testInvioMassivoAiClienti(): void
+    {
+        $ambiente = getenv('MAIL_HOST');
+        putenv('MAIL_HOST');
+        try {
+            $this->verificaInvioMassivo();
+        } finally {
+            putenv($ambiente === false ? 'MAIL_HOST' : 'MAIL_HOST=' . $ambiente);
+        }
+    }
+
+    private function verificaInvioMassivo(): void
+    {
+        $conRecapiti = $this->creaSoggettoTest();
+        $senzaRecapiti = $this->creaSoggettoTest(2);
+        $senzaRecapiti->nominativo = 'Bianchi Anna';
+        $deleghe = [];
+        foreach ([21 => [StatoDelega::confermata, $conRecapiti], 22 => [StatoDelega::bozza, $conRecapiti], 23 => [StatoDelega::consegnata, $conRecapiti], 24 => [StatoDelega::confermata, $senzaRecapiti]] as $id => [$stato, $soggetto]) {
+            $delega = new Delega($this->dataMapper);
+            $delega->id = $id;
+            $delega->studio = $this->studioPredefinito;
+            $delega->soggetto = $soggetto;
+            $delega->modello = ModelloF24::ordinario;
+            $delega->scadenza = new SismaDate('2026-07-16');
+            $delega->stato = $stato;
+            $deleghe[$id] = $delega;
+        }
+        $pec = new CasellaPosta($this->dataMapper);
+        $pec->id = 1;
+        $pec->studio = $this->studioPredefinito;
+        $pec->tipoCasella = TipoCasellaPosta::pec;
+        $pec->host = 'smtps.pec.aruba.it';
+        $pec->porta = 465;
+        $pec->cifratura = CifraturaSmtp::sslTls;
+        $pec->indirizzo = 'studio@pec.it';
+        $recapiti = [];
+        foreach ([[TipoRecapito::email, 'mario@example.com', true], [TipoRecapito::pec, 'mario.rossi@pec.it', true]] as $indice => [$tipo, $valore, $principale]) {
+            $recapito = new Recapito($this->dataMapper);
+            $recapito->id = $indice + 1;
+            $recapito->soggetto = $conRecapiti;
+            $recapito->tipoRecapito = $tipo;
+            $recapito->valore = $valore;
+            $recapito->principale = $principale;
+            $recapiti[] = $recapito;
+        }
+        $this->testAdapter->impostaSelectCallback(function (string $query, array $valori) use ($deleghe, $pec, $recapiti) {
+            if (str_contains($query, 'casella_posta')) {
+                return new TestResultSet(in_array(TipoCasellaPosta::email->value, $valori, true) ? [] : [$pec]);
+            }
+            if (str_contains($query, 'recapito')) {
+                return new TestResultSet(in_array(1, array_map('intval', $valori), true) ? $recapiti : []);
+            }
+            if ((preg_match('/FROM\s+`?delega`?\s/i', $query) === 1) && (str_contains($query, 'COUNT') === false)) {
+                foreach ($valori as $valore) {
+                    if (is_numeric($valore) && isset($deleghe[(int) $valore])) {
+                        return new TestResultSet([$deleghe[(int) $valore]]);
+                    }
+                }
+                return new TestResultSet(array_values($deleghe));
+            }
+            return str_contains($query, 'COUNT') ? TestResultSet::conteggio(0) : new TestResultSet([]);
+        });
+        $inviati = [];
+        $esito = true;
+        $this->accodaUtente();
+        $controller = new class($this->dataMapper, $inviati, $esito) extends DelegaController {
+
+            public function __construct(DataMapper $dataMapper, private array &$inviati, private bool &$esito)
+            {
+                parent::__construct($dataMapper);
+            }
+
+            #[\Override]
+            protected function getInvioPosta(): InvioPosta
+            {
+                return new InvioPosta($this->dataMapper, function (PHPMailer $mailer): bool {
+                    $this->inviati[] = $mailer;
+                    return $this->esito && $mailer->preSend();
+                });
+            }
+        };
+
+        // elenco: solo la PEC è configurata, modelli del messaggio proposti
+        $controller->elenco('C');
+        $this->assertSame([TipoCasellaPosta::pec], $this->cattura->vars['caselleConfigurate']);
+        $this->assertSame(MessaggioDelega::MODELLO_TESTO, $this->cattura->vars['modelloTesto']);
+
+        // segnaposto sconosciuto o casella non configurata: nessun invio
+        $dati = ['deleghe' => ['21', '22', '23', '24'], 'regolaCasella' => 'PE', 'oggettoInvio' => 'F24 {scadenza}', 'testoInvio' => "Gentile {nome},\r\nimporto {importo} {iban}", 'confermaInvio' => '1', 'copieInvio' => '1', 'filtroStato' => 'C'];
+        $controller->invioMassivo($this->creaRequest($dati));
+        $this->assertSame('delega/elenco/stato/C', $this->cattura->redirectUrl);
+        $controller->invioMassivo($this->creaRequest(['regolaCasella' => 'E', 'testoInvio' => 'Testo'] + $dati));
+        $this->assertCount(0, $inviati);
+
+        // invio riuscito via PEC alla delega confermata; bozza con errori, consegnata e cliente senza recapiti esclusi
+        $dati['testoInvio'] = "Gentile {nome},\r\nimporto € {importo}.\r\n{studio}";
+        $controller->invioMassivo($this->creaRequest($dati));
+        $this->assertCount(1, $inviati);
+        $this->assertSame([['mario.rossi@pec.it', '']], $inviati[0]->getToAddresses());
+        $this->assertSame('F24 16/07/2026', $inviati[0]->Subject);
+        $this->assertSame("Gentile Mario Rossi,\nimporto € 0,00.\n" . $this->studioPredefinito->denominazione, $inviati[0]->Body);
+        $this->assertSame('F24_2026-07-16_RSSMRA80A01H501U.pdf', $inviati[0]->getAttachments()[0][1]);
+        $this->assertSame(StatoDelega::consegnata, $deleghe[21]->stato);
+        $this->assertSame(CanaleConsegna::pec, $deleghe[21]->canaleConsegna);
+        $this->assertSame('mario.rossi@pec.it', $deleghe[21]->destinatarioConsegna);
+        $this->assertSame(StatoDelega::bozza, $deleghe[22]->stato);
+        $this->assertNull($deleghe[23]->destinatarioConsegna);
+        $this->assertSame(StatoDelega::confermata, $deleghe[24]->stato);
+        $this->assertNull($deleghe[24]->dataConsegna);
+
+        // invio rifiutato dal server: la delega resta confermata
+        $esito = false;
+        $deleghe[21]->stato = StatoDelega::confermata;
+        $deleghe[21]->dataConsegna = null;
+        $controller->invioMassivo($this->creaRequest(['deleghe' => ['21']] + $dati));
+        $this->assertCount(2, $inviati);
+        $this->assertSame(StatoDelega::confermata, $deleghe[21]->stato);
+        $this->assertNull($deleghe[21]->dataConsegna);
+        $this->testAdapter->impostaSelectCallback(null);
+
+        // segnaposto dei modelli
+        $this->assertSame(['iban'], MessaggioDelega::getSegnapostoSconosciuti('{nome} {iban} {nome}'));
+        $this->assertSame([], MessaggioDelega::getSegnapostoSconosciuti(MessaggioDelega::MODELLO_OGGETTO . MessaggioDelega::MODELLO_TESTO));
+        $this->assertSame('Mario Rossi', MessaggioDelega::getNomeSaluto($senzaRecapiti));
     }
 
     public function testIntermediarioInvioRavvedimentoAndSanzioneControllers(): void

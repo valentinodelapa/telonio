@@ -71,11 +71,19 @@ document.querySelectorAll('.autocompleta').forEach(function (contenitore) {
 });
 
 /*
- * Conferma prima di inviare i form distruttivi (data-conferma="messaggio").
+ * Conferma prima di inviare i form distruttivi (data-conferma="messaggio"),
+ * anche per un solo pulsante del form (es. un invio che non si annulla).
  */
 document.querySelectorAll('form[data-conferma]').forEach(function (form) {
     form.addEventListener('submit', function (evento) {
         if (!window.confirm(form.dataset.conferma)) {
+            evento.preventDefault();
+        }
+    });
+});
+document.querySelectorAll('button[data-conferma]').forEach(function (pulsante) {
+    pulsante.addEventListener('click', function (evento) {
+        if (!window.confirm(pulsante.dataset.conferma)) {
             evento.preventDefault();
         }
     });
@@ -108,5 +116,35 @@ document.querySelectorAll('input[data-proponi]').forEach(function (scelta) {
         if (campo && scelta.checked && (scelta.dataset.valore !== '') && ((campo.value === '') || (proposti.indexOf(campo.value) !== -1))) {
             campo.value = scelta.dataset.valore;
         }
+    });
+});
+
+/*
+ * Form di stampa o download che possono cambiare lo stato (es. "conferma"
+ * o "segna come consegnata"): con una delle caselle data-cambia-stato
+ * spuntata il form invia un valore
+ * casuale in segnaleDownload, il server lo restituisce nel cookie omonimo
+ * insieme al file (o alla pagina di stampa in un'altra scheda) e la pagina si
+ * ricarica per mostrare il nuovo stato, senza interrompere il download.
+ * I pulsanti del form con data-naviga (es. un cambio di stato con
+ * ritorno alla pagina) non scaricano nulla e non attendono il segnale.
+ */
+document.querySelectorAll('form[data-ricarica-dopo-download]').forEach(function (form) {
+    form.addEventListener('submit', function (evento) {
+        var cambiaStato = form.querySelector('input[data-cambia-stato]:checked');
+        var segnale = form.querySelector('input[name="segnaleDownload"]');
+        var pulsante = evento.submitter;
+        if (!cambiaStato || !segnale || (pulsante && pulsante.hasAttribute('data-naviga'))) {
+            return;
+        }
+        segnale.value = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+        var tentativi = 0;
+        var attesa = window.setInterval(function () {
+            tentativi++;
+            if ((document.cookie.indexOf('segnaleDownload=' + segnale.value) !== -1) || (tentativi > 600)) {
+                window.clearInterval(attesa);
+                window.location.reload();
+            }
+        }, 500);
     });
 });

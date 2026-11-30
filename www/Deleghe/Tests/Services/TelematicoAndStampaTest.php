@@ -286,6 +286,11 @@ class TelematicoAndStampaTest extends SuiteTestCase
             $this->assertSame(count($pagineTutte), preg_match_all('~/Type /Page\b(?!s)~', $pdf));
             $this->assertStringContainsString('(300) Tj', $pdf);
             $this->assertStringContainsString('(9) Tj', $pdf); // caselle: un carattere per cella (codice tributo 3918)
+            $this->assertStringNotContainsString('BOZZA', $pdf);
+
+            // bozza: filigrana sulla diagonale di ogni pagina, solo contorno (modo di resa 1)
+            $bozza = (new PdfF24(ModuloUfficialeF24::CARTELLA_PDF, false))->genera($pagineTutte, 'F24 di prova', PdfF24::FILIGRANA_BOZZA);
+            $this->assertSame(count($pagineTutte), preg_match_all('~1 Tr [-\d.]+ [-\d.]+ Td \(BOZZA \x96 NON VALIDA PER IL PAGAMENTO\) Tj~', $bozza));
         }
         $this->assertSame('F24_2026-06-16_' . $soggetto->codiceFiscale . '.pdf', PdfF24::getNomeFile($delega, $soggetto));
 

@@ -50,8 +50,31 @@ require Layout::percorso('header');
         <?php if ($delega->isInviabile()): ?>
             <a href="/delega/invia/delega/<?= Html::e($id) ?>" class="btn <?= $delega->stato === StatoDelega::confermata ? 'btn-primary' : 'btn-outline-primary' ?>" title="<?= Html::e($aiutoInvia) ?>"><i class="bi bi-send me-1"></i><?= Html::e($azioni['inviaCliente']) ?></a>
         <?php endif; ?>
-        <a href="/delega/stampa/delega/<?= Html::e($id) ?>" class="btn btn-outline-secondary" target="_blank"><i class="bi bi-printer me-1"></i><?= Html::e($azioni['stampa']) ?></a>
-        <a href="/delega/pdf/delega/<?= Html::e($id) ?><?= $delega->modello === ModelloF24::semplificato ? '' : '/copie/1' ?>" class="btn btn-outline-secondary" title="<?= Html::e($aiutoPdf) ?>"><i class="bi bi-file-earmark-pdf me-1"></i><?= Html::e($azioni['pdf']) ?></a>
+        <?php if (in_array($delega->stato, [StatoDelega::bozza, StatoDelega::confermata], true)): ?>
+            <?php $confermabile = $esito->isConfermabile(); ?>
+            <form method="post" action="/delega/stampa/delega/<?= Html::e($id) ?>" target="_blank" class="d-flex flex-wrap align-items-center gap-2 border rounded px-2 py-1" data-ricarica-dopo-download>
+                <?= $campoCsrf ?>
+                <input type="hidden" name="segnaleDownload" value="">
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i><?= Html::e($azioni['stampa']) ?></button>
+                <button type="submit" class="btn btn-outline-secondary" formaction="/delega/pdf/delega/<?= Html::e($id) ?><?= $delega->modello === ModelloF24::semplificato ? '' : '/copie/1' ?>" formtarget="_self" title="<?= Html::e($aiutoPdf) ?>"><i class="bi bi-file-earmark-pdf me-1"></i><?= Html::e($azioni['pdf']) ?></button>
+                <?php if ($modificabile): ?>
+                    <div class="form-check mb-0" title="<?= Html::e($confermabile ? $aiutoConfermaInStampa : $aiutoBozzaConErrori) ?>">
+                        <input class="form-check-input" type="checkbox" id="confermaInStampa" name="conferma" value="1" data-cambia-stato <?= $confermabile ? 'checked' : 'disabled' ?>>
+                        <label class="form-check-label small" for="confermaInStampa"><?= Html::e($confermaInStampa) ?></label>
+                    </div>
+                <?php endif; ?>
+                <div class="form-check mb-0" title="<?= Html::e($aiutoSegnaConsegnata) ?>">
+                    <input class="form-check-input" type="checkbox" id="consegnaInStampa" name="consegna" value="1" data-cambia-stato <?= $modificabile && ($confermabile === false) ? 'disabled' : '' ?>>
+                    <label class="form-check-label small" for="consegnaInStampa"><?= Html::e($segnaConsegnata) ?></label>
+                </div>
+                <select class="form-select form-select-sm w-auto" name="canaleConsegna" aria-label="<?= Html::e($campi['canaleConsegna']) ?>">
+                    <?php foreach (CanaleConsegna::cases() as $canale): ?><option value="<?= Html::e($canale->value) ?>" <?= $canale === CanaleConsegna::aMano ? 'selected' : '' ?>><?= Html::e($canale->getLabel()) ?></option><?php endforeach; ?>
+                </select>
+            </form>
+        <?php else: ?>
+            <a href="/delega/stampa/delega/<?= Html::e($id) ?>" class="btn btn-outline-secondary" target="_blank"><i class="bi bi-printer me-1"></i><?= Html::e($azioni['stampa']) ?></a>
+            <a href="/delega/pdf/delega/<?= Html::e($id) ?><?= $delega->modello === ModelloF24::semplificato ? '' : '/copie/1' ?>" class="btn btn-outline-secondary" title="<?= Html::e($aiutoPdf) ?>"><i class="bi bi-file-earmark-pdf me-1"></i><?= Html::e($azioni['pdf']) ?></a>
+        <?php endif; ?>
         <a href="/delega/duplica/delega/<?= Html::e($id) ?>" class="btn btn-outline-secondary"><i class="bi bi-copy me-1"></i><?= Html::e($azioni['duplica']) ?></a>
         <?php if ($modificabile && ($delega->modello !== ModelloF24::elide)): ?>
             <div class="dropdown">

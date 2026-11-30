@@ -22,10 +22,12 @@ use Deleghe\Application\Exceptions\DelegaNonModificabileException;
 use Deleghe\Application\Forms\DelegaForm;
 use Deleghe\Application\Models\CodiceTabellaF24Model;
 use Deleghe\Application\Models\CreditoModel;
+use Deleghe\Application\Models\DelegaModel;
 use Deleghe\Application\Models\RavvedimentoModel;
 use Deleghe\Application\Models\SanzioneCivileModel;
 use Deleghe\Application\Models\VersamentoModel;
 use Deleghe\Application\Services\CalcoloRavvedimento;
+use Deleghe\Application\Services\CambioStatoDelega;
 use Deleghe\Application\Services\CalcoloSanzioniCivili;
 use Deleghe\Application\Services\Compensazioni;
 use Deleghe\Application\Services\ControlloDelega;
@@ -33,6 +35,7 @@ use Deleghe\Application\Services\CopiaVersamenti;
 use Deleghe\Application\Services\DatiContribuente;
 use Deleghe\Application\Services\EsitoControllo;
 use Deleghe\Application\Services\GenerazioneDeleghe;
+use Deleghe\Application\Services\MessaggioDelega;
 use Deleghe\Application\Services\ModelloCompilato;
 use Deleghe\Application\Services\RavvedimentoService;
 use Deleghe\Application\Services\SanzioniCiviliService;
@@ -63,6 +66,10 @@ class DelegaController extends DelegheController
      * eliminano con il loro calcolo, gli altri versamenti tornano da versare.
      */
     private const ORIGINI_DELEGA = [Ravvedimento::ORIGINE, SanzioneCivile::ORIGINE];
+    private const MASSIMO_ELENCO = 500;
+    private const MASSIMO_INVIO = 50;
+    private const TEMPO_MASSIMO_INVIO = 25;
+    private const REGOLA_PEC_O_EMAIL = 'PE';
 
     public function index(): Response
     {
@@ -351,64 +358,238 @@ class DelegaController extends DelegheController
     }
 
     /**
-     * Passaggio di stato. La conferma richiede una delega senza errori; la
-     * consegna al cliente registra data e canale; la quietanza registra data
-     * e protocollo e, per la delega consegnata, il canale del pagamento;
-     * tornando indietro i dati della consegna o della quietanza vengono
-     * rimossi.
+     * Passaggio di stato della delega (CambioStatoDelega).
      */
     public function stato(Request $request, Delega $delega, StatoDelega $stato): Response
     {
         $this->autorizza($delega);
         $this->verificaCsrf($request);
-        if (in_array($stato, $delega->getPassaggi(), true) === false) {
-            $this->aggiungiMessaggio('Passaggio di stato non consentito.', 'danger');
-            return $this->vaiAllaDelega($delega);
-        }
-        if (($stato === StatoDelega::confermata) && ($delega->stato === StatoDelega::bozza)) {
-            $esito = (new ControlloDelega($this->dataMapper))->verifica($delega);
-            if ($esito->isConfermabile() === false) {
-                $this->aggiungiMessaggio('La delega contiene errori: correggili prima di confermarla.', 'danger');
-                return $this->vaiAllaDelega($delega);
-            }
-        }
-        if (($stato === StatoDelega::consegnata) && ($delega->stato === StatoDelega::confermata)) {
-            $dataConsegna = self::leggiData((string) ($request->input['dataConsegna'] ?? ''));
-            $canaleConsegna = CanaleConsegna::tryFrom((string) ($request->input['canaleConsegna'] ?? ''));
-            if (($dataConsegna === null) || ($canaleConsegna === null)) {
-                $this->aggiungiMessaggio('Indicare data e canale della consegna al cliente.', 'danger');
-                return $this->vaiAllaDelega($delega);
-            }
-            $delega->dataConsegna = $dataConsegna;
-            $delega->canaleConsegna = $canaleConsegna;
-            $delega->destinatarioConsegna = null;
-        } elseif (($stato === StatoDelega::confermata) && ($delega->stato === StatoDelega::consegnata)) {
-            $delega->dataConsegna = null;
-            $delega->canaleConsegna = null;
-            $delega->destinatarioConsegna = null;
-        }
-        if ($stato === StatoDelega::quietanzata) {
-            $dataQuietanza = self::leggiData((string) ($request->input['dataQuietanza'] ?? ''));
-            $canalePagamento = CanalePagamento::tryFrom((string) ($request->input['canalePagamento'] ?? ''));
-            if (($dataQuietanza === null) || (($delega->stato === StatoDelega::consegnata) && ($canalePagamento === null))) {
-                $this->aggiungiMessaggio($delega->stato === StatoDelega::consegnata ? 'Indicare data e canale del pagamento.' : 'Indicare la data della quietanza.', 'danger');
-                return $this->vaiAllaDelega($delega);
-            }
-            $delega->dataQuietanza = $dataQuietanza;
-            $delega->canalePagamento = $delega->stato === StatoDelega::consegnata ? $canalePagamento : null;
-            $protocollo = trim((string) ($request->input['protocollo'] ?? ''));
-            $delega->protocollo = $protocollo === '' ? null : mb_substr($protocollo, 0, 50);
-        } elseif ($delega->stato === StatoDelega::quietanzata) {
-            $delega->dataQuietanza = null;
-            $delega->canalePagamento = null;
-            $delega->protocollo = null;
-        }
         $azione = $stato->getAzione($delega->stato);
-        $delega->stato = $stato;
-        $delega->dataModifica = new SismaDateTime();
-        $this->dataMapper->save($delega);
-        $this->aggiungiMessaggio($azione . ': la delega è ora ' . mb_strtolower($stato->getLabel()) . '.');
+        $errore = (new CambioStatoDelega($this->dataMapper))->applica($delega, $stato, self::leggiDatiStato($request));
+        if ($errore !== null) {
+            $this->aggiungiMessaggio($errore, 'danger');
+        } else {
+            $this->aggiungiMessaggio($azione . ': la delega è ora ' . mb_strtolower($stato->getLabel()) . '.');
+        }
         return $this->vaiAllaDelega($delega);
+    }
+
+    /**
+     * Dati della consegna e della quietanza dal form del passaggio di stato.
+     */
+    private static function leggiDatiStato(Request $request): array
+    {
+        return [
+            'dataConsegna' => self::leggiData((string) ($request->input['dataConsegna'] ?? '')),
+            'canaleConsegna' => CanaleConsegna::tryFrom((string) ($request->input['canaleConsegna'] ?? '')),
+            'dataQuietanza' => self::leggiData((string) ($request->input['dataQuietanza'] ?? '')),
+            'canalePagamento' => CanalePagamento::tryFrom((string) ($request->input['canalePagamento'] ?? '')),
+            'protocollo' => (string) ($request->input['protocollo'] ?? ''),
+        ];
+    }
+
+    /**
+     * Deleghe dello studio filtrate per stato e periodo di scadenza (di
+     * default le confermate), da selezionare per scaricarle in un archivio
+     * ZIP, un PDF per delega, o per farle avanzare di stato insieme.
+     */
+    public function elenco(string $stato = StatoDelega::confermata->value, string $dal = '', string $al = ''): Response
+    {
+        $filtri = ['stato' => StatoDelega::tryFrom($stato), 'dal' => self::leggiData($dal), 'al' => self::leggiData($al)];
+        $delegaModel = new DelegaModel($this->dataMapper);
+        $versamentoModel = new VersamentoModel($this->dataMapper);
+        $voci = [];
+        foreach ($delegaModel->cerca($this->studio, null, $filtri['stato'], $filtri['dal'], $filtri['al'], 0, self::MASSIMO_ELENCO) as $delega) {
+            $voci[] = ['delega' => $delega, 'totali' => $versamentoModel->getTotali($delega)];
+        }
+        $this->vars['voci'] = $voci;
+        $this->vars['totaleRisultati'] = $delegaModel->contaRisultati($this->studio, null, $filtri['stato'], $filtri['dal'], $filtri['al']);
+        $this->vars['massimoElenco'] = self::MASSIMO_ELENCO;
+        $this->vars['filtri'] = $filtri;
+        $this->vars['stati'] = StatoDelega::cases();
+        $this->vars['passaggiMassivi'] = [StatoDelega::confermata, StatoDelega::trasmessa, StatoDelega::consegnata, StatoDelega::quietanzata];
+        $this->vars['canaliConsegna'] = CanaleConsegna::cases();
+        $this->vars['canaliPagamento'] = CanalePagamento::cases();
+        $invioPosta = $this->getInvioPosta();
+        $this->vars['caselleConfigurate'] = array_values(array_filter(TipoCasellaPosta::cases(), fn(TipoCasellaPosta $tipo) => $invioPosta->getCasella($this->studio, $tipo) !== null));
+        $this->vars['regolaPecOEmail'] = self::REGOLA_PEC_O_EMAIL;
+        $this->vars['modelloOggetto'] = MessaggioDelega::MODELLO_OGGETTO;
+        $this->vars['modelloTesto'] = MessaggioDelega::MODELLO_TESTO;
+        $this->vars['segnaposto'] = MessaggioDelega::getSegnaposto();
+        $this->vars['massimoInvio'] = self::MASSIMO_INVIO;
+        $this->vars['pageTitle'] = 'Deleghe dello studio';
+        $this->vars['briciole'] = ['Deleghe F24' => '/contribuente/index', 'Deleghe dello studio' => null];
+        return $this->render->generateView('delega/elenco', $this->vars);
+    }
+
+    /**
+     * Archivio ZIP con il PDF di ogni delega selezionata nell'elenco
+     * (PdfF24, stesso nome del PDF singolo, con un numero se due deleghe
+     * hanno lo stesso nome). Prima dei PDF, con "conferma" le bozze senza
+     * errori diventano confermate e con "consegna" le confermate diventano
+     * consegnate al cliente con la data di oggi e il canale scelto; le bozze
+     * rimaste hanno la filigrana.
+     */
+    public function zip(Request $request): Response
+    {
+        $this->verificaCsrf($request);
+        $deleghe = $this->getDelegheSelezionate($request);
+        if (count($deleghe) === 0) {
+            $this->aggiungiMessaggio('Seleziona almeno una delega.', 'danger');
+            return $this->tornaAllElenco($request);
+        }
+        $canale = isset($request->input['consegna']) ? CanaleConsegna::tryFrom((string) ($request->input['canaleConsegnaZip'] ?? '')) : null;
+        if (isset($request->input['consegna']) && ($canale === null)) {
+            $this->aggiungiMessaggio('Indicare il canale della consegna al cliente.', 'danger');
+            return $this->tornaAllElenco($request);
+        }
+        $esiti = $this->aggiornaPerStampa($deleghe, isset($request->input['conferma']), $canale);
+        $copie = isset($request->input['copie']);
+        $file = [];
+        foreach ($deleghe as $delega) {
+            $nome = PdfF24::getNomeFile($delega, $delega->soggetto);
+            for ($numero = 2; isset($file[$nome]); $numero++) {
+                $nome = preg_replace('/(_\d+)?\.pdf$/', '_' . $numero . '.pdf', $nome);
+            }
+            $file[$nome] = $this->generaPdf($delega, $copie && ($delega->modello !== ModelloF24::semplificato));
+        }
+        $this->vars['contenuto'] = self::creaZip($file);
+        $this->vars['nomeFile'] = 'Deleghe_F24_' . date('Ymd_His') . '.zip';
+        $this->vars['tipoContenuto'] = 'application/zip';
+        $this->vars['segnaleDownload'] = (string) ($request->input['segnaleDownload'] ?? '');
+        if (isset($request->input['conferma']) || ($canale !== null)) {
+            $bozze = count(array_filter($deleghe, fn(Delega $delega) => $delega->stato === StatoDelega::bozza));
+            $parti = array_filter([
+                isset($request->input['conferma']) ? $esiti['confermate'] . ' bozze confermate' : null,
+                $bozze > 0 ? $bozze . ' bozze con la filigrana' . (isset($request->input['conferma']) ? ' (errori da correggere)' : '') : null,
+                $canale !== null ? $esiti['consegnate'] . ' consegnate al cliente (' . $canale->getLabel() . ')' : null,
+            ]);
+            $this->aggiungiMessaggio(sprintf('Scaricate %d deleghe: %s.', count($deleghe), implode(', ', $parti)), $bozze > 0 ? 'warning' : 'success');
+        }
+        return $this->render->generateView('delega/pdf', $this->vars);
+    }
+
+    /**
+     * Fa avanzare di stato le deleghe selezionate nell'elenco: conferma,
+     * trasmissione, consegna al cliente (data e canale) o quietanza (data,
+     * di default la scadenza di ogni delega, e per le deleghe consegnate il
+     * canale del pagamento). Si applica solo alle deleghe per cui è il passo
+     * successivo; le altre restano come sono e sono indicate nel messaggio.
+     * I passaggi all'indietro si fanno dalla scheda della delega.
+     */
+    public function statoMassivo(Request $request): Response
+    {
+        $this->verificaCsrf($request);
+        $stato = StatoDelega::tryFrom((string) ($request->input['nuovoStato'] ?? ''));
+        $deleghe = $this->getDelegheSelezionate($request);
+        if (($stato === null) || ($stato === StatoDelega::bozza) || (count($deleghe) === 0)) {
+            $this->aggiungiMessaggio('Seleziona almeno una delega e il nuovo stato.', 'danger');
+            return $this->tornaAllElenco($request);
+        }
+        $dati = self::leggiDatiStato($request);
+        $cambioStato = new CambioStatoDelega($this->dataMapper);
+        $aggiornate = 0;
+        $escluse = [];
+        $primaTransazione = $this->dataMapper->startTransaction();
+        foreach ($deleghe as $delega) {
+            $etichetta = $delega->soggetto->nominativo . ' ' . $delega->scadenza->format('d/m/Y');
+            if (($stato->isAvanti($delega->stato) === false) || (in_array($stato, $delega->getPassaggi(), true) === false)) {
+                $escluse[] = $etichetta . ' (' . mb_strtolower($delega->stato->getLabel()) . ')';
+                continue;
+            }
+            $errore = $cambioStato->applica($delega, $stato, ['dataQuietanza' => $dati['dataQuietanza'] ?? $delega->scadenza] + $dati);
+            if ($errore === null) {
+                $aggiornate++;
+            } else {
+                $escluse[] = $etichetta . ': ' . mb_strtolower(rtrim($errore, '.'), 'UTF-8');
+            }
+        }
+        $this->dataMapper->commitTransaction($primaTransazione);
+        $azione = $stato->getAzione($stato === StatoDelega::confermata ? StatoDelega::bozza : StatoDelega::confermata);
+        $this->aggiungiMessaggio(sprintf('%s: %d deleghe aggiornate.', $azione, $aggiornate), $aggiornate > 0 ? 'success' : 'warning');
+        if (count($escluse) > 0) {
+            $this->aggiungiMessaggio('Non aggiornate: ' . implode('; ', $escluse) . '.', 'warning');
+        }
+        return $this->tornaAllElenco($request);
+    }
+
+    /**
+     * @return Delega[] deleghe dello studio selezionate nell'elenco
+     */
+    private function getDelegheSelezionate(Request $request): array
+    {
+        $delegaModel = new DelegaModel($this->dataMapper);
+        $deleghe = [];
+        foreach (array_unique(array_map('intval', (array) ($request->input['deleghe'] ?? []))) as $id) {
+            $delega = $delegaModel->getEntityById($id);
+            if ($delega !== null) {
+                $this->autorizza($delega);
+                $deleghe[] = $delega;
+            }
+        }
+        return $deleghe;
+    }
+
+    /**
+     * Torna all'elenco con i filtri del form.
+     */
+    private function tornaAllElenco(Request $request): Response
+    {
+        $url = 'delega/elenco/stato/' . (StatoDelega::tryFrom((string) ($request->input['filtroStato'] ?? ''))?->value ?? 'tutti');
+        foreach (['dal' => 'filtroDal', 'al' => 'filtroAl'] as $parametro => $campo) {
+            $data = self::leggiData((string) ($request->input[$campo] ?? ''));
+            if ($data !== null) {
+                $url .= '/' . $parametro . '/' . $data->format('Y-m-d');
+            }
+        }
+        return $this->router->redirect($url);
+    }
+
+    /**
+     * Passaggi di stato richiesti con la stampa o il download: conferma
+     * delle bozze senza errori, poi consegna al cliente con la data di oggi
+     * delle deleghe confermate (anche quelle appena confermate).
+     *
+     * @param Delega[] $deleghe
+     * @return array{confermate: int, consegnate: int}
+     */
+    private function aggiornaPerStampa(array $deleghe, bool $conferma, ?CanaleConsegna $canale): array
+    {
+        $esiti = ['confermate' => 0, 'consegnate' => 0];
+        if (($conferma === false) && ($canale === null)) {
+            return $esiti;
+        }
+        $cambioStato = new CambioStatoDelega($this->dataMapper);
+        $primaTransazione = $this->dataMapper->startTransaction();
+        foreach ($deleghe as $delega) {
+            if ($conferma && ($delega->stato === StatoDelega::bozza) && ($cambioStato->applica($delega, StatoDelega::confermata) === null)) {
+                $esiti['confermate']++;
+            }
+            if (($canale !== null) && $cambioStato->consegna($delega, $canale)) {
+                $esiti['consegnate']++;
+            }
+        }
+        $this->dataMapper->commitTransaction($primaTransazione);
+        return $esiti;
+    }
+
+    /**
+     * @param array<string, string> $file nome => contenuto
+     */
+    private static function creaZip(array $file): string
+    {
+        $percorso = tempnam(sys_get_temp_dir(), 'deleghe-zip-');
+        $archivio = new \ZipArchive();
+        if ($archivio->open($percorso, \ZipArchive::OVERWRITE) !== true) {
+            throw new \RuntimeException('Archivio ZIP non creato.');
+        }
+        foreach ($file as $nome => $contenuto) {
+            $archivio->addFromString($nome, $contenuto);
+        }
+        $archivio->close();
+        $contenuto = file_get_contents($percorso);
+        unlink($percorso);
+        return $contenuto;
     }
 
     /**
@@ -488,9 +669,10 @@ class DelegaController extends DelegheController
      * la copia per il soggetto che effettua il versamento o, con $copie,
      * anche le due copie per la banca.
      */
-    public function stampa(Delega $delega, bool $copie = false): Response
+    public function stampa(Request $request, Delega $delega, bool $copie = false): Response
     {
         $this->autorizza($delega);
+        $this->aggiornaInStampa($request, $delega);
         $esito = (new ControlloDelega($this->dataMapper))->verifica($delega);
         [$pagine, $numeroModelli] = $this->getPagine($delega, $esito, $copie);
         $this->vars['pagine'] = $pagine;
@@ -505,12 +687,39 @@ class DelegaController extends DelegheController
     /**
      * Le stesse pagine della stampa in PDF, da scaricare.
      */
-    public function pdf(Delega $delega, bool $copie = false): Response
+    public function pdf(Request $request, Delega $delega, bool $copie = false): Response
     {
         $this->autorizza($delega);
+        $this->aggiornaInStampa($request, $delega);
         $this->vars['contenuto'] = $this->generaPdf($delega, $copie);
         $this->vars['nomeFile'] = PdfF24::getNomeFile($delega, $delega->soggetto);
         return $this->render->generateView('delega/pdf', $this->vars);
+    }
+
+    /**
+     * Stampa e PDF dal form della scheda (POST): con "conferma" la bozza
+     * senza errori diventa confermata (con errori resta in bozza e ha la
+     * filigrana), con "consegna" la delega confermata diventa consegnata al
+     * cliente con la data di oggi e il canale scelto.
+     */
+    private function aggiornaInStampa(Request $request, Delega $delega): void
+    {
+        $conferma = isset($request->input['conferma']);
+        $canale = isset($request->input['consegna']) ? CanaleConsegna::tryFrom((string) ($request->input['canaleConsegna'] ?? '')) : null;
+        if ((($request->server['REQUEST_METHOD'] ?? 'GET') !== 'POST') || (($conferma === false) && ($canale === null))) {
+            return;
+        }
+        $this->verificaCsrf($request);
+        $this->vars['segnaleDownload'] = (string) ($request->input['segnaleDownload'] ?? '');
+        $bozza = $delega->stato === StatoDelega::bozza;
+        $esiti = $this->aggiornaPerStampa([$delega], $conferma, $canale);
+        if ($delega->stato === StatoDelega::bozza) {
+            $this->aggiungiMessaggio($conferma ? 'La delega contiene errori: resta in bozza e la stampa ha la filigrana.' : 'La bozza non si consegna senza conferma: la stampa ha la filigrana.', 'warning');
+        } elseif ($esiti['consegnate'] > 0) {
+            $this->aggiungiMessaggio(sprintf('La delega è ora %sconsegnata al cliente (%s).', $bozza ? 'confermata e ' : '', $canale->getLabel()));
+        } elseif ($esiti['confermate'] > 0) {
+            $this->aggiungiMessaggio('Conferma: la delega è ora confermata.');
+        }
     }
 
     /**
@@ -559,13 +768,7 @@ class DelegaController extends DelegheController
                 $messaggio->allega(PdfF24::getNomeFile($delega, $soggetto), $this->generaPdf($delega, $dati['copie']), 'application/pdf');
                 try {
                     $invioPosta->invia($this->studio, $tipo, $messaggio);
-                    $consegna = $delega->stato === StatoDelega::confermata;
-                    $delega->stato = StatoDelega::consegnata;
-                    $delega->dataConsegna = new SismaDate();
-                    $delega->canaleConsegna = CanaleConsegna::daCasella($tipo);
-                    $delega->destinatarioConsegna = $dati['destinatario'];
-                    $delega->dataModifica = new SismaDateTime();
-                    $this->dataMapper->save($delega);
+                    $consegna = $this->registraInvio($delega, $tipo, $dati['destinatario']);
                     $this->aggiungiMessaggio(sprintf('Delega inviata via %s a %s%s.', $tipo->getLabel(), $dati['destinatario'], $consegna ? ': la delega è ora consegnata' : ''));
                     return $this->vaiAllaDelega($delega);
                 } catch (InvioPostaException $errore) {
@@ -588,6 +791,109 @@ class DelegaController extends DelegheController
     protected function getInvioPosta(): InvioPosta
     {
         return new InvioPosta($this->dataMapper);
+    }
+
+    /**
+     * Invio ai clienti delle deleghe selezionate nell'elenco, ognuna con il
+     * suo PDF e l'oggetto e il testo dei modelli comuni compilati per la
+     * delega (MessaggioDelega). La casella segue la regola scelta (PEC se il
+     * cliente ce l'ha, altrimenti e-mail; solo PEC; solo e-mail), con
+     * l'indirizzo principale del cliente di quel tipo. Con "conferma" le
+     * bozze senza errori sono confermate prima; si inviano solo le deleghe
+     * confermate, che diventano consegnate.
+     *
+     * Le deleghe si inviano una per volta, al massimo MASSIMO_INVIO e per
+     * TEMPO_MASSIMO_INVIO secondi, sotto i tempi di risposta del server web:
+     * il riepilogo dice quante ne restano da inviare.
+     */
+    public function invioMassivo(Request $request): Response
+    {
+        $this->verificaCsrf($request);
+        $deleghe = $this->getDelegheSelezionate($request);
+        $regola = (string) ($request->input['regolaCasella'] ?? '');
+        $invioPosta = $this->getInvioPosta();
+        $caselle = array_values(array_filter(TipoCasellaPosta::cases(), fn(TipoCasellaPosta $tipo) => $invioPosta->getCasella($this->studio, $tipo) !== null));
+        $tipi = match ($regola) {
+            self::REGOLA_PEC_O_EMAIL => array_values(array_filter([TipoCasellaPosta::pec, TipoCasellaPosta::email], fn(TipoCasellaPosta $tipo) => in_array($tipo, $caselle, true))),
+            TipoCasellaPosta::pec->value => in_array(TipoCasellaPosta::pec, $caselle, true) ? [TipoCasellaPosta::pec] : [],
+            TipoCasellaPosta::email->value => in_array(TipoCasellaPosta::email, $caselle, true) ? [TipoCasellaPosta::email] : [],
+            default => [],
+        };
+        $oggetto = trim((string) ($request->input['oggettoInvio'] ?? ''));
+        $testo = str_replace("\r\n", "\n", (string) ($request->input['testoInvio'] ?? ''));
+        $errori = [];
+        if (count($deleghe) === 0) {
+            $errori[] = 'Seleziona almeno una delega.';
+        }
+        if (count($tipi) === 0) {
+            $errori[] = 'Scegli quale casella usare tra quelle configurate dello studio (Studio > Posta in uscita).';
+        }
+        if (($oggetto === '') || (trim($testo) === '')) {
+            $errori[] = 'Indicare l\'oggetto e il testo del messaggio.';
+        }
+        $sconosciuti = MessaggioDelega::getSegnapostoSconosciuti($oggetto . ' ' . $testo);
+        if (count($sconosciuti) > 0) {
+            $errori[] = 'Segnaposto sconosciuti: {' . implode('}, {', $sconosciuti) . '}.';
+        }
+        if (count($errori) > 0) {
+            $this->aggiungiMessaggio(implode(' ', $errori), 'danger');
+            return $this->tornaAllElenco($request);
+        }
+        $conferma = isset($request->input['confermaInvio']);
+        $copie = isset($request->input['copieInvio']);
+        $cambioStato = new CambioStatoDelega($this->dataMapper);
+        $controllo = new ControlloDelega($this->dataMapper);
+        $riepilogo = ['inviate' => [], 'senzaRecapito' => [], 'escluse' => [], 'nonRiuscite' => []];
+        $inizio = microtime(true);
+        $restanti = 0;
+        foreach ($deleghe as $delega) {
+            $etichetta = $delega->soggetto->nominativo . ' ' . $delega->scadenza->format('d/m/Y');
+            if ((count($riepilogo['inviate']) + count($riepilogo['nonRiuscite']) >= self::MASSIMO_INVIO) || ((microtime(true) - $inizio) > self::TEMPO_MASSIMO_INVIO)) {
+                $restanti++;
+                continue;
+            }
+            if ($conferma && ($delega->stato === StatoDelega::bozza) && ($cambioStato->applica($delega, StatoDelega::confermata) !== null)) {
+                $riepilogo['escluse'][] = $etichetta . ' (bozza con errori)';
+                continue;
+            }
+            if ($delega->stato !== StatoDelega::confermata) {
+                $riepilogo['escluse'][] = $etichetta . ' (' . mb_strtolower($delega->stato->getLabel()) . ')';
+                continue;
+            }
+            $indirizzi = self::getIndirizzi($delega->soggetto, $this->dataMapper);
+            $tipo = null;
+            foreach ($tipi as $candidato) {
+                if (count($indirizzi[$candidato->value]) > 0) {
+                    $tipo = $candidato;
+                    break;
+                }
+            }
+            if ($tipo === null) {
+                $riepilogo['senzaRecapito'][] = $etichetta;
+                continue;
+            }
+            $destinatario = $indirizzi[$tipo->value][0];
+            $saldo = $controllo->verifica($delega)->getSaldo();
+            $messaggio = new Messaggio($destinatario, mb_substr(MessaggioDelega::compila($oggetto, $delega, $delega->soggetto, $this->studio->denominazione, $saldo), 0, 255), MessaggioDelega::compila($testo, $delega, $delega->soggetto, $this->studio->denominazione, $saldo));
+            $messaggio->allega(PdfF24::getNomeFile($delega, $delega->soggetto), $this->generaPdf($delega, $copie && ($delega->modello !== ModelloF24::semplificato)), 'application/pdf');
+            try {
+                $invioPosta->invia($this->studio, $tipo, $messaggio);
+                $this->registraInvio($delega, $tipo, $destinatario);
+                $riepilogo['inviate'][] = $etichetta;
+            } catch (InvioPostaException $errore) {
+                $riepilogo['nonRiuscite'][] = $etichetta . ': ' . $errore->getMessage();
+            }
+        }
+        $this->aggiungiMessaggio(sprintf('Inviate %d deleghe ai clienti: ora sono consegnate.', count($riepilogo['inviate'])), count($riepilogo['inviate']) > 0 ? 'success' : 'warning');
+        foreach (['senzaRecapito' => ['Senza recapito del tipo scelto in anagrafica', 'warning'], 'escluse' => ['Non inviate perché non confermate', 'warning'], 'nonRiuscite' => ['Invio non riuscito (restano confermate)', 'danger']] as $chiave => [$titolo, $tipoMessaggio]) {
+            if (count($riepilogo[$chiave]) > 0) {
+                $this->aggiungiMessaggio($titolo . ': ' . implode('; ', $riepilogo[$chiave]) . '.', $tipoMessaggio);
+            }
+        }
+        if ($restanti > 0) {
+            $this->aggiungiMessaggio(sprintf('Restano %d deleghe selezionate da inviare: selezionale e invia di nuovo.', $restanti), 'info');
+        }
+        return $this->tornaAllElenco($request);
     }
 
     /**
@@ -631,33 +937,36 @@ class DelegaController extends DelegheController
 
     private static function getOggetto(Delega $delega, Soggetto $soggetto): string
     {
-        return sprintf('Modello F24 in scadenza il %s - %s', $delega->scadenza->format('d/m/Y'), $soggetto->nominativo);
+        return MessaggioDelega::compila(MessaggioDelega::MODELLO_OGGETTO, $delega, $soggetto, '', 0);
     }
 
     private static function getTesto(Delega $delega, Soggetto $soggetto, string $studio, int $saldo): string
     {
-        return sprintf("Gentile %s,\n\nin allegato trova il modello F24 da versare entro il %s, per un importo di € %s.\n\n"
-                . "Può pagarlo con l'home banking o presso banca, ufficio postale o agente della riscossione. Le chiediamo di inviarci la quietanza del pagamento.\n\n"
-                . "Cordiali saluti\n%s\n", self::getNomeSaluto($soggetto), $delega->scadenza->format('d/m/Y'), EsitoControllo::euro($saldo), $studio);
+        return MessaggioDelega::compila(MessaggioDelega::MODELLO_TESTO, $delega, $soggetto, $studio, $saldo);
     }
 
     /**
-     * Nome nel saluto: nome e cognome con le iniziali maiuscole per le
-     * persone fisiche (l'anagrafica li conserva in maiuscolo), la
-     * denominazione per gli altri soggetti.
+     * Invio riuscito: la delega diventa (o resta) consegnata con la data di
+     * oggi, il canale della casella e l'indirizzo.
+     *
+     * @return bool true se la delega era confermata
      */
-    private static function getNomeSaluto(Soggetto $soggetto): string
+    private function registraInvio(Delega $delega, TipoCasellaPosta $tipo, string $destinatario): bool
     {
-        if ($soggetto->isPersonaFisica() && ($soggetto->cognome !== null)) {
-            return mb_convert_case(trim($soggetto->nome . ' ' . $soggetto->cognome), MB_CASE_TITLE, 'UTF-8');
-        }
-        return $soggetto->nominativo;
+        $consegna = $delega->stato === StatoDelega::confermata;
+        $delega->stato = StatoDelega::consegnata;
+        $delega->dataConsegna = new SismaDate();
+        $delega->canaleConsegna = CanaleConsegna::daCasella($tipo);
+        $delega->destinatarioConsegna = $destinatario;
+        $delega->dataModifica = new SismaDateTime();
+        $this->dataMapper->save($delega);
+        return $consegna;
     }
 
     private function generaPdf(Delega $delega, bool $copie): string
     {
         [$pagine] = $this->getPagine($delega, (new ControlloDelega($this->dataMapper))->verifica($delega), $copie);
-        return (new PdfF24())->genera($pagine, sprintf('F24 %s - %s', $delega->scadenza->format('d/m/Y'), $delega->soggetto->nominativo));
+        return (new PdfF24())->genera($pagine, sprintf('F24 %s - %s', $delega->scadenza->format('d/m/Y'), $delega->soggetto->nominativo), $delega->stato === StatoDelega::bozza ? PdfF24::FILIGRANA_BOZZA : null);
     }
 
     /**

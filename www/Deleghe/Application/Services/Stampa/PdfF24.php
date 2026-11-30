@@ -16,6 +16,10 @@ use setasign\Fpdi\Fpdi;
  * e importi, Helvetica per i testi), in codifica Windows-1252. La linea di
  * base riproduce quella della stampa HTML: testo centrato in verticale
  * nell'altezza del campo con le metriche di Courier New e Arial.
+ *
+ * La delega in bozza ha la filigrana FILIGRANA_BOZZA lungo la diagonale di
+ * ogni pagina, in rosso e solo contorno, così i dati sotto restano
+ * leggibili: un F24 senza filigrana corrisponde a una delega confermata.
  */
 class PdfF24
 {
@@ -23,6 +27,7 @@ class PdfF24
     /** Distanza della linea di base dal centro del campo, in em. */
     private const BASE_MONOSPAZIO = 0.266;
     private const BASE_TESTO = 0.347;
+    public const FILIGRANA_BOZZA = 'BOZZA – NON VALIDA PER IL PAGAMENTO';
 
     public function __construct(private string $cartellaSfondi = ModuloUfficialeF24::CARTELLA_PDF, private bool $compressione = true)
     {
@@ -39,10 +44,27 @@ class PdfF24
 
     /**
      * @param array<int, array{modello: \Deleghe\Application\Enumerations\ModelloF24, pagina: int, campi: array}> $pagine
+     * @param string|null $filigrana testo sulla diagonale di ogni pagina (es. FILIGRANA_BOZZA)
      */
-    public function genera(array $pagine, string $titolo = ''): string
+    public function genera(array $pagine, string $titolo = '', ?string $filigrana = null): string
     {
-        $pdf = new Fpdi('P', 'pt', [ModuloUfficialeF24::LARGHEZZA, ModuloUfficialeF24::ALTEZZA]);
+        $pdf = new class('P', 'pt', [ModuloUfficialeF24::LARGHEZZA, ModuloUfficialeF24::ALTEZZA]) extends Fpdi {
+
+            /**
+             * Testo lungo la diagonale dal basso a sinistra, centrato nella
+             * pagina, con il solo contorno rosso (modo di resa 1).
+             */
+            public function filigrana(string $testo): void
+            {
+                $angolo = atan2($this->h, $this->w);
+                $this->SetFont('Helvetica', 'B', 10);
+                $dimensione = min(64, 10 * 0.85 * hypot($this->w, $this->h) / $this->GetStringWidth($testo));
+                $this->SetFont('Helvetica', 'B', $dimensione);
+                $larghezza = $this->GetStringWidth($testo);
+                $this->_out(sprintf('q 0.86 0.21 0.27 RG 1 w %.5F %.5F %.5F %.5F %.2F %.2F cm', cos($angolo), sin($angolo), -sin($angolo), cos($angolo), $this->w * $this->k / 2, $this->h * $this->k / 2));
+                $this->_out(sprintf('BT /F%d %.2F Tf 1 Tr %.2F %.2F Td (%s) Tj ET Q', $this->CurrentFont['i'], $dimensione, -$larghezza / 2, -0.35 * $dimensione, $this->_escape($testo)));
+            }
+        };
         $pdf->SetCompression($this->compressione);
         $pdf->SetAutoPageBreak(false);
         $pdf->SetMargins(0, 0, 0);
@@ -60,6 +82,9 @@ class PdfF24
             $pdf->useTemplate($modello, 0, 0, ModuloUfficialeF24::LARGHEZZA, ModuloUfficialeF24::ALTEZZA);
             foreach ($pagina['campi'] as $campo) {
                 $this->scrivi($pdf, $campo);
+            }
+            if ($filigrana !== null) {
+                $pdf->filigrana(self::codifica($filigrana));
             }
         }
         return $pdf->Output('S');

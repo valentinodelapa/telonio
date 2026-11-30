@@ -123,7 +123,10 @@
                 "versaInRitardo": "Versa in ritardo",
                 "inviaCliente": "Invia al cliente",
                 "invia": "Invia",
-                "pdf": "Scarica PDF"
+                "pdf": "Scarica PDF",
+                "scaricaZip": "Scarica ZIP",
+                "cambiaStato": "Applica alle selezionate",
+                "inviaClienti": "Invia ai clienti"
             },
             "navCodiciTributo": "Codici tributo",
             "navInvii": "Invii telematici",
@@ -145,7 +148,8 @@
             "etichettaDaVersare": "Da versare",
             "colonnaResiduo": "Residuo",
             "aiutoDescrizione": "Es. Saldo IRPEF 2025, rata 2 di 6.",
-            "copieDaCreare": "Versamenti da creare"
+            "copieDaCreare": "Versamenti da creare",
+            "navDeleghe": "Deleghe"
         },
         "delega": {
             "form": {
@@ -191,7 +195,12 @@
                 "sezioneCreditiDisponibili": "Crediti disponibili per la compensazione",
                 "utilizzoCredito": "compensazione",
                 "aiutoInvia": "Invia il PDF della delega al cliente per e-mail o PEC: la delega diventa consegnata",
-                "aiutoPdf": "PDF del modello ufficiale compilato, da salvare o condividere"
+                "aiutoPdf": "PDF del modello ufficiale compilato, da salvare o condividere",
+                "segnaConsegnata": "e segna come consegnata",
+                "aiutoSegnaConsegnata": "Stampando o scaricando il PDF la delega confermata diventa consegnata al cliente con la data di oggi e il canale scelto",
+                "confermaInStampa": "conferma",
+                "aiutoConfermaInStampa": "Stampando o scaricando il PDF la bozza diventa confermata: gli importi non cambiano più. Senza conferma la stampa ha la filigrana \"BOZZA\" e non vale per il pagamento",
+                "aiutoBozzaConErrori": "La delega contiene errori: si stampa solo in bozza, con la filigrana, finché non li correggi"
             },
             "stampa": {
                 "pageTitle": "Modello F24"
@@ -210,6 +219,38 @@
                 "aiutoSenzaRecapiti": "Il cliente non ha indirizzi e-mail o PEC in anagrafica: indica il destinatario.",
                 "tutteLeCopie": "Tutte le copie (per il pagamento allo sportello)",
                 "aiutoInvio": "Riuscito l'invio, la delega diventa consegnata con la data di oggi."
+            },
+            "elenco": {
+                "aiuto": "Deleghe di tutti i contribuenti dello studio: seleziona quelle da scaricare in un archivio ZIP (un PDF per delega) o da far avanzare di stato insieme.",
+                "scadenzaDal": "Scadenza dal",
+                "scadenzaAl": "Scadenza al",
+                "deleghe": "Deleghe",
+                "numeroDeleghe": "%d di %d",
+                "nessuna": "Nessuna delega con questi filtri.",
+                "selezionaTutte": "Seleziona tutte",
+                "oltreIlMassimo": "Sono elencate le prime %d deleghe: restringi il periodo per vedere le altre.",
+                "titoloZip": "Scarica i PDF",
+                "aiutoZip": "Archivio ZIP con il PDF di ogni delega selezionata, chiamato come il PDF della singola delega (F24_data_codice fiscale.pdf).",
+                "tutteLeCopie": "Tutte le copie (banca e contribuente; il semplificato ha una sola copia)",
+                "segnaConsegnate": "Segna come consegnate al cliente",
+                "etichettaCanaleConsegna": "Canale della consegna",
+                "aiutoConsegna": "Le deleghe confermate diventano consegnate con la data di oggi e il canale scelto; le altre restano come sono.",
+                "titoloStato": "Cambia lo stato",
+                "aiutoStato": "Le deleghe selezionate avanzano al nuovo stato se è il loro passo successivo (conferma delle bozze senza errori, trasmissione o consegna delle confermate, quietanza delle trasmesse e consegnate); le altre restano come sono. Per tornare indietro usa la scheda della delega.",
+                "nuovoStato": "Nuovo stato",
+                "aiutoDataQuietanza": "Vuota: la data di scadenza di ogni delega",
+                "aiutoCampiStato": "Consegna: data e canale obbligatori. Quietanza: data (vuota = scadenza di ogni delega) e, per le deleghe consegnate al cliente, il canale del pagamento.",
+                "confermaBozze": "Conferma le bozze (quelle con errori restano in bozza e hanno la filigrana \"BOZZA\")",
+                "titoloInvio": "Invia ai clienti",
+                "aiutoInvio": "Ogni delega confermata selezionata parte con il suo PDF all'indirizzo principale del cliente in anagrafica e diventa consegnata. Si inviano al massimo %d deleghe per volta (meno se il server di posta è lento): il riepilogo dice quante ne restano.",
+                "nessunaCasella": "Lo studio non ha caselle di posta configurate.",
+                "configuraCaselle": "Configura la posta in uscita",
+                "regolaCasella": "Casella",
+                "pecOEmail": "PEC se il cliente ce l'ha, altrimenti e-mail",
+                "soloCasella": "Solo %s",
+                "confermaBozzeInvio": "Conferma le bozze (quelle con errori non si inviano)",
+                "segnapostoDisponibili": "Segnaposto, sostituiti per ogni delega:",
+                "confermaInvioMassivo": "Inviare le deleghe selezionate ai clienti? I messaggi partono subito e non si possono annullare."
             }
         },
         "versamento": {

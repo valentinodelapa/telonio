@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.42.0-alpha] - 2026-12-01 - Elenco delle Deleghe, Download in ZIP e Invio Massivo
+
+Versioni dei moduli: `Telonio` 0.10.0, `Deleghe` 0.8.0 (richiede `Telonio` 0.10.0); gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Deleghe` 0.8.0 — elenco delle deleghe dello studio, ZIP e cambio di stato massivo
+
+- **elenco delle deleghe** di tutti i contribuenti (voce "Deleghe" del menu del modulo), filtrato per stato, di default le confermate, e per periodo di scadenza, con la selezione delle deleghe;
+- **download massivo in ZIP**: un PDF per ogni delega selezionata, con lo stesso nome del PDF singolo (`F24_<data>_<codice fiscale>.pdf`, numerato se ripetuto), con tutte le copie o solo quella per il contribuente;
+- **filigrana sulle bozze**: stampa e PDF di una delega in bozza hanno la scritta "BOZZA – NON VALIDA PER IL PAGAMENTO" lungo la diagonale di ogni pagina (in rosso, solo contorno, i dati restano leggibili). La bozza non è definitiva, perché gli altri moduli ne aggiornano i versamenti: un F24 senza filigrana corrisponde ora sempre a una delega confermata;
+- **conferma e consegna in stampa e download**: nello ZIP e nella scheda della bozza o della delega confermata (accanto a "Stampa" e "Scarica PDF"), la casella "conferma", spuntata di default, conferma le bozze senza errori prima di stamparle (quelle con errori restano in bozza con la filigrana), e la casella "segna come consegnata" porta le deleghe confermate a consegnate con la data di oggi e il canale scelto, di default a mano; la pagina si ricarica da sola a download o stampa avviati e mostra il nuovo stato;
+- **cambio di stato massivo** delle deleghe selezionate: conferma delle bozze senza errori, trasmissione o consegna delle confermate (data e canale), quietanza delle trasmesse e consegnate (data, di default la scadenza di ogni delega, e canale del pagamento per le consegnate). Vale solo per le deleghe per cui è il passo successivo, le altre sono elencate nel messaggio; i passaggi all'indietro restano nella scheda della delega;
+- **invio massivo ai clienti** dall'elenco: ogni delega selezionata parte con il suo PDF all'indirizzo principale del cliente in anagrafica, dalla casella scelta con una regola (PEC se il cliente ce l'ha, altrimenti e-mail; solo PEC; solo e-mail), con oggetto e testo scritti una volta con i segnaposto `{nome}`, `{nominativo}`, `{scadenza}`, `{importo}` e `{studio}`. Le bozze senza errori sono confermate prima (casella spuntata di default), si inviano solo le confermate, che diventano consegnate; riepilogo con le deleghe inviate, senza recapito, escluse e non riuscite (che restano confermate). Al massimo 50 deleghe e 25 secondi per volta, con l'indicazione di quante ne restano;
+- i passaggi di stato sono ora in un servizio unico (`CambioStatoDelega`) usato dalla scheda, dall'elenco e dalla stampa; oggetto e testo del messaggio al cliente in `MessaggioDelega`, usato dall'invio singolo e da quello massivo.
+
+#### `Telonio` 0.10.0
+
+- **`suite.js`**: i form con `data-ricarica-dopo-download` ricaricano la pagina quando il server ha risposto al download o alla stampa in un'altra scheda (cookie `segnaleDownload`), senza interrompere il download; `data-conferma` vale anche per un singolo pulsante del form.
+
 ## [0.41.0-alpha] - 2026-11-29 - Accesso Persistente
 
 Versioni dei moduli: `Telonio` 0.9.0 (richiede SismaFramework 12.19.0); gli altri invariati.

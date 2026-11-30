@@ -2,6 +2,8 @@
 
 use Telonio\Application\HelperClasses\Html;
 use Deleghe\Application\Enumerations\ModelloF24;
+use Deleghe\Application\Enumerations\StatoDelega;
+use Deleghe\Application\Services\Stampa\PdfF24;
 use Deleghe\Application\Services\Stampa\ModuloUfficialeF24;
 
 /**
@@ -11,7 +13,12 @@ use Deleghe\Application\Services\Stampa\ModuloUfficialeF24;
  *
  * Nei campi a caselle il carattere monospazio (avanzamento 0,6 em) è
  * spaziato fino alla larghezza della cella e centrato.
+ *
+ * La delega in bozza ha la filigrana PdfF24::FILIGRANA_BOZZA lungo la
+ * diagonale di ogni pagina, come nel PDF.
  */
+$filigrana = $delega->stato === StatoDelega::bozza;
+$angolo = rad2deg(atan2(ModuloUfficialeF24::ALTEZZA, ModuloUfficialeF24::LARGHEZZA));
 $stile = function (array $campo): string {
     $regole = sprintf('left:%.2fpt;top:%.2fpt;width:%.2fpt;height:%.2fpt;line-height:%.2fpt;font-size:%.1fpt;', $campo['x'], $campo['y'], $campo['larghezza'], $campo['altezza'], $campo['altezza'], $campo['dimensione']);
     if ($campo['cella'] !== null) {
@@ -20,6 +27,7 @@ $stile = function (array $campo): string {
     }
     return $regole;
 };
+require __DIR__ . '/../commonParts/segnaleDownload.php';
 $classe = fn(array $campo): string => $campo['cella'] !== null ? 'celle' : (($campo['destra'] ?? false) ? 'importo' : 'testo');
 ?>
 <!DOCTYPE html>
@@ -38,6 +46,7 @@ $classe = fn(array $campo): string => $campo['cella'] !== null ? 'celle' : (($ca
             .celle { font-family: "Courier New", Courier, "Liberation Mono", monospace; font-weight: bold; }
             .importo { font-family: "Courier New", Courier, "Liberation Mono", monospace; font-weight: bold; text-align: right; }
             .testo { font-weight: bold; text-overflow: ellipsis; }
+            .pagina > .filigrana { left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-<?= sprintf('%.2f', $angolo) ?>deg); font: bold 38pt Arial, Helvetica, sans-serif; color: transparent; -webkit-text-stroke: 1pt #dc3545; overflow: visible; z-index: 1; pointer-events: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .comandi { max-width: <?= ModuloUfficialeF24::LARGHEZZA ?>pt; margin: 12pt auto 0; display: flex; gap: 8pt; align-items: center; font-size: 10pt; }
             .comandi a, .comandi button { font: inherit; padding: 4pt 10pt; border: 1px solid #6c757d; border-radius: 4pt; background: #fff; color: #212529; text-decoration: none; cursor: pointer; }
             .comandi .primario { background: #0d6efd; border-color: #0d6efd; color: #fff; }
@@ -63,6 +72,9 @@ $classe = fn(array $campo): string => $campo['cella'] !== null ? 'celle' : (($ca
             <?php endif; ?>
             <span><?= Html::e($delega->modello->getLabel()) ?><?= $numeroModelli > 1 ? ' · ' . $numeroModelli . ' modelli' : '' ?> · stampare in A4 senza margini, scala 100%</span>
         </div>
+        <?php if ($filigrana): ?>
+            <div class="avvisi giallo"><strong>Delega in bozza:</strong> la stampa ha la filigrana e non vale per il pagamento. Conferma la delega per stamparla senza.</div>
+        <?php endif; ?>
         <?php if (count($esito->errori) > 0): ?>
             <div class="avvisi"><strong>Delega con errori:</strong> <?= Html::e(implode(' · ', $esito->errori)) ?></div>
         <?php endif; ?>
@@ -76,6 +88,7 @@ $classe = fn(array $campo): string => $campo['cella'] !== null ? 'celle' : (($ca
                 <?php foreach ($pagina['campi'] as $campo): ?>
                     <div class="<?= $classe($campo) ?>" style="<?= $stile($campo) ?>"><?= Html::e($campo['testo']) ?></div>
                 <?php endforeach; ?>
+                <?php if ($filigrana): ?><div class="filigrana"><?= Html::e(PdfF24::FILIGRANA_BOZZA) ?></div><?php endif; ?>
             </div>
         <?php endforeach; ?>
     </body>

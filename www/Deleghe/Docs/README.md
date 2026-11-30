@@ -140,6 +140,32 @@ passando dalla consegna, e la quietanza annullata torna allo stato da cui
 viene (consegnata o trasmessa). "Annulla consegna" la riporta a
 "confermata" e cancella i dati della consegna.
 
+I passaggi sono in `Services\CambioStatoDelega`, usato dalla scheda della
+delega, dall'elenco delle deleghe e dalla stampa con la consegna.
+
+## Elenco delle deleghe dello studio
+
+"Deleghe" (`/delega/elenco`) elenca le deleghe di tutti i contribuenti
+dello studio, filtrate per stato (di default le confermate) e periodo di
+scadenza, fino a 500. Le deleghe selezionate si possono:
+
+- **scaricare in un archivio ZIP** con il PDF di ogni delega
+  (`F24_<data>_<codice fiscale>.pdf`, con `_2`, `_3`, ... se due deleghe
+  hanno lo stesso nome), con tutte le copie o solo quella per il
+  contribuente (il semplificato ha sempre una pagina). Con "Conferma le
+  bozze", spuntata di default, le bozze senza errori sono confermate prima
+  di generare i PDF; con "Segna come consegnate al cliente" le confermate
+  (anche quelle appena confermate) diventano consegnate con la data di oggi
+  e il canale scelto; le bozze rimaste hanno la filigrana;
+- **far avanzare di stato** insieme: conferma (solo le bozze senza
+  errori), trasmissione o consegna (data e canale) delle confermate,
+  quietanza delle trasmesse e consegnate (data, vuota = la scadenza di
+  ogni delega, e per le consegnate il canale del pagamento). Il passaggio
+  vale solo per le deleghe per cui è il passo successivo; le altre restano
+  come sono e sono elencate nel messaggio. I passaggi all'indietro e il
+  protocollo della quietanza si registrano dalla scheda della delega;
+- **inviare ai clienti** per e-mail o PEC (vedi "Invio al cliente").
+
 ## Copia e ripetizione dei versamenti
 
 Per i versamenti che si ripetono nel tempo (IMU caricata a mano, ritenute,
@@ -421,6 +447,24 @@ modello vettoriale da `Assets/pdf`, i campi sono scritti con i caratteri
 standard del PDF (Courier e Helvetica in grassetto) negli stessi punti
 della stampa. Il file si chiama `F24_<data>_<codice fiscale>.pdf`.
 
+**Bozze.** La bozza non è definitiva: gli altri moduli ne aggiornano i
+versamenti. Stampa e PDF della bozza hanno quindi la filigrana "BOZZA – NON
+VALIDA PER IL PAGAMENTO" lungo la diagonale di ogni pagina, in rosso e solo
+contorno (`PdfF24::FILIGRANA_BOZZA`), e la stampa mostra un avviso: un F24
+senza filigrana corrisponde sempre a una delega confermata, con gli importi
+fissati. L'anteprima della bozza resta possibile, per esempio per un
+controllo o per farla approvare al cliente.
+
+Per la bozza e la delega confermata, accanto a "Stampa" e "Scarica PDF" ci
+sono "conferma" (solo per la bozza, spuntata di default; disattivata se la
+delega ha errori) e "e segna come consegnata" con il canale (di default a
+mano): stampando o scaricando il PDF la bozza diventa confermata e, se
+richiesto, la delega consegnata al cliente con la data di oggi. La
+scheda resta aperta durante il download o la stampa in un'altra scheda e
+si ricarica quando il server risponde (cookie `segnaleDownload`, gestito da
+`suite.js` del modulo `Telonio` per i form con
+`data-ricarica-dopo-download`), così mostra il nuovo stato.
+
 ## Invio al cliente
 
 "Invia al cliente" (delega confermata o già consegnata) manda il PDF della
@@ -439,6 +483,26 @@ confermata e si vede l'errore. La delega già consegnata si può inviare di
 nuovo, e la consegna registra l'ultimo invio; annullando la consegna si
 tolgono data, canale e indirizzo. Le ricevute di accettazione e consegna
 della PEC arrivano nella casella PEC dello studio.
+
+Oggetto e testo proposti vengono dai modelli di `Services\MessaggioDelega`,
+con i segnaposto `{nome}` (nome e cognome della persona fisica, altrimenti
+la denominazione), `{nominativo}`, `{scadenza}`, `{importo}` (saldo) e
+`{studio}`.
+
+**Invio massivo.** Dall'elenco delle deleghe, "Invia ai clienti" manda a
+ogni delega selezionata il suo PDF, con oggetto e testo scritti una volta
+con i segnaposto e compilati per ogni delega (un segnaposto sconosciuto
+blocca l'invio). La casella segue la regola scelta: PEC se il cliente ce
+l'ha, altrimenti e-mail (se lo studio le ha tutte e due), solo PEC o solo
+e-mail; l'indirizzo è il principale del cliente di quel tipo. Con "Conferma
+le bozze", spuntata di default, le bozze senza errori sono confermate
+prima; si inviano solo le deleghe confermate (non le già consegnate, per
+non mandarle due volte), che diventano consegnate. Il riepilogo elenca le
+deleghe inviate, quelle senza recapito del tipo scelto, quelle escluse
+perché non confermate e quelle il cui invio non è riuscito, che restano
+confermate. Le deleghe si inviano una per volta, al massimo 50 e per 25
+secondi per richiesta (sotto i 60 secondi di risposta di nginx e di
+`MAX_EXECUTION_TIME`): il riepilogo dice quante ne restano da inviare.
 
 ```bash
 # aggiorna gli sfondi dai modelli pubblicati dall'Agenzia
