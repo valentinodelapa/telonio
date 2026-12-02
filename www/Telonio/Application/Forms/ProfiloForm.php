@@ -36,7 +36,8 @@ class ProfiloForm extends BaseForm
     {
         $this->addFilterFieldMode('cognome', FilterType::isMaxLimitString, [100])
                 ->addFilterFieldMode('nome', FilterType::isMaxLimitString, [100])
-                ->addFilterFieldMode('email', FilterType::isMaxLimitString, [255]);
+                ->addFilterFieldMode('email', FilterType::isMaxLimitString, [255])
+                ->addFilterFieldMode('bloccoInattivita', FilterType::isEnumeration);
     }
 
     #[\Override]

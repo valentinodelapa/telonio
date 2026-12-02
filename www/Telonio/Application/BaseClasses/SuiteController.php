@@ -6,6 +6,8 @@ use Telonio\Application\Entities\Studio;
 use Telonio\Application\Entities\Utente;
 use Telonio\Application\Enumerations\ModuloSuite;
 use Telonio\Application\Exceptions\AutenticazioneRichiestaException;
+use Telonio\Application\Exceptions\SessioneBloccataException;
+use Telonio\Application\HelperClasses\BloccoSessione;
 use Telonio\Application\Models\TokenAccessoModel;
 use Telonio\Application\Models\UtenteModel;
 use SismaFramework\Core\BaseClasses\BaseController;
@@ -18,6 +20,7 @@ use SismaFramework\Core\HttpClasses\Request;
 use SismaFramework\Orm\CustomTypes\SismaDateTime;
 use SismaFramework\Orm\HelperClasses\DataMapper;
 use SismaFramework\Security\HttpClasses\RememberMeAuthentication;
+use SismaFramework\Security\HttpClasses\SessionLock;
 
 /**
  * Controller base delle aree riservate di tutti i moduli della suite:
@@ -58,6 +61,38 @@ abstract class SuiteController extends BaseController
         }
         $this->utente = $utente;
         $this->studio = $utente->studio;
+        $this->verificaBlocco();
+    }
+
+    /**
+     * Con la sessione bloccata (per inattività o a mano) le aree riservate
+     * rifiutano ogni richiesta: le pagine vanno allo sblocco, le chiamate
+     * fetch ricevono 423. Altrimenti registra l'attività dell'utente.
+     */
+    private function verificaBlocco(): void
+    {
+        $request = new Request();
+        $bloccoSessione = $this->creaBloccoSessione($request);
+        $bloccoSessione->lockIfIdleFor($this->utente->bloccoInattivita->getSecondi());
+        if ($bloccoSessione->isLocked() === false) {
+            $bloccoSessione->registerActivity();
+            return;
+        }
+        if ($bloccoSessione->getSecondsSinceLock() > BloccoSessione::DURATA_MASSIMA_SECONDI) {
+            Session::unsetItem(self::SESSIONE_UTENTE);
+            Session::end();
+            throw new AutenticazioneRichiestaException();
+        }
+        $richiestaFetch = BloccoSessione::isRichiestaFetch($request);
+        if (($richiestaFetch === false) && (($request->server['REQUEST_METHOD'] ?? 'GET') === 'GET')) {
+            Session::setItem(BloccoSessione::SESSIONE_RITORNO, BloccoSessione::percorsoInterno($request->server['REQUEST_URI'] ?? null));
+        }
+        throw new SessioneBloccataException($richiestaFetch);
+    }
+
+    protected function creaBloccoSessione(Request $request): SessionLock
+    {
+        return BloccoSessione::crea($request, $this->dataMapper);
     }
 
     /**
@@ -90,7 +125,15 @@ abstract class SuiteController extends BaseController
         if ($accessoPersistente->checkRememberMe($dataMapper) === false) {
             return false;
         }
-        self::avviaSessione($accessoPersistente->getAuthenticableInterface(), $dataMapper);
+        $utente = $accessoPersistente->getAuthenticableInterface();
+        self::avviaSessione($utente, $dataMapper);
+        if ($utente->bloccoInattivita->isAttivo()) {
+            // Il cookie si usa solo se la sessione non c'è più (inattività
+            // oltre la durata della sessione, riavvio del server): con il
+            // blocco attivo l'accesso ricostruito parte bloccato, altrimenti
+            // aspettare la scadenza della sessione aggirerebbe il blocco.
+            BloccoSessione::crea(new Request(), $dataMapper)->lock();
+        }
         return true;
     }
 

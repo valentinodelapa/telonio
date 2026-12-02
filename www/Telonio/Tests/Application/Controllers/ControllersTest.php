@@ -10,6 +10,8 @@ use Telonio\Application\Controllers\StudioController;
 use Telonio\Application\Controllers\UtenteController;
 use Telonio\Application\Entities\Password;
 use Telonio\Application\Enumerations\RuoloUtente;
+use Telonio\Application\Enumerations\TempoBloccoInattivita;
+use Telonio\Application\Exceptions\SessioneBloccataException;
 use Telonio\Application\Exceptions\AutenticazioneRichiestaException;
 use Telonio\Tests\SuiteTestCase;
 use SismaFramework\Core\Exceptions\AccessDeniedException;
@@ -163,6 +165,7 @@ class ControllersTest extends SuiteTestCase
             'cognome' => 'Bianchi',
             'nome' => 'Paolo',
             'email' => 'paolo.bianchi@studio.it',
+            'bloccoInattivita' => '15',
         ]));
         $this->assertSame('profilo/update', $stato->redirectUrl);
         $this->assertSame('Bianchi', $utente->cognome);
@@ -317,10 +320,32 @@ class ControllersTest extends SuiteTestCase
         };
     }
 
+    public function testSuiteControllerRipristinaLAccessoDalCookieBloccatoConIlBloccoAttivo(): void
+    {
+        $this->catturaRenderERouter();
+        $utente = $this->creaUtente();
+        $this->assertTrue($utente->bloccoInattivita->isAttivo());
+        $accessoPersistente = $this->createMock(RememberMeAuthentication::class);
+        $accessoPersistente->expects($this->once())->method('checkRememberMe')->willReturn(true);
+        $accessoPersistente->method('getAuthenticableInterface')->willReturn($utente);
+        $this->testAdapter->accodaSelect([$utente]); // caricaUtente dopo il ripristino
+        $_COOKIE[\Config\REMEMBER_ME_COOKIE_NAME] = 'abc123:def456';
+        try {
+            $this->creaProfiloControllerConAccessoPersistente($accessoPersistente);
+            $this->fail('Attesa SessioneBloccataException');
+        } catch (SessioneBloccataException) {
+            $this->assertSame($utente->id, $_SESSION[SuiteController::SESSIONE_UTENTE]);
+            $this->assertArrayHasKey(\Config\SESSION_LOCK_KEY, $_SESSION);
+        } finally {
+            unset($_COOKIE[\Config\REMEMBER_ME_COOKIE_NAME]);
+        }
+    }
+
     public function testSuiteControllerRipristinaLAccessoDalCookie(): void
     {
         $stato = $this->catturaRenderERouter();
         $utente = $this->creaUtente();
+        $utente->bloccoInattivita = TempoBloccoInattivita::disattivato;
         $accessoPersistente = $this->createMock(RememberMeAuthentication::class);
         $accessoPersistente->expects($this->once())->method('checkRememberMe')->with($this->dataMapper)->willReturn(true);
         $accessoPersistente->method('getAuthenticableInterface')->willReturn($utente);

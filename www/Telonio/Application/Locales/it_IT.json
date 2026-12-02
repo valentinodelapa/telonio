@@ -25,7 +25,8 @@
                 "cifraturaSmtp": "Protezione",
                 "portaSmtp": "Porta",
                 "utenteSmtp": "Utente SMTP",
-                "passwordSmtp": "Password SMTP"
+                "passwordSmtp": "Password SMTP",
+                "bloccoInattivita": "Blocco per inattività"
             },
             "azioni": {
                 "salva": "Salva",
@@ -55,6 +56,17 @@
                 "aiutoRicordami": "Resti collegato per 30 giorni, anche quando la sessione scade. Non usarlo su un computer condiviso.",
                 "pulsanteAccedi": "Accedi",
                 "messaggioAccessoFallito": "Nome utente o password non corretti."
+            }
+        },
+        "blocco": {
+            "sblocca": {
+                "pageTitle": "Sessione bloccata",
+                "titolo": "Telonio bloccato",
+                "etichettaPassword": "Password",
+                "pulsanteSblocca": "Sblocca",
+                "pulsanteEsci": "Esci e accedi con un altro utente",
+                "messaggioPasswordErrata": "Password non corretta: restano %d tentativi, poi la sessione verrà chiusa.",
+                "messaggioCsrf": "La richiesta non è valida: ricarica la pagina e riprova."
             }
         },
         "home": {
@@ -93,7 +105,8 @@
         },
         "profilo": {
             "update": {
-                "pageTitle": "Profilo personale"
+                "pageTitle": "Profilo personale",
+                "aiutoBloccoInattivita": "Senza attività la sessione si blocca e per riprenderla serve la password: i dati sullo schermo vengono coperti e le pagine aperte restano com'erano. Si blocca anche a mano con il lucchetto in alto o con Ctrl+Alt+L."
             },
             "password": {
                 "pageTitle": "Cambio password"

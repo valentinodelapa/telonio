@@ -146,6 +146,7 @@ class FormsTest extends SuiteTestCase
             'cognome' => '  Verdi  ',
             'nome' => '  Anna  ',
             'email' => '  ANNA.VERDI@STUDIO.IT ',
+            'bloccoInattivita' => '30',
         ]));
         $this->assertTrue($form->isValid());
         /** @var Utente $aggiornato */
@@ -153,12 +154,29 @@ class FormsTest extends SuiteTestCase
         $this->assertSame('Verdi', $aggiornato->cognome);
         $this->assertSame('Anna', $aggiornato->nome);
         $this->assertSame('anna.verdi@studio.it', $aggiornato->email);
+        $this->assertSame(\Telonio\Application\Enumerations\TempoBloccoInattivita::trentaMinuti, $aggiornato->bloccoInattivita);
+
+        // Tempo non previsto: il framework rifiuta il valore dell'enumerazione (400)
+        $formTempo = new ProfiloForm($utente, $this->dataMapper);
+        try {
+            $formTempo->handleRequest($this->creaRequest([
+                'cognome' => 'Verdi',
+                'nome' => 'Anna',
+                'email' => 'anna.verdi@studio.it',
+                'bloccoInattivita' => '7',
+            ]));
+            $formTempo->isValid();
+            $this->fail('Atteso il rifiuto del valore non previsto');
+        } catch (\SismaFramework\Core\Exceptions\InvalidArgumentException) {
+            $this->addToAssertionCount(1);
+        }
 
         $formErrato = new ProfiloForm($utente, $this->dataMapper);
         $formErrato->handleRequest($this->creaRequest([
             'cognome' => 'Verdi',
             'nome' => 'Anna',
             'email' => 'non-un-email',
+            'bloccoInattivita' => '15',
         ]));
         $this->assertFalse($formErrato->isValid());
         $this->assertNotEmpty($formErrato->getFilterErrors()->emailCustomMessage);

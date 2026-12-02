@@ -50,12 +50,34 @@ Il meccanismo è `RememberMeAuthentication` di SismaFramework:
 
 Non va usato su un computer condiviso: chi lo apre entra con l'utente ricordato fino al logout.
 
+## Blocco della sessione
+
+Dopo i minuti di inattività scelti nel profilo (**Blocco per inattività**: mai, 5, 10, 15, 30 o 60 minuti, 15 per default), oppure a mano con il lucchetto nella barra in alto o con **Ctrl+Alt+L**, tutte le schede di Telonio si coprono con una patina scura e il contenuto viene sfocato. Per riprendere serve la password dell'utente collegato; la pagina resta com'era, moduli non salvati compresi.
+
+Il meccanismo è `SessionLock` di SismaFramework, e il blocco vero è sul server:
+- con la sessione bloccata le aree riservate rifiutano ogni richiesta: le pagine vanno alla schermata di sblocco (`/blocco/sblocca`, senza dati) e dopo lo sblocco tornano alla pagina richiesta; le chiamate `fetch` ricevono `423 Locked`. Togliere la patina con gli strumenti di sviluppo del browser non permette di navigare, salvare o scaricare;
+- l'inattività la misura anche il server, dall'ultima richiesta; `blocco.js` segnala l'attività reale (mouse, tastiera, scorrimento) al massimo una volta al minuto (`/blocco/attivita`), così chi compila a lungo un modulo non viene bloccato al salvataggio;
+- dopo 5 password sbagliate la sessione viene chiusa e il token "Ricordami" del dispositivo revocato;
+- la sessione bloccata resta aperta (la patina la tiene viva) fino a 8 ore, poi viene chiusa;
+- un accesso ricostruito dal cookie "Ricordami" parte bloccato se l'utente ha il blocco per inattività: il cookie si usa solo quando la sessione non c'è più, e senza questa regola aspettare la scadenza della sessione aggirerebbe il blocco. Per chi ha il blocco disattivato, il blocco a mano revoca il token "Ricordami" del dispositivo e lo riemette allo sblocco;
+- le schede si bloccano e si sbloccano insieme; il titolo della scheda diventa "Telonio – bloccato" e la stampa della pagina bloccata è vuota.
+
+La patina non toglie dalla memoria del browser i dati della pagina già caricata, leggibili dagli strumenti di sviluppo; il blocco del browser non sostituisce il blocco del sistema operativo (Win+L).
+
+## Layout
+
+Il layout comune (`Views/layout/header.php` e `footer.php`, stili in `Assets/css/suite.css`) ha la barra in alto fissa e, da 992 px di larghezza in su (punto `lg` di Bootstrap), il menu degli applicativi fisso a sinistra con uno scorrimento proprio: scorre solo il contenuto della pagina, che resta lo scorrimento del browser (ricerca, ancore, ripristino della posizione e stampa funzionano come prima; `scroll-padding-top` tiene le ancore sotto la barra).
+
+Sotto i 992 px (tablet in verticale, telefoni) il menu diventa un pannello laterale (`offcanvas-lg` di Bootstrap) che si apre con il pulsante ☰ della barra in alto e mostra anche la denominazione dello studio; il nome dell'utente nella barra resta solo come icona sotto i 576 px. Il blocco della sessione chiude il pannello se è aperto.
+
+Per le viste dei moduli: le tabelle vanno dentro un `div.table-responsive`, così sui telefoni scorrono in orizzontale da sole senza allargare la pagina, e le griglie usano le colonne responsive di Bootstrap (`col-md-*`, `col-lg-*`) perché si impilino sugli schermi stretti.
+
 ## Modello dei dati
 
 | Entità | Contenuto |
 |---|---|
 | `Studio` | studio professionale titolare dei dati (tenant): denominazione, codice fiscale (11 cifre per società/studi associati o 16 caratteri per professionista singolo), partita IVA, attivo sì/no |
-| `Utente` | operatore dello studio (`Studio`), username univoco, cognome, nome, e-mail, ruolo (`Enumerations\RuoloUtente`: `amministratore` o `operatore`), attivo sì/no, data e ora dell'ultimo accesso |
+| `Utente` | operatore dello studio (`Studio`), username univoco, cognome, nome, e-mail, ruolo (`Enumerations\RuoloUtente`: `amministratore` o `operatore`), attivo sì/no, data e ora dell'ultimo accesso, minuti di inattività prima del blocco della sessione (`Enumerations\TempoBloccoInattivita`: mai, 5, 10, 15, 30 o 60; 15 per default) |
 | `Password` | hash bcrypt della password dell'utente con data di creazione; le password precedenti restano storicizzate ed è valida quella più recente |
 | `TokenAccesso` | token dell'accesso persistente ("Ricordami su questo dispositivo") di un utente su un dispositivo: selettore, hash del validatore, scadenza e data di creazione. Lo gestisce `RememberMeAuthentication` di SismaFramework (vedi [Accesso persistente](#accesso-persistente)) |
 | `CasellaPosta` | casella di posta in uscita dello studio, una per tipo (`Enumerations\TipoCasellaPosta`: e-mail ordinaria o PEC): server SMTP, porta, protezione (`Enumerations\CifraturaSmtp`: SSL/TLS, STARTTLS, nessuna), utente, password cifrata (`addEncryptedProperty`, vettore d'inizializzazione proprio), indirizzo e nome del mittente (vuoto: la denominazione dello studio) |

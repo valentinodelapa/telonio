@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.43.0-alpha] - 2026-12-02 - Blocco della Sessione per Inattività, Barra e Menu Fissi, Layout per Dispositivi Mobili
+
+Versioni dei moduli: `Telonio` 0.11.0 (richiede SismaFramework 12.20.0); gli altri invariati.
+
+**Aggiornamento**: `aggiorna.sh` (cioè `sisma aggiorna-database`) esegue `Telonio/Database/aggiornamento-0.11.sql` (idempotente), che aggiunge alla tabella `utente` la colonna `blocco_inattivita` con 15 minuti per gli utenti esistenti. Nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Telonio` 0.11.0 — blocco della sessione per inattività
+
+- **Blocco per inattività** scelto da ogni utente nel profilo: mai, 5, 10, 15, 30 o 60 minuti, 15 per default. Si blocca anche a mano con il lucchetto nella barra in alto o con Ctrl+Alt+L.
+- **Patina sulla pagina**: tutte le schede di Telonio si coprono con una patina scura, il contenuto viene sfocato e reso inerte (niente tastiera né clic sotto la patina), il titolo della scheda diventa "Telonio – bloccato" e la stampa è vuota. Per riprendere serve la password dell'utente collegato; la pagina resta com'era, moduli non salvati compresi, e le schede si sbloccano insieme.
+- **Blocco anche sul server**: con la sessione bloccata le aree riservate di tutti i moduli rifiutano ogni richiesta. Le pagine vanno alla schermata di sblocco, senza dati, e dopo lo sblocco tornano alla pagina richiesta; le chiamate `fetch` ricevono `423 Locked`. L'inattività la misura anche il server, mentre il browser segnala l'attività reale al massimo una volta al minuto, così chi compila a lungo un modulo non viene bloccato al salvataggio.
+- **Sicurezza**:
+  - dopo 5 password sbagliate la sessione viene chiusa e il token "Ricordami" del dispositivo revocato;
+  - la sessione bloccata resta aperta fino a 8 ore, poi viene chiusa;
+  - un accesso ricostruito dal cookie "Ricordami" parte bloccato se l'utente ha il blocco per inattività, altrimenti aspettare la scadenza della sessione aggirerebbe il blocco. Per chi ha il blocco disattivato, il blocco a mano revoca il token "Ricordami" del dispositivo e lo riemette allo sblocco.
+- **Dati demo**: l'utente operatore si blocca dopo 5 minuti.
+
+#### `Telonio` 0.11.0 — barra e menu fissi, layout per dispositivi mobili
+
+- **Barra in alto e menu degli applicativi fissi**: scorre solo il contenuto della pagina; il menu ha uno scorrimento proprio se le voci non stanno nella finestra. Lo scorrimento resta quello del browser, quindi ricerca nella pagina, ancore e stampa funzionano come prima.
+- **Predisposizione per tablet e telefoni**: sotto i 992 px di larghezza il menu diventa un pannello laterale che si apre con il pulsante ☰ della barra in alto (con la denominazione dello studio), il contenuto occupa tutta la larghezza con margini ridotti e il nome dell'utente nella barra resta solo come icona. Le tabelle scorrono in orizzontale al loro interno senza allargare la pagina. Il blocco della sessione chiude il pannello se è aperto.
+- **Autocompletamento**: l'elenco dei risultati passa sotto la barra fissa invece di coprirla quando la pagina scorre.
+
+#### SismaFramework 12.20.0
+
+- **Framework aggiornato** da 12.19.0 a 12.20.0, che aggiunge `SessionLock`, l'enumerazione `SessionUnlockResult` e le costanti `SESSION_LOCK_*`, riportate anche in `Config/configFramework.php`.
+
 ## [0.42.0-alpha] - 2026-12-01 - Elenco delle Deleghe, Download in ZIP e Invio Massivo
 
 Versioni dei moduli: `Telonio` 0.10.0, `Deleghe` 0.8.0 (richiede `Telonio` 0.10.0); gli altri invariati.

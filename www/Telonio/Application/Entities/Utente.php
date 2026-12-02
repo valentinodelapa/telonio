@@ -3,6 +3,7 @@
 namespace Telonio\Application\Entities;
 
 use Telonio\Application\Enumerations\RuoloUtente;
+use Telonio\Application\Enumerations\TempoBloccoInattivita;
 use SismaFramework\Orm\CustomTypes\SismaDateTime;
 use SismaFramework\Orm\ExtendedClasses\ReferencedEntity;
 use SismaFramework\Security\Interfaces\Entities\AuthenticableInterface;
@@ -22,6 +23,7 @@ class Utente extends ReferencedEntity implements AuthenticableInterface
     protected RuoloUtente $ruolo;
     protected bool $attivo = true;
     protected ?SismaDateTime $ultimoAccesso = null;
+    protected TempoBloccoInattivita $bloccoInattivita;
 
     #[\Override]
     protected function setEncryptedProperties(): void
@@ -33,6 +35,7 @@ class Utente extends ReferencedEntity implements AuthenticableInterface
     protected function setPropertyDefaultValue(): void
     {
         $this->ruolo = RuoloUtente::operatore;
+        $this->bloccoInattivita = TempoBloccoInattivita::quindiciMinuti;
     }
 
     public function getNomeCompleto(): string

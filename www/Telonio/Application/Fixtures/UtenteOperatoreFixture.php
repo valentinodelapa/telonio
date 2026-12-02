@@ -4,6 +4,7 @@ namespace Telonio\Application\Fixtures;
 
 use Telonio\Application\Entities\Utente;
 use Telonio\Application\Enumerations\RuoloUtente;
+use Telonio\Application\Enumerations\TempoBloccoInattivita;
 use SismaFramework\Core\BaseClasses\BaseFixture;
 
 /**
@@ -29,6 +30,7 @@ class UtenteOperatoreFixture extends BaseFixture
         $utente->email = 'operatore@telonio.localhost';
         $utente->ruolo = RuoloUtente::operatore;
         $utente->attivo = true;
+        $utente->bloccoInattivita = TempoBloccoInattivita::cinqueMinuti;
         $this->addEntity($utente);
     }
 }

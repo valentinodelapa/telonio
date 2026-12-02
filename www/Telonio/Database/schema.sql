@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS `utente` (
   `ruolo` ENUM('amministratore','operatore') NOT NULL DEFAULT 'operatore',
   `attivo` TINYINT(1) NOT NULL DEFAULT 1,
   `ultimo_accesso` DATETIME NULL,
+  `blocco_inattivita` TINYINT UNSIGNED NOT NULL DEFAULT 15 COMMENT 'Minuti di inattività prima del blocco della sessione, 0 solo a mano',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_utente_username` (`username`),
   CONSTRAINT `fk_utente_studio` FOREIGN KEY (`studio_id`) REFERENCES `studio` (`id`)

@@ -1,5 +1,6 @@
 <?php
 
+use Telonio\Application\Enumerations\TempoBloccoInattivita;
 use Telonio\Application\HelperClasses\Campo;
 use Telonio\Application\HelperClasses\Html;
 use Telonio\Application\HelperClasses\Layout;
@@ -32,6 +33,8 @@ require __DIR__ . '/../commonParts/navProfilo.php';
             <?= Campo::testo('cognome', $campi['cognome'], $formEntity, $errors, ['richiesto' => true, 'colonna' => 'col-md-6', 'attributi' => 'maxlength="100"']) ?>
             <?= Campo::testo('nome', $campi['nome'], $formEntity, $errors, ['richiesto' => true, 'colonna' => 'col-md-6', 'attributi' => 'maxlength="100"']) ?>
             <?= Campo::testo('email', $campi['email'], $formEntity, $errors, ['richiesto' => true, 'tipo' => 'email', 'colonna' => 'col-md-8', 'attributi' => 'maxlength="255"']) ?>
+            <div class="col-12"><hr class="my-1"></div>
+            <?= Campo::selezioneEnum('bloccoInattivita', $campi['bloccoInattivita'], $formEntity, $errors, TempoBloccoInattivita::cases(), ['richiesto' => true, 'colonna' => 'col-md-6', 'aiuto' => $aiutoBloccoInattivita]) ?>
         </div>
     </div>
     <?php require __DIR__ . '/../commonParts/pulsantiForm.php'; ?>
