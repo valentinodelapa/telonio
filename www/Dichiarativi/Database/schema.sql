@@ -246,6 +246,8 @@ CREATE TABLE IF NOT EXISTS `certificazione_unica` (
   `codice_fiscale_sostituto` VARCHAR(16) NOT NULL,
   `denominazione_sostituto` VARCHAR(100) NOT NULL,
   `conguagliata` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Compresa nel conguaglio di un altro sostituto: non si dichiara',
+  `inizio_rapporto` DATE NULL COMMENT 'Inizio del rapporto di lavoro (punto 8)',
+  `cessazione_rapporto` DATE NULL COMMENT 'Cessazione del rapporto di lavoro (punto 9); NULL = in forza al 31 dicembre',
   `note` VARCHAR(255) NULL,
   PRIMARY KEY (`id`),
   KEY `idx_certificazione_unica_soggetto` (`soggetto_id`, `anno_imposta`),

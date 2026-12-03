@@ -8,14 +8,11 @@ use Dichiarativi\Application\Entities\Dichiarazione;
 use Dichiarativi\Application\Enumerations\ModelloDichiarativo;
 use Dichiarativi\Application\Models\AddizionaleComunaleModel;
 use Dichiarativi\Application\Models\AddizionaleRegionaleModel;
-use Dichiarativi\Application\Models\CertificazioneUnicaModel;
 use Dichiarativi\Application\Models\DichiarazioneModel;
-use Dichiarativi\Application\Models\ValoreCertificazioneUnicaModel;
 use Dichiarativi\Application\Services\Iva\RegioniVt;
 use Dichiarativi\Application\Services\QuadriDichiarazione;
 use SismaFramework\Orm\CustomTypes\SismaDate;
 use SismaFramework\Orm\HelperClasses\DataMapper;
-use Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica as Punti;
 
 /**
  * Proposta dei quadri RC (dalle Certificazioni Uniche), RN (IRPEF), RV
@@ -35,6 +32,8 @@ class PropostaIrpef
 
     private PropostaBonusEdilizi $bonus;
 
+    private ?CertificazioniLavoro $certificazioni = null;
+
     public function __construct(private DataMapper $dataMapper = new DataMapper())
     {
 
@@ -45,10 +44,11 @@ class PropostaIrpef
      *
      * @return string[]
      */
-    public function proponi(Dichiarazione $dichiarazione, QuadriDichiarazione $quadri, ?PropostaBonusEdilizi $bonus = null): array
+    public function proponi(Dichiarazione $dichiarazione, QuadriDichiarazione $quadri, ?PropostaBonusEdilizi $bonus = null, ?CertificazioniLavoro $certificazioni = null): array
     {
         $this->avvisi = [];
         $this->bonus = $bonus ?? new PropostaBonusEdilizi($this->dataMapper);
+        $this->certificazioni = $certificazioni;
         $quadri->usaModulo(1);
         $this->proponiLavoro($quadri, $dichiarazione->soggetto, $dichiarazione->anno);
         $quadri->usaModulo(1);
@@ -59,83 +59,15 @@ class PropostaIrpef
     }
 
     /**
-     * Quadro RC dalle Certificazioni Uniche da dichiarare (righi da RC1 a
-     * RC3 per tempo indeterminato, determinato e pensione; RC7 e RC8 per
-     * gli altri assimilati e gli assegni del coniuge; RC10 e RC14).
+     * Quadro RC dalle Certificazioni Uniche da dichiarare (CertificazioniLavoro)
+     * o colonne calcolate dei righi inseriti a mano (CalcoloQuadroRc).
      */
     private function proponiLavoro(QuadriDichiarazione $quadri, Soggetto $soggetto, int $anno): void
     {
-        $valoreModel = new ValoreCertificazioneUnicaModel($this->dataMapper);
-        $righi = [];
-        $assimilati = [];
-        $somme = [];
-        $codici = [Punti::CODICE_TRATTAMENTO_INTEGRATIVO => [], Punti::TIPOLOGIA_RIDUZIONE => [], Punti::CODICE_SOMMA_ESENTE => []];
-        foreach ((new CertificazioneUnicaModel($this->dataMapper))->getDaDichiarare($soggetto, $anno) as $certificazione) {
-            $valori = $valoreModel->getValori($certificazione);
-            foreach ([Punti::INDETERMINATO => [2, 1], Punti::DETERMINATO => [2, 2], Punti::PENSIONE => [1, null]] as $punto => [$tipologia, $durata]) {
-                if (($valori[$punto] ?? 0) > 0) {
-                    $righi[] = [$tipologia, $durata, (int) round($valori[$punto])];
-                }
-            }
-            foreach ([Punti::ALTRI_ASSIMILATI => false, Punti::ASSEGNI_CONIUGE => true] as $punto => $coniuge) {
-                if (($valori[$punto] ?? 0) > 0) {
-                    $assimilati[] = [$coniuge, (int) round($valori[$punto])];
-                }
-            }
-            foreach ($valori as $punto => $valore) {
-                if (isset($codici[$punto])) {
-                    $codici[$punto][] = (int) $valore;
-                } else {
-                    $somme[$punto] = ($somme[$punto] ?? 0.0) + $valore;
-                }
-            }
-        }
-        if ((count($righi) === 0) && (count($assimilati) === 0)) {
-            return;
-        }
-        foreach ($righi as $indice => [$tipologia, $durata, $importo]) {
-            $quadri->usaModulo(intdiv($indice, 3) + 1);
-            $codice = fn(int $colonna) => sprintf('RC%03d%03d', $indice % 3 + 1, $colonna);
-            $quadri->proponi($codice(1), $tipologia);
-            $quadri->proponi($codice(2), $durata);
-            $quadri->proponi($codice(3), $importo);
-        }
-        foreach ($assimilati as $indice => [$coniuge, $importo]) {
-            $quadri->usaModulo(intdiv($indice, 2) + 1);
-            $codice = fn(int $colonna) => sprintf('RC%03d%03d', 7 + $indice % 2, $colonna);
-            $quadri->proponi($codice(1), $coniuge ?: null);
-            $quadri->proponi($codice(2), $importo);
-        }
+        $this->certificazioni ??= CertificazioniLavoro::carica($this->dataMapper, $soggetto, $anno);
+        $this->certificazioni->proponi($quadri, $anno);
+        array_push($this->avvisi, ...$this->certificazioni->getAvvisi());
         $quadri->usaModulo(1);
-        $intero = fn(int $punto) => (int) round($somme[$punto] ?? 0.0);
-        $giorni = function (int $punto) use ($intero): ?int {
-            $totale = $intero($punto);
-            if ($totale > 365) {
-                $this->avvisi[] = 'Quadro RC: i giorni delle Certificazioni Uniche (punto ' . $punto . ') superano 365, i periodi contemporanei si contano una volta: verifica il rigo RC6.';
-            }
-            return $totale > 0 ? min(365, $totale) : null;
-        };
-        $quadri->proponi('RC005006', array_sum(array_column($righi, 2)) ?: null);
-        $quadri->proponi('RC006001', $giorni(Punti::GIORNI_LAVORO));
-        $quadri->proponi('RC006002', $giorni(Punti::GIORNI_PENSIONE));
-        $quadri->proponi('RC009002', array_sum(array_column($assimilati, 1)) ?: null);
-        foreach ([1 => Punti::RITENUTE_IRPEF, 2 => Punti::ADDIZIONALE_REGIONALE, 3 => Punti::ACCONTO_COMUNALE, 4 => Punti::SALDO_COMUNALE, 5 => Punti::ACCONTO_COMUNALE_SUCCESSIVO] as $colonna => $punto) {
-            $quadri->proponi(sprintf('RC010%03d', $colonna), $intero($punto) ?: null);
-        }
-        if (count(array_filter($righi, fn(array $rigo) => $rigo[0] === 2)) > 0) {
-            $codice = fn(array $valori) => count($valori) === 0 ? null : (in_array(1, $valori, true) ? 1 : 2);
-            $quadri->proponi('RC014001', $codice($codici[Punti::CODICE_TRATTAMENTO_INTEGRATIVO]));
-            $quadri->proponi('RC014002', $intero(Punti::TRATTAMENTO_INTEGRATIVO) ?: null);
-            $tipologia = $codice($codici[Punti::TIPOLOGIA_RIDUZIONE]);
-            $quadri->proponi('RC014005', $tipologia);
-            if ($tipologia === 1) {
-                $quadri->proponi('RC014006', $intero(Punti::REDDITI_ART_49) ?: null);
-                $quadri->proponi('RC014007', $intero(Punti::REDDITI_SPORTIVI) ?: null);
-                $quadri->proponi('RC014008', $giorni(Punti::GIORNI_RIDUZIONE));
-                $quadri->proponi('RC014009', $codice($codici[Punti::CODICE_SOMMA_ESENTE]) ?? 2);
-                $quadri->proponi('RC014010', $intero(Punti::SOMMA_ESENTE) ?: null);
-            }
-        }
     }
 
     /**
@@ -164,9 +96,20 @@ class PropostaIrpef
         if ($quadri->get('RM037006', 1) !== null) {
             $impresa += $q('RM037001');
         }
-        // perdite di lavoro autonomo (RE25 negativo) in diminuzione degli altri redditi, reddito complessivo non negativo (specifiche 16.2.1)
-        $complessivo = max(0, $fondiari + $q('RC005006') + $q('RC009002') + $impresa);
-        if ($fondiari + $q('RC005006') + $q('RC009002') + $impresa < 0) {
+        // redditi prodotti a Campione d'Italia: abbattimenti dei redditi diversi dal lavoro dipendente e dalla pensione (specifiche 16.1)
+        $campione = CalcoloCampione::calcola($quadri);
+        $impresa -= CalcoloCampione::getAbbattimentiReddito($campione['abbattimenti']);
+        foreach (['quadroRf' => 'RF', 'quadroRg' => 'RG', 'quadroRd' => 'RD', 'attivitaSportive' => 'RL (rigo RL22)'] as $chiave => $quadro) {
+            if (($campione['abbattimenti'][$chiave] ?? 0) > 0) {
+                $this->avvisi[] = sprintf('Campione d\'Italia: abbattimento di %d euro dei redditi del quadro %s da applicare a mano nel quadro (specifiche, par. 16.1).', $campione['abbattimenti'][$chiave], $quadro);
+            }
+        }
+        // perdite di lavoro autonomo (RE25 negativo) in diminuzione degli altri redditi, reddito complessivo non negativo (specifiche 16.2.1);
+        // compensi per lavori socialmente utili esenti con il reddito complessivo fino a 9.296 euro
+        $differenza = $fondiari + $q('RC005006') + $q('RC009002') + $impresa;
+        $esenzioneLsu = (($q('RC005005') > 0) && ($differenza - $q('RB010019') - $q('RC005005') <= 9296)) ? $q('RC005005') : 0;
+        $complessivo = max(0, $differenza - $esenzioneLsu);
+        if ($differenza < 0) {
             $this->avvisi[] = 'Quadro RN: le perdite superano gli altri redditi, reddito complessivo pari a zero: verifica il trattamento della perdita eccedente (il modello prevede il riporto solo per le perdite di lavoro autonomo del 2006 e 2007, rigo RS10).';
         }
         if (($complessivo === 0) && ($q('RB010014') + $q('RB010015') + $q('RB010016') + $q('LM038001') === 0)) {
@@ -202,17 +145,33 @@ class PropostaIrpef
 
         // detrazioni per lavoro dipendente, pensione e altri redditi
         $tipologie = [];
+        $perTipologia = [];
         $determinato = false;
         foreach ($quadri->getModuli() as $modulo) {
             for ($rigo = 1; $rigo <= 3; $rigo++) {
                 if ($quadri->get(sprintf('RC%03d001', $rigo), $modulo) !== null) {
-                    $tipologie[] = $quadri->getImporto(sprintf('RC%03d001', $rigo), $modulo);
+                    $tipologia = $quadri->getImporto(sprintf('RC%03d001', $rigo), $modulo);
+                    $tipologie[] = $tipologia;
+                    $perTipologia[$tipologia] = ($perTipologia[$tipologia] ?? 0) + $quadri->getImporto(sprintf('RC%03d003', $rigo), $modulo);
                     $determinato = $determinato || ($quadri->getImporto(sprintf('RC%03d002', $rigo), $modulo) === 2);
                 }
             }
         }
+        // detrazione per lavoro (specifiche 21.1): non per i lavori socialmente utili esenti, né per i soli frontalieri o sportivi entro la quota esente
+        $tipologie = array_values(array_diff($tipologie, $esenzioneLsu > 0 ? [3] : []));
+        $lavoro = array_values(array_unique(array_intersect($tipologie, [2, 3, 4, 8, 9])));
+        if ((($lavoro === [4]) && ($perTipologia[4] <= CalcoloQuadroRc::ESENTE_FRONTALIERI))
+                || ((count($lavoro) > 0) && (count(array_diff($lavoro, [8, 9])) === 0) && (($perTipologia[8] ?? 0) + ($perTipologia[9] ?? 0) <= $q('RC005004')))) {
+            $tipologie = array_values(array_diff($tipologie, $lavoro));
+        }
         // altri redditi con detrazione (specifiche 21.4): assimilati diversi dagli assegni del coniuge, lavoro autonomo (RE), impresa minore (RG)
-        $altriRedditi = (($quadri->get('RC007002', 1) !== null) && ($quadri->get('RC007001', 1) === null)) || (($quadri->get('RC008002', 1) !== null) && ($quadri->get('RC008001', 1) === null))
+        $altriRedditi = false;
+        foreach ($quadri->getModuli() as $modulo) {
+            foreach (['RC007', 'RC008'] as $rigo) {
+                $altriRedditi = $altriRedditi || (($quadri->get($rigo . '002', $modulo) !== null) && ($quadri->get($rigo . '001', $modulo) === null) && ($quadri->getImporto($rigo . '003', $modulo) !== 3));
+            }
+        }
+        $altriRedditi = $altriRedditi
                 || ($quadri->get('RE006001', 1) !== null) || ($quadri->get('RE020001', 1) !== null) || ($quadri->get('RG012001', 1) !== null) || ($quadri->get('RG024001', 1) !== null)
                 || ($quadri->get('RL014002', 1) !== null) || ($quadri->get('RL015002', 1) !== null) || ($quadri->get('RL016002', 1) !== null) || ($quadri->get('RL030001', 1) !== null);
         $lavoro = CalcoloIrpef::detrazioniLavoro($redditoDetrazioni, $q('RC006001'), $determinato, $q('RC006002'), $altriRedditi,
@@ -232,6 +191,9 @@ class PropostaIrpef
             $quadri->proponi($codice, $importo ?: null);
         }
         array_push($this->avvisi, ...array_diff($oneri->getAvvisi(), $this->avvisi));
+        // detrazione del comparto sicurezza e difesa (specifiche 23.2): fino a 459 euro, meno quella fruita a tassazione separata
+        $sicurezza = min(459, $q('RC015001') + $q('RC015002') + $q('RC015003')) - $q('RC015003');
+        $quadri->proponi('RN017001', $sicurezza > 0 ? $sicurezza : null);
         $familiariELavoro = $q('RN006001') + $q('RN006002') + $q('RN006004') + $q('RN007001') + $q('RN007002') + $q('RN007004') + $q('RN007005');
         $quadri->proponi('RN008001', $familiariELavoro ?: null);
         $totaleDetrazioni = $familiariELavoro + $q('RN012003') + $q('RN013001') + $q('RN014001') + $q('RN015001') + $q('RN016001') + $q('RN017001') + $q('RN017002')
@@ -241,6 +203,7 @@ class PropostaIrpef
         PropostaCrediti::proponiRate($quadri);
         PropostaCrediti::proponiUtilizzo($quadri);
         $netta = max(0, $q('RN005001') - $q('RN022001') - $q('RN025001'));
+        $netta -= CalcoloCampione::riduzioneImposta($campione, $quadri, $netta);
         $quadri->proponi('RN026001', $netta ?: null);
         // credito per le imposte pagate all'estero (quadro CE, rigo RN29)
         $precedente = (new DichiarazioneModel($this->dataMapper))->getPerModello($soggetto, ModelloDichiarativo::redditiPf, $anno - 1);
@@ -292,8 +255,11 @@ class PropostaIrpef
         $quadri->proponi('RN044003', $erogata > $somma ? $erogata - $somma : null);
 
         // acconti versati per l'anno in Deleghe (deleghe non in bozza)
+        // con gli acconti trattenuti dal sostituto con il 730 dell'anno precedente (punti 121 e 122 della Certificazione Unica)
         $acconti = VersamentiRedditi::getAccontiVersati($this->dataMapper, $soggetto, $anno);
-        $quadri->proponi('RN038006', (int) round($acconti['irpef']) ?: null);
+        $quadri->proponi('RN038006', ((int) round($acconti['irpef']) + $this->certificazioni->getAcconti730()['irpef']) ?: null);
+        // credito del 730 non rimborsato dal sostituto (punto 64), compreso nell'eccedenza della dichiarazione precedente
+        $quadri->proponi('RN036002', $this->certificazioni->getCrediti730()['irpef'] ?: null);
         // saldo (specifiche, par. 30)
         $saldo = $q('RN034001') - $q('RN035001') - $q('RN036002') + $q('RN037001') + $q('RN038003') - $q('RN038006') + $q('RN041001') + $q('RN041002')
                 - $q('RN042001') + $q('RN042002') - $q('RN043002') + $q('RN043003') + $q('RL034002') - $q('RN044002') + $q('RN044003');
@@ -407,6 +373,8 @@ class PropostaIrpef
         array_push($this->avvisi, ...array_map(fn(string $avviso) => 'Addizionale regionale, casi particolari da verificare. ' . $avviso, $esitoRegionale['avvisi']));
         $quadri->proponi('RV002002', (int) round($esitoRegionale['importo']) ?: null);
         $quadri->proponi('RV003003', ($q('RC010002') + $q('RC012001')) ?: null);
+        $crediti730 = $this->certificazioni->getCrediti730();
+        $quadri->proponi('RV004003', $crediti730['regionale'] ?: null);
         $saldoRegionale = $q('RV002002') - $q('RV003003') - $q('RV004003') + $q('RV005001') - $q('RV006001') + $q('RV006002');
         $quadri->proponi('RV007001', $saldoRegionale > 0 ? $saldoRegionale : null);
         $quadri->proponi('RV008001', $saldoRegionale < 0 ? -$saldoRegionale : null);
@@ -421,7 +389,9 @@ class PropostaIrpef
             $quadri->proponi('RV010002', (int) round($esito['importo']) ?: null);
         }
         $quadri->proponi('RV011001', ($q('RC010003') + $q('RC010004')) ?: null);
-        $quadri->proponi('RV011002', (int) round(VersamentiRedditi::getAccontiVersati($this->dataMapper, $soggetto, $anno)['comunale']) ?: null);
+        $quadri->proponi('RV011002', ((int) round(VersamentiRedditi::getAccontiVersati($this->dataMapper, $soggetto, $anno)['comunale']) + $this->certificazioni->getAcconti730()['comunale']) ?: null);
+        $quadri->proponi('RV011005', $this->certificazioni->getComunaleSospesa() ?: null);
+        $quadri->proponi('RV012003', $crediti730['comunale'] ?: null);
         $quadri->proponi('RV011006', ($q('RV011001') + $q('RV011002') + $q('RV011004')) ?: null);
         $saldoComunale = $q('RV010002') - $q('RV011006') - $q('RV012003') + $q('RV013001') - $q('RV014001') + $q('RV014002');
         $quadri->proponi('RV015001', $saldoComunale > 0 ? $saldoComunale : null);
@@ -452,6 +422,11 @@ class PropostaIrpef
             $quadri->proponi(sprintf('RX%03d002', $rigo), $q($credito) ?: null);
             $rimborso = $q(sprintf('RX%03d004', $rigo));
             $quadri->proponi(sprintf('RX%03d005', $rigo), max(0, $q($credito) + $q(sprintf('RX%03d003', $rigo)) - $rimborso) ?: null);
+        }
+        // imposte sostitutive dei premi di risultato (RC4, col. 12) e delle mance (RC16, col. 10); eccedenze precedenti a mano in col. 3
+        foreach ([5 => 'RC004012', 6 => 'RC016010'] as $rigo => $debito) {
+            $quadri->proponi(sprintf('RX%03d001', $rigo), $q($debito) ?: null);
+            $quadri->proponi(sprintf('RX%03d005', $rigo), max(0, $q(sprintf('RX%03d003', $rigo)) - $q(sprintf('RX%03d004', $rigo))) ?: null);
         }
     }
 }

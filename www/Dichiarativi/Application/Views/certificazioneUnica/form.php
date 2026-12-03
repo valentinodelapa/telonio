@@ -20,13 +20,16 @@ require Layout::percorso('header');
             <?= Campo::testo('annoImposta', $campi['annoImposta'], $formEntity, $errors, ['richiesto' => true, 'colonna' => 'col-md-2', 'attributi' => 'inputmode="numeric"']) ?>
             <?= Campo::testo('codiceFiscaleSostituto', $campi['codiceFiscaleSostituto'], $formEntity, $errors, ['richiesto' => true, 'colonna' => 'col-md-3', 'attributi' => 'maxlength="16"']) ?>
             <?= Campo::testo('denominazioneSostituto', $campi['denominazioneSostituto'], $formEntity, $errors, ['richiesto' => true, 'colonna' => 'col-md-7', 'attributi' => 'maxlength="100"']) ?>
+            <?= Campo::data('inizioRapporto', $campi['inizioRapporto'], $formEntity, $errors, ['colonna' => 'col-md-3']) ?>
+            <?= Campo::data('cessazioneRapporto', $campi['cessazioneRapporto'], $formEntity, $errors, ['colonna' => 'col-md-3', 'aiuto' => $aiutoCessazione]) ?>
             <?= Campo::spunta('conguagliata', $campi['conguagliata'], $formEntity, $errors, ['colonna' => 'col-md-12']) ?>
             <?= Campo::testo('note', $campi['note'], $formEntity, $errors, ['colonna' => 'col-md-12', 'attributi' => 'maxlength="255"']) ?>
         </div>
     </div>
     <?php foreach ($sezioniPunti as $sezione => $punti): ?>
-        <div class="card shadow-sm mb-3">
-            <div class="card-header bg-white fw-semibold"><?= Html::e($sezione) ?></div>
+        <?php $aperta = in_array($sezione, $sezioniPrincipali, true) || (count(array_filter(array_keys($punti), fn(int $punto) => (($valoriPunti[$punto] ?? '') !== '') || isset($erroriPunti[$punto]))) > 0); ?>
+        <details class="card shadow-sm mb-3"<?= $aperta ? ' open' : '' ?>>
+            <summary class="card-header bg-white fw-semibold"><?= Html::e($sezione) ?></summary>
             <div class="card-body row g-3">
                 <?php foreach ($punti as $punto => $descrizione): ?>
                     <div class="col-md-4">
@@ -36,7 +39,7 @@ require Layout::percorso('header');
                     </div>
                 <?php endforeach; ?>
             </div>
-        </div>
+        </details>
     <?php endforeach; ?>
     <?php require __DIR__ . '/../commonParts/pulsantiForm.php'; ?>
 </form>

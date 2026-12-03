@@ -6,6 +6,7 @@ use Telonio\Application\Enumerations\RuoloUtente;
 use Telonio\Application\HelperClasses\Campo;
 use Telonio\Application\HelperClasses\Html;
 use Telonio\Application\HelperClasses\Layout;
+use Telonio\Application\HelperClasses\Risorsa;
 use Telonio\Tests\SuiteTestCase;
 use SismaFramework\Core\CustomTypes\FormFilterError;
 use SismaFramework\Orm\CustomTypes\SismaDate;
@@ -143,5 +144,36 @@ class HtmlAndCampoAndLayoutTest extends SuiteTestCase
         $percorsoHeader = Layout::percorso('header');
         $this->assertStringEndsWith('Views' . DIRECTORY_SEPARATOR . 'layout' . DIRECTORY_SEPARATOR . 'header.php', $percorsoHeader);
         $this->assertFileExists($percorsoHeader);
+    }
+
+    public function testRisorsaUrlAggiungeLaDataDiModificaDelFileDelPrimoModuloCheLoContiene(): void
+    {
+        $radice = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'telonio-risorsa-' . uniqid() . DIRECTORY_SEPARATOR;
+        $cartellaPrimo = $radice . 'Primo' . DIRECTORY_SEPARATOR . \Config\APPLICATION_ASSETS_PATH . 'css';
+        $cartellaSecondo = $radice . 'Secondo' . DIRECTORY_SEPARATOR . \Config\APPLICATION_ASSETS_PATH . 'css';
+        mkdir($cartellaPrimo, 0777, true);
+        mkdir($cartellaSecondo, 0777, true);
+        file_put_contents($cartellaPrimo . DIRECTORY_SEPARATOR . 'stile.css', 'a{}');
+        touch($cartellaPrimo . DIRECTORY_SEPARATOR . 'stile.css', 1700000000);
+        file_put_contents($cartellaSecondo . DIRECTORY_SEPARATOR . 'stile.css', 'b{}');
+        touch($cartellaSecondo . DIRECTORY_SEPARATOR . 'stile.css', 1800000000);
+        file_put_contents($cartellaSecondo . DIRECTORY_SEPARATOR . 'solo.css', 'c{}');
+        touch($cartellaSecondo . DIRECTORY_SEPARATOR . 'solo.css', 1750000000);
+        try {
+            $this->assertSame('/css/stile.css?v=1700000000', Risorsa::url('/css/stile.css', $radice, ['Primo', 'Secondo']));
+            $this->assertSame('/css/solo.css?v=1750000000', Risorsa::url('/css/solo.css', $radice, ['Primo', 'Secondo']));
+            $this->assertSame('/css/mancante.css', Risorsa::url('/css/mancante.css', $radice, ['Primo', 'Secondo']));
+        } finally {
+            foreach ([$cartellaPrimo . DIRECTORY_SEPARATOR . 'stile.css', $cartellaSecondo . DIRECTORY_SEPARATOR . 'stile.css', $cartellaSecondo . DIRECTORY_SEPARATOR . 'solo.css'] as $file) {
+                unlink($file);
+            }
+        }
+    }
+
+    public function testRisorsaUrlTrovaLeRisorseDelLayout(): void
+    {
+        foreach (['/css/suite.css', '/javascript/suite.js', '/javascript/blocco.js', '/javascript/contabilita.js'] as $percorso) {
+            $this->assertMatchesRegularExpression('#^' . preg_quote($percorso, '#') . '\?v=\d+$#', Risorsa::url($percorso));
+        }
     }
 }

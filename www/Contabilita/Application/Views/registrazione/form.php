@@ -4,6 +4,7 @@ use Contabilita\Application\Enumerations\TipoRegistroIva;
 use Telonio\Application\HelperClasses\Campo;
 use Telonio\Application\HelperClasses\Html;
 use Telonio\Application\HelperClasses\Layout;
+use Telonio\Application\HelperClasses\Risorsa;
 
 $causale = $registrazione->causale;
 $iva = $causale->isIva();
@@ -190,5 +191,5 @@ require Layout::percorso('header');
         <span class="ms-auto small text-body-secondary"><?= Html::e($campiObbligatori) ?></span>
     </div>
 </form>
-<script src="/javascript/contabilita.js"></script>
+<script src="<?= Html::e(Risorsa::url('/javascript/contabilita.js')) ?>"></script>
 <?php require Layout::percorso('footer'); ?>

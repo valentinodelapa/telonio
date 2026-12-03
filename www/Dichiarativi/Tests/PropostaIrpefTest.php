@@ -309,6 +309,144 @@ class PropostaIrpefTest extends SuiteTestCase
         $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'domicilio fiscale')));
     }
 
+    public function testGiorniDeiRapportiContemporanei(): void
+    {
+        $punti = \Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica::class;
+        // gennaio-giugno e aprile-dicembre: aprile, maggio e giugno (91 giorni) contati due volte
+        $this->assertSame(91, $punti::getGiorniSovrapposti([[new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable('2025-06-30')], [new \DateTimeImmutable('2025-04-01'), null]], 2025));
+        // rapporto iniziato negli anni precedenti, periodi consecutivi e senza sovrapposizione
+        $this->assertSame(0, $punti::getGiorniSovrapposti([[new \DateTimeImmutable('2019-05-01'), new \DateTimeImmutable('2025-03-31')], [new \DateTimeImmutable('2025-04-01'), null]], 2025));
+        $this->assertSame(62, $punti::getGiorniSovrapposti([[new \DateTimeImmutable('2025-01-01'), new \DateTimeImmutable('2025-12-31')], [new \DateTimeImmutable('2025-03-01'), new \DateTimeImmutable('2025-03-31')], [new \DateTimeImmutable('2025-10-01'), new \DateTimeImmutable('2025-10-31')]], 2025));
+        $this->assertFalse($punti::leggi($punti::CODICE_PERIODO, '5'));
+        $this->assertSame(2.0, $punti::leggi($punti::CODICE_PERIODO, '2'));
+
+        // due Certificazioni Uniche contemporanee: 181 + 275 giorni, 91 in comune, rigo RC6 = 365
+        $quadri = $this->creaQuadri([]);
+        $soggetto = $quadri->getDichiarazione()->soggetto;
+        $certificazioni = [];
+        $valori = [];
+        foreach ([1 => ['2025-01-01', '2025-06-30', 181, 15000.0], 2 => ['2025-04-01', null, 275, 20000.0]] as $id => [$inizio, $cessazione, $giorni, $reddito]) {
+            $certificazione = new \Dichiarativi\Application\Entities\CertificazioneUnica($this->dataMapper);
+            $certificazione->id = $id;
+            $certificazione->studio = $soggetto->studio;
+            $certificazione->soggetto = $soggetto;
+            $certificazione->annoImposta = 2025;
+            $certificazione->codiceFiscaleSostituto = '0123456078' . $id;
+            $certificazione->denominazioneSostituto = 'SOSTITUTO ' . $id;
+            $certificazione->inizioRapporto = new \SismaFramework\Orm\CustomTypes\SismaDate($inizio);
+            $certificazione->cessazioneRapporto = $cessazione === null ? null : new \SismaFramework\Orm\CustomTypes\SismaDate($cessazione);
+            $certificazioni[] = $certificazione;
+            foreach ([$punti::INDETERMINATO => $reddito, $punti::GIORNI_LAVORO => (float) $giorni] as $punto => $importo) {
+                $valore = new \Dichiarativi\Application\Entities\ValoreCertificazioneUnica($this->dataMapper);
+                $valore->id = $id * 100 + $punto;
+                $valore->certificazioneUnica = $certificazione;
+                $valore->punto = $punto;
+                $valore->valore = $importo;
+                $valori[$id][] = $valore;
+            }
+        }
+        $this->testAdapter->impostaSelectCallback(fn(string $cmd, array $bind = []) => new TestResultSet(match (true) {
+            preg_match('/FROM\W+valore_certificazione_unica\W/', $cmd) === 1 => $valori[(int) (array_values($bind)[0] ?? 0)] ?? [],
+            preg_match('/FROM\W+certificazione_unica\W/', $cmd) === 1 => $certificazioni,
+            default => [],
+        }));
+        $metodo = new \ReflectionMethod(PropostaIrpef::class, 'proponiLavoro');
+        $servizio = new PropostaIrpef($this->dataMapper);
+        $metodo->invoke($servizio, $quadri, $soggetto, 2025);
+        $this->assertSame(365, $quadri->getImporto('RC006001', 1));
+        $this->assertSame(35000, $quadri->getImporto('RC005006', 1));
+        $avvisi = (new \ReflectionProperty(PropostaIrpef::class, 'avvisi'))->getValue($servizio);
+        $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'tolti 91 giorni')));
+    }
+
+    public function testPuntiParticolariDelleCertificazioni(): void
+    {
+        $punti = \Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica::class;
+        $quadri = $this->creaQuadri([]);
+        $soggetto = $quadri->getDichiarazione()->soggetto;
+        $certificazioni = [];
+        foreach ([
+            // frontaliere (12.000 euro lordi, 2.000 imponibili nel punto 1), premio di risultato, mance, erogazioni in natura, previdenza complementare,
+            // assistenza fiscale 730, comparto sicurezza, impatriato, compensi ippici
+            1 => [$punti::INDETERMINATO => 30000.0, $punti::FRONTALIERI_INDETERMINATO => 12000.0, $punti::GIORNI_LAVORO => 365, $punti::RITENUTE_IRPEF => 6000.0,
+                $punti::PREMI_CODICE => 1, $punti::PREMI_SOSTITUTIVA => 2000.0, $punti::PREMI_RITENUTE => 100.0, $punti::PREMI_ORDINARIA => 1500.0,
+                $punti::MANCE_REDDITO_TURISTICO => 20000.0, $punti::MANCE_SOSTITUTIVA => 7000.0, $punti::MANCE_RITENUTE => 350.0, $punti::EROGAZIONI_IN_NATURA => 800.0,
+                $punti::CODICE_PREVIDENZA => 1, $punti::PREVIDENZA_DEDOTTA => 1000.0, $punti::PREVIDENZA_NON_DEDOTTA => 600.0,
+                $punti::CREDITO_IRPEF_730 => 120.0, $punti::PRIMO_ACCONTO_IRPEF_730 => 200.0, $punti::SECONDO_ACCONTO_IRPEF_730 => 300.0, $punti::CREDITO_REGIONALE_730 => 30.0,
+                $punti::COMPARTO_SICUREZZA_FRUITA => 300.0, $punti::COMPARTO_SICUREZZA_NON_FRUITA => 100.0, $punti::COMPARTO_SICUREZZA_SEPARATA => 50.0,
+                $punti::CODICE_SOMME_ESCLUSE => 4, $punti::SOMME_ESCLUSE => 5000.0, $punti::COMPENSI_IPPICI => 18000.0],
+            // pensione di orfano (1.500 euro lordi, 500 imponibili nel punto 3) e altre erogazioni in natura
+            2 => [$punti::PENSIONE => 1500.0, $punti::PENSIONE_ORFANI => 1500.0, $punti::EROGAZIONI_IN_NATURA => 700.0],
+        ] as $id => $valori) {
+            $certificazione = new \Dichiarativi\Application\Entities\CertificazioneUnica($this->dataMapper);
+            $certificazione->id = $id;
+            $certificazione->soggetto = $soggetto;
+            $certificazione->annoImposta = 2025;
+            $certificazioni[] = [$certificazione, array_map('floatval', $valori)];
+        }
+        $this->testAdapter->impostaSelectCallback(fn() => new TestResultSet([]));
+        $avvisi = (new PropostaIrpef($this->dataMapper))->proponi($quadri->getDichiarazione(), $quadri, null, new \Dichiarativi\Application\Services\Redditi\CertificazioniLavoro($certificazioni));
+        $q = fn(string $codice, int $modulo = 1) => $quadri->getImporto($codice, $modulo);
+        // righi: frontalieri lordi, resto del punto 1, orfani lordi, resto del punto 3 (nel secondo modulo)
+        $this->assertSame([4, 1, 12000, 2, 1, 28000, 7, 0, 1500], [$q('RC001001'), $q('RC001002'), $q('RC001003'), $q('RC002001'), $q('RC002002'), $q('RC002003'), $q('RC003001'), $q('RC003002'), $q('RC003003')]);
+        $this->assertSame([1, 1000], [$q('RC001001', 2), $q('RC001003', 2)]);
+        // premio: 1.000 euro passano all'imposta sostitutiva (5% di 3.000 meno 100 trattenuti), da versare con il rigo RX5
+        $this->assertSame([1, 1500, 2000, 100], [$q('RC004001'), $q('RC004002'), $q('RC004003'), $q('RC004004')]);
+        $this->assertNotNull($quadri->get('RC004008', 1));
+        $this->assertSame([1000, 50], [$q('RC004011'), $q('RC004012')]);
+        $this->assertSame(50, $q('RX005001'));
+        // mance: 1.000 euro oltre il 30% dei redditi del settore al reddito, eccedenza di imposta sostitutiva tra le ritenute del rigo RC10
+        $this->assertSame([1000, 50], [$q('RC016008'), $q('RC016011')]);
+        $this->assertSame(6050, $q('RC010001'));
+        // erogazioni in natura di due datori di lavoro oltre 1.000 euro: tutte al reddito
+        $this->assertSame([800, 700, 1500], [$q('RC017001'), $q('RC017001', 2), $q('RC017003')]);
+        // quote esenti: frontalieri 10.000, orfani 1.000; somma dei redditi
+        $this->assertSame([10000, 1000], [$q('RC005001'), $q('RC005003')]);
+        $this->assertSame(42500 - 1000 + 1000 - 10000 - 1000 + 1500, $q('RC005006'));
+        // compensi ippici: 15.000 euro esenti
+        $this->assertSame([18000, 3, 15000, 3000], [$q('RC007002'), $q('RC007003'), $q('RC009001'), $q('RC009002')]);
+        $this->assertSame(5000, $q('RC014004'));
+        $this->assertSame([1000, 600], [$q('RP027001'), $q('RP027002')]);
+        $this->assertSame(33000 + 3000, $q('RN001005'));
+        // comparto sicurezza: 300 + 100 + 50 (entro 459) meno i 50 a tassazione separata
+        $this->assertSame(400, $q('RN017001'));
+        $this->assertSame([120, 500, 30], [$q('RN036002'), $q('RN038006'), $q('RV004003')]);
+        $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'rigo RC4')));
+    }
+
+    public function testCampioneDItaliaELavoriSocialmenteUtili(): void
+    {
+        $punti = \Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica::class;
+        $quadri = $this->creaQuadri([]);
+        $certificazione = new \Dichiarativi\Application\Entities\CertificazioneUnica($this->dataMapper);
+        $certificazione->id = 1;
+        $certificazione->soggetto = $quadri->getDichiarazione()->soggetto;
+        $certificazione->annoImposta = 2025;
+        // 40.000 euro prodotti a Campione d'Italia e 10.000 fuori: abbattimento del 30% (12.000) portato al minimo di 26.000 euro
+        $valori = [$punti::INDETERMINATO => 24000.0, $punti::CAMPIONE_INDETERMINATO => 40000.0, $punti::FUORI_CAMPIONE_INDETERMINATO => 10000.0, $punti::GIORNI_LAVORO => 365.0, $punti::RITENUTE_IRPEF => 4000.0];
+        $this->testAdapter->impostaSelectCallback(fn() => new TestResultSet([]));
+        (new PropostaIrpef($this->dataMapper))->proponi($quadri->getDichiarazione(), $quadri, null, new \Dichiarativi\Application\Services\Redditi\CertificazioniLavoro([[$certificazione, $valori]]));
+        $q = fn(string $codice) => $quadri->getImporto($codice, 1);
+        $this->assertSame([2, 1, 40000, 5], [$q('RC001001'), $q('RC001002'), $q('RC001003'), $q('RC001004')]);
+        $this->assertSame([2, 10000, 0], [$q('RC002001'), $q('RC002003'), $q('RC002004')]);
+        $this->assertSame(26000, $q('RC005002'));
+        $this->assertSame(24000, $q('RC005006'));
+        // imposta netta ridotta della metà in proporzione ai redditi agevolati netti (14.000 su 24.000)
+        $netta = max(0, $q('RN005001') - $q('RN022001'));
+        $this->assertSame($netta - (int) round($netta * 14000 / 24000 * 0.5), $q('RN026001'));
+
+        // lavori socialmente utili (3.000 euro) con il reddito complessivo entro 9.296 euro: esenti
+        $quadri = $this->creaQuadri([]);
+        $certificazione->soggetto = $quadri->getDichiarazione()->soggetto;
+        $valori = [$punti::LSU_QUOTA_ESENTE => 2000.0, $punti::LSU_QUOTA_IMPONIBILE => 1000.0, $punti::LSU_RITENUTE => 230.0, $punti::LSU_ADDIZIONALE_REGIONALE => 15.0, $punti::PENSIONE => 5000.0, $punti::GIORNI_PENSIONE => 365.0];
+        $avvisi = (new PropostaIrpef($this->dataMapper))->proponi($quadri->getDichiarazione(), $quadri, null, new \Dichiarativi\Application\Services\Redditi\CertificazioniLavoro([[$certificazione, $valori]]));
+        $q = fn(string $codice) => $quadri->getImporto($codice, 1);
+        $this->assertSame([3000, 230, 15], [$q('RC005005'), $q('RC011001'), $q('RC012001')]);
+        $this->assertSame(8000, $q('RC005006'));
+        $this->assertSame(5000, $q('RN001005'));
+        $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'lavori socialmente utili')));
+    }
+
     public function testFamiliariETrattamentoIntegrativo(): void
     {
         // 12.000 euro, coniuge a carico per l'anno, trattamento integrativo non erogato

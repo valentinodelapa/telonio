@@ -37,6 +37,8 @@ class CertificazioneUnicaForm extends BaseForm
                 ->addFilterFieldMode('codiceFiscaleSostituto', FilterType::isMaxLimitString, [16])
                 ->addFilterFieldMode('denominazioneSostituto', FilterType::isMaxLimitString, [100])
                 ->addFilterFieldMode('conguagliata', FilterType::isBoolean)
+                ->addFilterFieldMode('inizioRapporto', FilterType::isDate, [], true)
+                ->addFilterFieldMode('cessazioneRapporto', FilterType::isDate, [], true)
                 ->addFilterFieldMode('note', FilterType::isMaxLimitString, [255], true);
     }
 
@@ -52,6 +54,16 @@ class CertificazioneUnicaForm extends BaseForm
         $codice = (string) $this->entityData->codiceFiscaleSostituto;
         if (($codice !== '') && (preg_match('/^\d{11}$/', $codice) !== 1) && (preg_match('/^[A-Z0-9]{16}$/', $codice) !== 1)) {
             $this->formFilterError->codiceFiscaleSostitutoCustomMessage = 'Codice fiscale di 11 cifre o di 16 caratteri.';
+            return false;
+        }
+        $inizio = $this->entityData->inizioRapporto ?? null;
+        $cessazione = $this->entityData->cessazioneRapporto ?? null;
+        if (($inizio !== null) && ($cessazione !== null) && ($cessazione->format('Y-m-d') < $inizio->format('Y-m-d'))) {
+            $this->formFilterError->cessazioneRapportoCustomMessage = "La cessazione non può precedere l'inizio del rapporto.";
+            return false;
+        }
+        if (($cessazione !== null) && ((int) $cessazione->format('Y') !== (int) $this->entityData->annoImposta)) {
+            $this->formFilterError->cessazioneRapportoCustomMessage = "La cessazione è nell'anno della certificazione; lasciarla vuota se il lavoratore è in forza al 31 dicembre.";
             return false;
         }
         return true;

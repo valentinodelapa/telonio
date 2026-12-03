@@ -48,6 +48,8 @@ use Telonio\Application\HelperClasses\Calendario;
  * - IVIE 4041, acconti 4044 e 4045; IVAFE 4043, acconti 4047 e 4048;
  *   imposta sulle cripto-attività 1727, acconti 1728 e 1729 (istruzioni
  *   del quadro RW, fascicolo 2: modalità e termini dell'IRPEF);
+ * - imposte sostitutive sui premi di risultato (RX5) 1816 e sulle mance
+ *   del settore turistico-alberghiero (RX6) 1838;
  * - imposta sostitutiva sui redditi di capitale di fonte estera (RM31)
  *   1242; depositi a garanzia 1245, acconto della tassazione separata
  *   4200, frontalieri svizzeri 1863, addizionale su bonus e stock option
@@ -132,6 +134,8 @@ class VersamentiRedditi
             [SezioneF24::erario, '1791', $accontoForfetario - $primaRataForfetario, $anno + 1, $novembre, null, 'Secondo o unico acconto imposta sostitutiva forfetari'],
             ...$esteri,
             [SezioneF24::erario, '1242', $q('RX007001'), $anno, $giugno, null, 'Imposta sostitutiva sui redditi di capitale di fonte estera'],
+            [SezioneF24::erario, '1816', $q('RX005001'), $anno, $giugno, null, 'Imposta sostitutiva sui premi di risultato'],
+            [SezioneF24::erario, '1838', $q('RX006001'), $anno, $giugno, null, 'Imposta sostitutiva sulle mance'],
             // altre imposte del quadro RM (codici dell'archivio dei codici tributo dell'Agenzia)
             [SezioneF24::erario, '1245', $q('RX009001'), $anno, $giugno, null, 'Prelievo sui proventi da depositi a garanzia'],
             [SezioneF24::erario, '4200', $q('RX012001'), $anno, $giugno, null, 'Acconto delle imposte sui redditi a tassazione separata'],
@@ -252,6 +256,8 @@ class VersamentiRedditi
             [SezioneF24::regioni, '3801', 'RX002005', $this->getCodiceRegione($soggetto, $anno), 'Credito addizionale regionale'],
             [SezioneF24::tributiLocali, '3844', 'RX003005', $comune?->codiceCatastale, 'Credito addizionale comunale'],
             [SezioneF24::erario, '1842', 'RX004005', null, 'Credito cedolare secca'],
+            [SezioneF24::erario, '1816', 'RX005005', null, 'Credito imposta sostitutiva sui premi di risultato'],
+            [SezioneF24::erario, '1838', 'RX006005', null, 'Credito imposta sostitutiva sulle mance'],
             [SezioneF24::erario, '4041', 'RX025005', null, 'Credito IVIE'],
             [SezioneF24::erario, '4043', 'RX026005', null, 'Credito IVAFE'],
             [SezioneF24::erario, '1727', 'RX027005', null, 'Credito imposta sulle cripto-attività'],

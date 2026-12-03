@@ -1,6 +1,6 @@
 {
   "name": "Telonio",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "framework_version": "12.20.0",
   "description": "Modulo base della suite: studi, utenti, accesso, layout e componenti comuni",
   "authors": [

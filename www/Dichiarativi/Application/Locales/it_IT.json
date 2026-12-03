@@ -77,6 +77,8 @@
                 "codiceFiscaleSostituto": "Codice fiscale del sostituto",
                 "denominazioneSostituto": "Sostituto d'imposta",
                 "conguagliata": "Compresa nel conguaglio di un altro sostituto",
+                "inizioRapporto": "Inizio del rapporto di lavoro (punto 8)",
+                "cessazioneRapporto": "Cessazione del rapporto (punto 9)",
                 "codiceInvestimento": "Codice del bene (col. 3)",
                 "codiceStatoEstero": "Stato estero (col. 4)",
                 "descrizioneAttivita": "Descrizione (conto, titolo, immobile)",
@@ -365,6 +367,7 @@
             "form": {
                 "aiutoCertificazione": "Riporta i punti della Certificazione Unica come sono stampati, con i centesimi; lascia vuoti quelli non compilati. Se un sostituto ha conguagliato i redditi di altri rapporti, quelle certificazioni vanno segnate come comprese nel conguaglio.",
                 "sezioneSostituto": "Sostituto d'imposta",
+                "aiutoCessazione": "Vuota se il lavoratore è in forza al 31 dicembre (punto 10).",
                 "errorePunto": "Valore non valido (importo non negativo; giorni fino a 365; codici interi)."
             }
         }

@@ -82,7 +82,8 @@ class PropostaRedditi
         $altri = new PropostaAltriRedditi($this->dataMapper);
         $altri->proponi($quadri, $soggetto, $anno);
         array_push($this->avvisi, ...$altri->getAvvisi());
-        $this->proponiCedolare($quadri, $cedolare);
+        $certificazioni = CertificazioniLavoro::carica($this->dataMapper, $soggetto, $anno);
+        $this->proponiCedolare($quadri, $cedolare, $certificazioni);
         array_push($this->avvisi, ...(new PropostaImpresa($this->dataMapper))->proponi($soggetto, $anno, $quadri));
         $esteri->proponi($quadri, $soggetto, $anno);
         // quadro RM: colonne calcolate dei righi proposti o inseriti a mano e righi da RX7 a RX19
@@ -92,7 +93,7 @@ class PropostaRedditi
         $crediti = new PropostaCrediti($this->dataMapper);
         $crediti->proponiCrediti($quadri, $soggetto, $anno);
         array_push($this->avvisi, ...$crediti->getAvvisi());
-        array_push($this->avvisi, ...(new PropostaIrpef($this->dataMapper))->proponi($dichiarazione, $quadri, $bonus));
+        array_push($this->avvisi, ...(new PropostaIrpef($this->dataMapper))->proponi($dichiarazione, $quadri, $bonus, $certificazioni));
         // quadro RU, crediti d'imposta delle imprese dagli archivi di Deleghe
         array_push($this->avvisi, ...(new CreditiImpostaRu($this->dataMapper))->proponi($quadri, $dichiarazione));
         $quadri->usaModulo(1);
@@ -258,7 +259,7 @@ class PropostaRedditi
      * differenza è almeno 52 euro, in due rate (40 e 60 per cento) se la
      * prima supera 103 euro.
      */
-    private function proponiCedolare(QuadriDichiarazione $quadri, int $imposta): void
+    private function proponiCedolare(QuadriDichiarazione $quadri, int $imposta, CertificazioniLavoro $certificazioni): void
     {
         $redditiDiversi = (int) round($quadri->getImporto('RL010007') * 0.21 + $quadri->getImporto('RL010008') * 0.26);
         $quadri->proponi('LC001002', $redditiDiversi ?: null);
@@ -270,7 +271,9 @@ class PropostaRedditi
         $quadri->proponi('LC001003', $totale);
         $differenza = $totale - $quadri->getImporto('LC001004');
         $quadri->proponi('LC001005', max(0, $differenza) ?: null);
-        $quadri->proponi('LC001008', (int) round(VersamentiRedditi::getAccontiVersati($this->dataMapper, $this->soggetto, $this->anno)['cedolare']) ?: null);
+        // acconti versati e trattenuti dal sostituto con il 730 dell'anno precedente (punti 126 e 127), credito del 730 non rimborsato (punto 94)
+        $quadri->proponi('LC001006', $certificazioni->getCrediti730()['cedolare'] ?: null);
+        $quadri->proponi('LC001008', ((int) round(VersamentiRedditi::getAccontiVersati($this->dataMapper, $this->soggetto, $this->anno)['cedolare']) + $certificazioni->getAcconti730()['cedolare']) ?: null);
         $saldo = max(0, $differenza) - $quadri->getImporto('LC001006') + $quadri->getImporto('LC001007') - $quadri->getImporto('LC001008') - $quadri->getImporto('LC001010') + $quadri->getImporto('LC001011');
         $quadri->proponi('LC001012', $saldo > 0 ? $saldo : null);
         $quadri->proponi('LC001013', $saldo < 0 ? -$saldo : null);

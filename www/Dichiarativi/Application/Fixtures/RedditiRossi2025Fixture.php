@@ -152,6 +152,7 @@ class RedditiRossi2025Fixture extends BaseFixture
         $certificazione->annoImposta = 2025;
         $certificazione->codiceFiscaleSostituto = '01234560785';
         $certificazione->denominazioneSostituto = 'ALFA CONSULTING S.R.L.';
+        $certificazione->inizioRapporto = new SismaDate('2018-03-01');
         $this->dataMapper->save($certificazione);
         foreach ([Punti::INDETERMINATO => 32000.0, Punti::GIORNI_LAVORO => 365, Punti::RITENUTE_IRPEF => 6150.0, Punti::ADDIZIONALE_REGIONALE => 520.0,
             Punti::ACCONTO_COMUNALE => 80.0, Punti::SALDO_COMUNALE => 190.0, Punti::ACCONTO_COMUNALE_SUCCESSIVO => 85.0, Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,

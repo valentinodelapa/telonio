@@ -900,7 +900,25 @@ tabella del modello, `Services\Redditi\PartitiDuePerMille`).
   d'imposta e punti della certificazione usati dal quadro RC (redditi,
   giorni, ritenute, addizionali, trattamento integrativo, somma esente e
   ulteriore detrazione); le CU comprese nel conguaglio di un altro
-  sostituto si segnano e non si dichiarano;
+  sostituto si segnano e non si dichiarano. Le date di inizio e di
+  cessazione del rapporto (punti 8 e 9; senza cessazione il lavoratore è
+  in forza al 31 dicembre) servono per il rigo RC6: con più CU i giorni
+  dei periodi contemporanei si contano una volta sola, togliendo dalla
+  somma dei punti 6 i giorni comuni (`PuntiCertificazioneUnica::
+  getGiorniSovrapposti`); il codice del punto 11 (giorni diversi dalla
+  durata del rapporto) e le CU senza date sono segnalati per la verifica.
+  Gli altri punti usati dal modello Redditi PF sono raggruppati per
+  sezione (aperte nel form solo se compilate): assistenza fiscale 730
+  dell'anno precedente (crediti non rimborsati e acconti trattenuti, punti
+  64, 74, 84, 94, 121, 122, 124, 126 e 127), addizionale comunale sospesa
+  (33 e 34), comparto sicurezza (384, 385 e 516), detrazioni rimborsate
+  agli incapienti (370), previdenza complementare (da 411 a 423),
+  frontalieri, orfani, somme escluse di docenti e impatriati, compensi
+  ippici, lavori socialmente utili, attività intramuraria (455-457,
+  462-463, 480, 496-499, 751-755), erogazioni in natura e canoni dei
+  neoassunti (474-476), premi di risultato (571-579 e 591-599), mance
+  (651-655), redditi prodotti a Campione d'Italia (761-775) e lavoro
+  sportivo (781-787);
 - **Certificazioni Uniche del lavoro autonomo** (scheda del contribuente):
   sostituto, causale (punto 1), ammontare lordo, somme non soggette,
   ritenute d'acconto, d'imposta e sospese, addizionali trattenute e spese
@@ -954,9 +972,41 @@ tabella del modello, `Services\Redditi\PartitiDuePerMille`).
   (Abruzzo) e III (CIN); moduli aggiuntivi oltre i righi del quadro;
 - **LC**: imposta della cedolare secca, acconti (100 per cento, in due rate
   oltre 103 euro alla prima);
-- **RC**: righi dalle Certificazioni Uniche per tempo indeterminato,
-  determinato e pensione, assimilati e assegni del coniuge, giorni,
-  ritenute e addizionali trattenute, rigo RC14;
+- **RC**: righi dalle Certificazioni Uniche (`CertificazioniLavoro`) per
+  tempo indeterminato, determinato e pensione, frontalieri e orfani al
+  lordo della quota esente (il resto dei punti 1, 2 e 3 nei righi
+  ordinari), lavori socialmente utili (codice 3), redditi di Campione
+  d'Italia (punti da 761 a 775 al posto dei punti da 1 a 5, codice 5) e
+  lavoro sportivo (punti da 781 a 786 al posto dei punti 1 e 2, codici 8
+  e 9); assimilati e assegni del coniuge con i compensi ippici (codice 3)
+  e l'attività intramuraria (codice 1); un modulo per premio di risultato
+  (RC4), per certificazione con mance (RC16) e con erogazioni in natura
+  (RC17), con le caselle delle opzioni come applicate dal sostituto;
+  giorni (RC6, senza i giorni del lavoro sportivo entro 15.000 euro),
+  ritenute e addizionali (RC10 con l'eccedenza delle imposte sostitutive,
+  RC11 e RC12 dei lavori socialmente utili), righi RC14 (con le somme
+  escluse di docenti e impatriati), RC15 e RC18. Le colonne calcolate
+  (`CalcoloQuadroRc`, anche sui righi inseriti a mano) seguono le
+  specifiche: premi di risultato (par. 8.1) e mance (par. 8.2) con
+  l'imposta sostitutiva del 5 per cento (righi RX5 e RX6, codici tributo
+  1816 e 1838), erogazioni in natura (par. 8.3), quote esenti del rigo RC5
+  (frontalieri 10.000 euro, orfani 1.000 euro come da istruzioni,
+  lavoro sportivo con la franchigia di 15.000 euro ripartita con i quadri
+  LM e RE, par. 34.3 e 34.4), RC9 (compensi ippici esenti fino a 15.000
+  euro). Dalle stesse certificazioni: righi da RP27 a RP30 (codice del
+  punto 411; con più righi la colonna 2 riporta i contributi non esclusi),
+  RN17 (comparto sicurezza fino a 459 euro), RN36 col. 2, RN38 col. 6,
+  RV4, RV11 (col. 2 e 5), RV12, LC1 (col. 6 e 8) dal 730 dell'anno
+  precedente e RN41 (somma esente non spettante, detrazioni rimborsate).
+  Campione d'Italia (`CalcoloCampione`, specifiche par. 16.1): abbattimento
+  del 30 per cento, almeno 26.000 euro ripartiti, dei righi con il codice
+  5, dei righi RL21 e RL con il codice 5 o 7 e del rigo RP90 (a mano), nel
+  rigo RC5 o nel reddito complessivo, e riduzione della metà dell'imposta
+  netta in proporzione (rigo RN26, con il rigo RP91); gli abbattimenti
+  dei quadri RF, RG, RD e del rigo RL22 sono segnalati da applicare a
+  mano. Lavori socialmente utili esenti con il reddito complessivo fino a
+  9.296 euro (e senza detrazione per lavoro, come i soli frontalieri o
+  sportivi entro la quota esente);
 - **RE, RG, RF e LM** secondo il regime dei dati fiscali: arti e
   professioni (RE) e impresa in contabilità semplificata (RG) **per cassa**
   dalle registrazioni della Contabilità (fatture incassate o pagate
@@ -1153,9 +1203,10 @@ causa di esclusione la proposta lo segnala e la spunta "Modello ISA non
 presentato con la dichiarazione" del frontespizio barra nel file la
 casella di omessa presentazione (campi 179 e 180 del record B), che va
 usata solo nei casi ammessi dalle specifiche. I file delle tre
-dichiarazioni demo superano la procedura di controllo dell'Agenzia
-(versione 1.7.0 del 22 ottobre 2026); quello di Lucia Ferri con la sola
-segnalazione, non bloccante, del modello ISA non allegato.
+dichiarazioni demo di Rossi, Ferri e Gallo superano la procedura di
+controllo dell'Agenzia (versione 1.7.0 del 22 ottobre 2026); quello di
+Lucia Ferri con la sola segnalazione, non bloccante, del modello ISA non
+allegato.
 
 ## Modelli Redditi SP e SC
 
@@ -1627,7 +1678,14 @@ dichiarazioni non hanno versamenti né crediti propri.
   78 per cento, contributi della Gestione separata da Deleghe, imposta al
   5 per cento, saldo e primo acconto in tre rate; servizi da un fornitore
   UE con l'IVA versata dalla forfetaria, a maggio con il codice del mese e
-  nel quarto trimestre con il versamento trimestrale);
+  nel quarto trimestre con il versamento trimestrale) e Chiara Conti
+  (cameriera con due Certificazioni Uniche del settore
+  turistico-alberghiero: settembre contato una volta nel rigo RC6, premio
+  tassato in via ordinaria e mance a tassazione ordinaria portati
+  all'imposta sostitutiva, righi RX5 e RX6 con i codici tributo 1816 e
+  1838, erogazioni in natura oltre 1.000 euro al reddito, acconti
+  trattenuti con il 730 dell'anno prima, previdenza complementare nel
+  rigo RP27, somma esente restituita nel rigo RN44);
 - **Alimentari Ferri** (trimestrale, ventilazione, sede operativa a Roma):
   liquidazioni trimestrali 2025 e dichiarazione IVA 2026 in bozza con la
   ventilazione annuale, il quadro VH dei primi tre trimestri, il VT dei

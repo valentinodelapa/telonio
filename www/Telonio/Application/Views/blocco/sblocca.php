@@ -1,6 +1,7 @@
 <?php
 
 use Telonio\Application\HelperClasses\Html;
+use Telonio\Application\HelperClasses\Risorsa;
 
 ?>
 <!DOCTYPE html>
@@ -11,7 +12,7 @@ use Telonio\Application\HelperClasses\Html;
         <title><?= Html::e($pageTitle) ?> · Telonio</title>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-        <link rel="stylesheet" href="/css/suite.css">
+        <link rel="stylesheet" href="<?= Html::e(Risorsa::url('/css/suite.css')) ?>">
     </head>
     <body class="bg-dark">
         <div class="container login-wrapper d-flex align-items-center justify-content-center">

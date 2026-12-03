@@ -2,6 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.44.0-alpha] - 2026-12-03 - Tutti i Punti delle Certificazioni Uniche nel Modello Redditi PF
+
+Versioni dei moduli: `Dichiarativi` 0.22.0, `Telonio` 0.11.1, `Contabilita` 0.18.1 (richiede `Telonio` 0.11.1); gli altri invariati.
+
+**Aggiornamento**: `aggiorna.sh` (cioè `sisma aggiorna-database`) esegue `Dichiarativi/Database/aggiornamento-0.22.sql` (date del rapporto di lavoro in `certificazione_unica`; idempotente). Nessun passo manuale; le Certificazioni Uniche già in archivio restano senza date fino a quando le completi.
+
+### ✨ Nuove Funzionalità
+
+#### `Dichiarativi` 0.22.0 — tutti i punti delle Certificazioni Uniche usati dal modello Redditi PF
+
+- **Archivio delle Certificazioni Uniche**: date di inizio e di cessazione del rapporto di lavoro (punti 8 e 9; senza cessazione il lavoratore è in forza al 31 dicembre) e codice del periodo di lavoro (punto 11).
+- **Quadro RC, rigo RC6**: con più Certificazioni Uniche i giorni di lavoro dei periodi contemporanei si contano una volta sola (istruzioni Redditi PF 2026), togliendo dalla somma dei punti 6 i giorni comuni ai rapporti. Sono segnalati il codice del punto 11 (giorni diversi dalla durata del rapporto) e le certificazioni senza date.
+- **Archivio delle Certificazioni Uniche, nuovi punti** raggruppati per sezione (nel form le sezioni nuove si aprono solo se compilate): assistenza fiscale 730 dell'anno precedente (crediti non rimborsati e acconti trattenuti), addizionale comunale sospesa, comparto sicurezza, detrazioni rimborsate agli incapienti, previdenza complementare, frontalieri, pensioni degli orfani, somme escluse di docenti e impatriati, compensi ippici, lavori socialmente utili, attività intramuraria, erogazioni in natura, canoni dei neoassunti, premi di risultato, mance del settore turistico-alberghiero, redditi prodotti a Campione d'Italia e lavoro sportivo.
+- **Quadro RC dalle certificazioni**:
+  - righi da RC1 a RC3 con i codici di frontalieri (4), orfani (7), lavori socialmente utili (3), Campione d'Italia (5 in "Altri dati") e lavoro sportivo (8 e 9); righi RC7 e RC8 con i compensi ippici (3) e l'attività intramuraria (1);
+  - un modulo per premio di risultato (RC4), per certificazione con mance (RC16) e con erogazioni in natura (RC17), con le caselle delle opzioni come applicate dal sostituto e un avviso per valutare l'altra;
+  - rigo RC6 senza i giorni del lavoro sportivo entro 15.000 euro; RC10 con l'eccedenza delle imposte sostitutive; RC11 e RC12 dei lavori socialmente utili; RC14 con le somme escluse di docenti e impatriati; RC15 e RC18.
+- **Colonne calcolate del quadro RC** (anche sui righi inseriti a mano), secondo le specifiche tecniche: premi di risultato (rigo RC4) e mance (RC16) con l'imposta sostitutiva del 5 per cento, erogazioni in natura (RC17), quote esenti del rigo RC5 (frontalieri, orfani, Campione d'Italia, lavoro sportivo con la franchigia ripartita con i quadri LM e RE, lavori socialmente utili), compensi ippici esenti fino a 15.000 euro (RC9).
+- **Imposte sostitutive dei premi e delle mance**: righi RX5 e RX6, versamenti F24 con i codici tributo 1816 e 1838 e i relativi crediti.
+- **Altri quadri dalle certificazioni**: righi da RP27 a RP30 (previdenza complementare), RN17 (comparto sicurezza, fino a 459 euro), RN36 col. 2, RN38 col. 6, RV4, RV11, RV12 e LC1 col. 6 e 8 (crediti e acconti del 730 dell'anno precedente), RN41 (somma esente non spettante e detrazioni rimborsate).
+- **Campione d'Italia**: abbattimento del 30 per cento, almeno 26.000 euro ripartiti, dei redditi di lavoro con il codice 5, dei righi del quadro RL e del rigo RP90; riduzione della metà dell'imposta netta in proporzione (rigo RN26). Gli abbattimenti dei quadri RF, RG, RD e del rigo RL22 sono segnalati da applicare a mano.
+- **Lavori socialmente utili**: esenti con il reddito complessivo fino a 9.296 euro, senza detrazione per lavoro; la detrazione non spetta neppure ai soli frontalieri o sportivi entro la quota esente, né per i compensi ippici.
+- **Dati demo**: Chiara Conti, cameriera con due Certificazioni Uniche del settore turistico-alberghiero (rapporti sovrapposti a settembre, premi, mance, erogazioni in natura, acconti del 730, previdenza complementare).
+
+### 🐛 Correzioni
+
+#### `Telonio` 0.11.1, `Contabilita` 0.18.1 — fogli di stile e script aggiornati subito dopo un aggiornamento
+
+- **Cache del browser**: il framework serve fogli di stile e script con una cache di 24 ore, senza che il browser chieda al server se sono cambiati. Dopo un aggiornamento il browser poteva quindi usare ancora per un giorno `suite.css` e gli script vecchi con le pagine nuove: con la 0.43.0, per esempio, il menu laterale scorreva ancora con la pagina finché non si ricaricava con Ctrl+F5. Ora gli indirizzi di `suite.css`, `suite.js`, `blocco.js` e `contabilita.js` contengono la data di modifica del file (helper `Risorsa::url` di `Telonio`), quindi a ogni aggiornamento il browser scarica le versioni nuove.
+
+### 📝 Note
+
+- **Pensioni degli orfani**: la quota esente del rigo RC5, col. 3, è proposta fino a 1.000 euro come da istruzioni; la formula delle specifiche tecniche (1.000 meno la pensione) sembra invertita.
+
 ## [0.43.0-alpha] - 2026-12-02 - Blocco della Sessione per Inattività, Barra e Menu Fissi, Layout per Dispositivi Mobili
 
 Versioni dei moduli: `Telonio` 0.11.0 (richiede SismaFramework 12.20.0); gli altri invariati.

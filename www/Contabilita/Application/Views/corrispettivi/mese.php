@@ -3,6 +3,7 @@
 use Deleghe\Application\HelperClasses\Importo;
 use Telonio\Application\HelperClasses\Html;
 use Telonio\Application\HelperClasses\Layout;
+use Telonio\Application\HelperClasses\Risorsa;
 
 $urlMese = fn(int $anno, int $mese): string => '/corrispettivi/mese/registro/' . $registro->id . '/anno/' . $anno . '/mese/' . $mese;
 $precedente = $meseCorrispettivi === 1 ? [$annoCorrispettivi - 1, 12] : [$annoCorrispettivi, $meseCorrispettivi - 1];
@@ -77,5 +78,5 @@ require __DIR__ . '/../commonParts/navAzienda.php';
         <a href="/registro-iva/index/soggetto/<?= Html::e($soggetto->id) ?>" class="btn btn-outline-secondary"><?= Html::e($azioni['annulla']) ?></a>
     </div>
 </form>
-<script src="/javascript/contabilita.js"></script>
+<script src="<?= Html::e(Risorsa::url('/javascript/contabilita.js')) ?>"></script>
 <?php require Layout::percorso('footer'); ?>

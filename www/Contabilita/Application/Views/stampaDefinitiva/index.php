@@ -2,6 +2,7 @@
 
 use Telonio\Application\HelperClasses\Html;
 use Telonio\Application\HelperClasses\Layout;
+use Telonio\Application\HelperClasses\Risorsa;
 
 $campoCsrf = '<input type="hidden" name="' . Html::e(\Config\CSRF_TOKEN_KEY) . '" value="' . Html::e($csrfToken) . '">';
 
@@ -63,5 +64,5 @@ require __DIR__ . '/../commonParts/navAzienda.php';
         </div>
     <?php endforeach; ?>
 </div>
-<script src="/javascript/contabilita.js"></script>
+<script src="<?= Html::e(Risorsa::url('/javascript/contabilita.js')) ?>"></script>
 <?php require Layout::percorso('footer'); ?>

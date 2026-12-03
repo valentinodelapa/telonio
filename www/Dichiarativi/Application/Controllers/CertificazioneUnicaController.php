@@ -98,6 +98,7 @@ class CertificazioneUnicaController extends DichiarativiController
         $this->vars['valoriPunti'] = $testi;
         $this->vars['erroriPunti'] = $erroriPunti;
         $this->vars['sezioniPunti'] = PuntiCertificazioneUnica::getSezioni();
+        $this->vars['sezioniPrincipali'] = PuntiCertificazioneUnica::SEZIONI_PRINCIPALI;
         $this->vars['soggetto'] = $certificazione->soggetto;
         $this->vars['anno'] = $certificazione->annoImposta;
         $this->vars['pageTitle'] = $titolo;
