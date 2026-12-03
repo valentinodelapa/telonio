@@ -470,6 +470,30 @@ class ControllersAndCommandsTest extends SuiteTestCase
         $this->assertSame((new SismaDate())->format('Y-m-d'), $deleghe[11]->dataConsegna->format('Y-m-d'));
         $this->assertSame(StatoDelega::bozza, $deleghe[13]->stato);
 
+        // stampa massiva: senza deleghe, oltre il massimo o con la consegna senza canale l'errore è nella pagina
+        $controller->stampaMassiva($this->creaRequest(['segnaleDownload' => 'st01']));
+        $this->assertSame('delega/stampaMassiva', $this->cattura->vista);
+        $this->assertSame('Seleziona almeno una delega.', $this->cattura->vars['errore']);
+        $this->assertSame([], $this->cattura->vars['fogli']);
+        $this->assertSame('st01', $this->cattura->vars['segnaleDownload']);
+        $controller->stampaMassiva($this->creaRequest(['deleghe' => array_map('strval', range(1, 101))]));
+        $this->assertStringStartsWith('Selezionate 101 deleghe: se ne stampano al massimo 100', $this->cattura->vars['errore']);
+        $controller->stampaMassiva($this->creaRequest(['deleghe' => ['13'], 'consegna' => '1', 'canaleConsegnaZip' => '']));
+        $this->assertSame('Indicare il canale della consegna al cliente.', $this->cattura->vars['errore']);
+
+        // stampa massiva con "conferma": le deleghe nell'ordine dell'elenco, la bozza con errori resta in bozza
+        $controller->stampaMassiva($this->creaRequest(['deleghe' => ['13', '11'], 'copie' => '1', 'conferma' => '1']));
+        $this->assertNull($this->cattura->vars['errore']);
+        $fogli = $this->cattura->vars['fogli'];
+        $this->assertSame([13, 11], array_map(fn(array $foglio) => $foglio['delega']->id, $fogli));
+        $this->assertNotEmpty($fogli[0]['esito']->errori);
+        $this->assertGreaterThan(1, count($fogli[1]['pagine']));
+        $this->assertSame(StatoDelega::bozza, $deleghe[13]->stato);
+        $this->assertSame('Stampate 2 deleghe: 0 bozze confermate, 1 bozze con la filigrana (errori da correggere).', $this->cattura->vars['riepilogo']);
+        $controller->stampaMassiva($this->creaRequest(['deleghe' => ['11']]));
+        $this->assertNull($this->cattura->vars['riepilogo']);
+        $this->assertCount(1, $this->cattura->vars['fogli'][0]['pagine']);
+
         // quietanza massiva: per le deleghe consegnate serve il canale del pagamento
         $controller->statoMassivo($this->creaRequest(['deleghe' => ['11', '12', '13'], 'nuovoStato' => 'Q', 'filtroStato' => 'tutti', 'filtroDal' => '2026-06-01']));
         $this->assertSame('delega/elenco/stato/tutti/dal/2026-06-01', $this->cattura->redirectUrl);

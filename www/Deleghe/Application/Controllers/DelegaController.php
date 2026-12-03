@@ -67,6 +67,7 @@ class DelegaController extends DelegheController
      */
     private const ORIGINI_DELEGA = [Ravvedimento::ORIGINE, SanzioneCivile::ORIGINE];
     private const MASSIMO_ELENCO = 500;
+    private const MASSIMO_STAMPA = 100;
     private const MASSIMO_INVIO = 50;
     private const TEMPO_MASSIMO_INVIO = 25;
     private const REGOLA_PEC_O_EMAIL = 'PE';
@@ -417,6 +418,7 @@ class DelegaController extends DelegheController
         $this->vars['modelloTesto'] = MessaggioDelega::MODELLO_TESTO;
         $this->vars['segnaposto'] = MessaggioDelega::getSegnaposto();
         $this->vars['massimoInvio'] = self::MASSIMO_INVIO;
+        $this->vars['massimoStampa'] = self::MASSIMO_STAMPA;
         $this->vars['pageTitle'] = 'Deleghe dello studio';
         $this->vars['briciole'] = ['Deleghe F24' => '/contribuente/index', 'Deleghe dello studio' => null];
         return $this->render->generateView('delega/elenco', $this->vars);
@@ -457,16 +459,67 @@ class DelegaController extends DelegheController
         $this->vars['nomeFile'] = 'Deleghe_F24_' . date('Ymd_His') . '.zip';
         $this->vars['tipoContenuto'] = 'application/zip';
         $this->vars['segnaleDownload'] = (string) ($request->input['segnaleDownload'] ?? '');
-        if (isset($request->input['conferma']) || ($canale !== null)) {
-            $bozze = count(array_filter($deleghe, fn(Delega $delega) => $delega->stato === StatoDelega::bozza));
-            $parti = array_filter([
-                isset($request->input['conferma']) ? $esiti['confermate'] . ' bozze confermate' : null,
-                $bozze > 0 ? $bozze . ' bozze con la filigrana' . (isset($request->input['conferma']) ? ' (errori da correggere)' : '') : null,
-                $canale !== null ? $esiti['consegnate'] . ' consegnate al cliente (' . $canale->getLabel() . ')' : null,
-            ]);
-            $this->aggiungiMessaggio(sprintf('Scaricate %d deleghe: %s.', count($deleghe), implode(', ', $parti)), $bozze > 0 ? 'warning' : 'success');
-        }
+        $this->aggiungiRiepilogoStampa('Scaricate', $deleghe, isset($request->input['conferma']), $canale, $esiti);
         return $this->render->generateView('delega/pdf', $this->vars);
+    }
+
+    /**
+     * Pagina di stampa con i modelli F24 di tutte le deleghe selezionate
+     * nell'elenco, una dopo l'altra (al massimo MASSIMO_STAMPA: oltre,
+     * l'anteprima di stampa del browser diventa troppo lenta), con
+     * le opzioni dello ZIP: copie, conferma delle bozze e consegna al
+     * cliente. Si apre in un'altra scheda: gli errori sono nella pagina.
+     */
+    public function stampaMassiva(Request $request): Response
+    {
+        $this->verificaCsrf($request);
+        $this->vars['segnaleDownload'] = (string) ($request->input['segnaleDownload'] ?? '');
+        $this->vars['fogli'] = [];
+        $this->vars['riepilogo'] = null;
+        $selezionate = count(array_unique(array_map('intval', (array) ($request->input['deleghe'] ?? []))));
+        $canale = isset($request->input['consegna']) ? CanaleConsegna::tryFrom((string) ($request->input['canaleConsegnaZip'] ?? '')) : null;
+        $this->vars['errore'] = match (true) {
+            $selezionate === 0 => 'Seleziona almeno una delega.',
+            $selezionate > self::MASSIMO_STAMPA => sprintf('Selezionate %d deleghe: se ne stampano al massimo %d per volta. Restringi la selezione o scarica lo ZIP.', $selezionate, self::MASSIMO_STAMPA),
+            isset($request->input['consegna']) && ($canale === null) => 'Indicare il canale della consegna al cliente.',
+            default => null,
+        };
+        if ($this->vars['errore'] === null) {
+            $deleghe = $this->getDelegheSelezionate($request);
+            $esiti = $this->aggiornaPerStampa($deleghe, isset($request->input['conferma']), $canale);
+            $copie = isset($request->input['copie']);
+            $controllo = new ControlloDelega($this->dataMapper);
+            foreach ($deleghe as $delega) {
+                $esito = $controllo->verifica($delega);
+                [$pagine, $numeroModelli] = $this->getPagine($delega, $esito, $copie && ($delega->modello !== ModelloF24::semplificato));
+                $this->vars['fogli'][] = ['delega' => $delega, 'esito' => $esito, 'pagine' => $pagine, 'numeroModelli' => $numeroModelli];
+            }
+            $this->vars['riepilogo'] = $this->aggiungiRiepilogoStampa('Stampate', $deleghe, isset($request->input['conferma']), $canale, $esiti);
+        }
+        return $this->render->generateView('delega/stampaMassiva', $this->vars);
+    }
+
+    /**
+     * Messaggio con i passaggi di stato fatti con la stampa o il download
+     * di più deleghe, mostrato nell'elenco ricaricato.
+     *
+     * @param Delega[] $deleghe
+     * @param array{confermate: int, consegnate: int} $esiti
+     */
+    private function aggiungiRiepilogoStampa(string $azione, array $deleghe, bool $conferma, ?CanaleConsegna $canale, array $esiti): ?string
+    {
+        if (($conferma === false) && ($canale === null)) {
+            return null;
+        }
+        $bozze = count(array_filter($deleghe, fn(Delega $delega) => $delega->stato === StatoDelega::bozza));
+        $parti = array_filter([
+            $conferma ? $esiti['confermate'] . ' bozze confermate' : null,
+            $bozze > 0 ? $bozze . ' bozze con la filigrana' . ($conferma ? ' (errori da correggere)' : '') : null,
+            $canale !== null ? $esiti['consegnate'] . ' consegnate al cliente (' . $canale->getLabel() . ')' : null,
+        ]);
+        $riepilogo = sprintf('%s %d deleghe: %s.', $azione, count($deleghe), implode(', ', $parti));
+        $this->aggiungiMessaggio($riepilogo, $bozze > 0 ? 'warning' : 'success');
+        return $riepilogo;
     }
 
     /**

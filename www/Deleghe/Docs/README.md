@@ -149,6 +149,12 @@ delega, dall'elenco delle deleghe e dalla stampa con la consegna.
 dello studio, filtrate per stato (di default le confermate) e periodo di
 scadenza, fino a 500. Le deleghe selezionate si possono:
 
+- **stampare insieme**: "Stampa" apre in un'altra scheda un'unica pagina
+  con i modelli di tutte le deleghe, una dopo l'altra nell'ordine
+  dell'elenco (`stampaMassiva`, al massimo 100 per volta: oltre,
+  l'anteprima di stampa del browser diventa troppo lenta). Copie, conferma
+  delle bozze e consegna funzionano come nello ZIP qui sotto; intestazione,
+  errori e avvisi di ogni delega si vedono solo a schermo;
 - **scaricare in un archivio ZIP** con il PDF di ogni delega
   (`F24_<data>_<codice fiscale>.pdf`, con `_2`, `_3`, ... se due deleghe
   hanno lo stesso nome), con tutte le copie o solo quella per il

@@ -98,9 +98,9 @@ require __DIR__ . '/../commonParts/navDeleghe.php';
         <div class="row g-3">
             <div class="col-lg-6">
                 <div class="card shadow-sm h-100">
-                    <div class="card-header bg-white fw-semibold"><i class="bi bi-file-earmark-zip me-1"></i><?= Html::e($titoloZip) ?></div>
+                    <div class="card-header bg-white fw-semibold"><i class="bi bi-printer me-1"></i><?= Html::e($titoloZip) ?></div>
                     <div class="card-body d-flex flex-column gap-2">
-                        <div class="small text-body-secondary"><?= Html::e($aiutoZip) ?></div>
+                        <div class="small text-body-secondary"><?= Html::e(sprintf($aiutoZip, $massimoStampa)) ?></div>
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="copie" name="copie" value="1" checked>
                             <label class="form-check-label" for="copie"><?= Html::e($tutteLeCopie) ?></label>
@@ -121,7 +121,10 @@ require __DIR__ . '/../commonParts/navDeleghe.php';
                             </select>
                         </div>
                         <div class="small text-body-secondary"><?= Html::e($aiutoConsegna) ?></div>
-                        <div class="mt-auto"><button type="submit" class="btn btn-primary"><i class="bi bi-download me-1"></i><?= Html::e($azioni['scaricaZip']) ?></button></div>
+                        <div class="mt-auto d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary" formaction="/delega/stampa-massiva" formtarget="_blank"><i class="bi bi-printer me-1"></i><?= Html::e($azioni['stampaSelezionate']) ?></button>
+                            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-download me-1"></i><?= Html::e($azioni['scaricaZip']) ?></button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -125,6 +125,7 @@
                 "invia": "Invia",
                 "pdf": "Scarica PDF",
                 "scaricaZip": "Scarica ZIP",
+                "stampaSelezionate": "Stampa",
                 "cambiaStato": "Applica alle selezionate",
                 "inviaClienti": "Invia ai clienti"
             },
@@ -221,7 +222,7 @@
                 "aiutoInvio": "Riuscito l'invio, la delega diventa consegnata con la data di oggi."
             },
             "elenco": {
-                "aiuto": "Deleghe di tutti i contribuenti dello studio: seleziona quelle da scaricare in un archivio ZIP (un PDF per delega) o da far avanzare di stato insieme.",
+                "aiuto": "Deleghe di tutti i contribuenti dello studio: seleziona quelle da stampare insieme, da scaricare in un archivio ZIP (un PDF per delega), da far avanzare di stato o da inviare ai clienti.",
                 "scadenzaDal": "Scadenza dal",
                 "scadenzaAl": "Scadenza al",
                 "deleghe": "Deleghe",
@@ -229,8 +230,8 @@
                 "nessuna": "Nessuna delega con questi filtri.",
                 "selezionaTutte": "Seleziona tutte",
                 "oltreIlMassimo": "Sono elencate le prime %d deleghe: restringi il periodo per vedere le altre.",
-                "titoloZip": "Scarica i PDF",
-                "aiutoZip": "Archivio ZIP con il PDF di ogni delega selezionata, chiamato come il PDF della singola delega (F24_data_codice fiscale.pdf).",
+                "titoloZip": "Stampa e scarica i PDF",
+                "aiutoZip": "Stampa: i modelli di tutte le deleghe selezionate in un'unica pagina, una delega dopo l'altra, al massimo %d per volta. ZIP: il PDF di ogni delega selezionata, chiamato come il PDF della singola delega (F24_data_codice fiscale.pdf).",
                 "tutteLeCopie": "Tutte le copie (banca e contribuente; il semplificato ha una sola copia)",
                 "segnaConsegnate": "Segna come consegnate al cliente",
                 "etichettaCanaleConsegna": "Canale della consegna",

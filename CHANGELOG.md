@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.45.0-alpha] - 2026-12-03 - Stampa Massiva delle Deleghe
+
+Versioni dei moduli: `Deleghe` 0.9.0; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Deleghe` 0.9.0 — stampa massiva delle deleghe
+
+- **stampa massiva** dall'elenco delle deleghe: "Stampa" apre in un'altra scheda un'unica pagina con i modelli F24 di tutte le deleghe selezionate, una dopo l'altra nell'ordine dell'elenco, da stampare in una volta. Valgono le opzioni dello ZIP: tutte le copie, conferma delle bozze senza errori (spuntata di default; le bozze rimaste hanno la filigrana) e consegna al cliente con il canale scelto; l'elenco si ricarica con il nuovo stato. Intestazione, errori e avvisi di ogni delega e il riepilogo si vedono solo a schermo. Al massimo 100 deleghe per volta, perché oltre l'anteprima di stampa del browser diventa troppo lenta (per le altre c'è lo ZIP);
+- stile e pagine della stampa in parti comuni (`commonParts/stileStampaF24.php`, `commonParts/pagineF24.php`) usate dalla stampa singola e da quella massiva.
+
 ## [0.44.0-alpha] - 2026-12-03 - Tutti i Punti delle Certificazioni Uniche nel Modello Redditi PF
 
 Versioni dei moduli: `Dichiarativi` 0.22.0, `Telonio` 0.11.1, `Contabilita` 0.18.1 (richiede `Telonio` 0.11.1); gli altri invariati.
