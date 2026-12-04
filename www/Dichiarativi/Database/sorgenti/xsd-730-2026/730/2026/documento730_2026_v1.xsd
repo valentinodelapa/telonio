@@ -1,0 +1,3301 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:cm="urn:www.agenziaentrate.gov.it:specificheTecniche:common" xmlns:sc="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:common" xmlns:m730="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:730" xmlns:sce="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:sce" targetNamespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:730" elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.1">
+	<xs:annotation>
+		<xs:documentation xml:lang="it"><![CDATA[
+			Versione 1.1 - 07/04/2026
+				- Aggiornamento Dati_Plusvalenze_Type con rimozione degli elementi Corrispettivo2025 e Costo2025
+				- Inserimento nuovo tipo complesso Dati_Plusvalenze_Cripto_Type
+				
+			Versione 1.0 - 16/02/2026
+		]]></xs:documentation>
+	</xs:annotation>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:common" schemaLocation="../../common/fornitura_v4.xsd"/>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:common" schemaLocation="../../common/datiFiscali_v5.xsd"/>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:sce" schemaLocation="../../sce/2026/datiSce_2026_v1.xsd"/>
+	<xs:include schemaLocation="types730_2026_v1.xsd"/>
+	<xs:element name="Documento730" type="m730:Documento_730_Type"/>
+	<xs:complexType name="Documento_730_Type">
+		<xs:complexContent>
+			<xs:extension base="cm:Documento_Type">
+				<xs:sequence>
+					<xs:element name="DichiarazioneDich" type="m730:Dichiarazione_Dich_Type"/>
+					<xs:element name="DichiarazioneCon" type="m730:Dichiarazione_Con_Type" minOccurs="0"/>
+					<xs:element name="AltriDati" minOccurs="0">
+						<xs:complexType>
+							<xs:sequence>
+								<xs:element name="FlagConferma" type="cm:DatoCB_Type" minOccurs="0"/>
+								<xs:element name="FlagAssenzaDati730-4" type="cm:DatoCB_Type" minOccurs="0"/>
+								<xs:element name="FlagCfErratoDicTrasmessa" type="cm:DatoCF_Type" minOccurs="0"/>
+								<xs:element name="Rettificativo" type="m730:Rettificativo_Type" minOccurs="0"/>
+								<xs:element name="Integrativo" type="m730:Integrativo_Type" minOccurs="0"/>
+								<xs:element name="CfProduttoreSoftware" type="cm:DatoCF_Type" minOccurs="0"/>
+								<xs:element name="SpazioDisposizioneUtente" type="cm:DatoAN_Type" minOccurs="0"/>
+								<xs:element name="DichiarazioneCongiunta" type="cm:DatoCB_Type" minOccurs="0"/>
+								<xs:element name="SituazioniParticolari" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="Mod730SenzaSostituto" minOccurs="0">
+									<xs:simpleType>
+										<xs:restriction base="cm:DatoAN_Type">
+											<xs:enumeration value="A"/>
+										</xs:restriction>
+									</xs:simpleType>
+								</xs:element>
+								<xs:element name="ComunicazioneDatiRettificati" type="cm:DatoCB_Type" minOccurs="0"/>
+								<xs:element name="SostCafProfessNonDelegato" type="cm:DatoCB_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:complexType>
+					</xs:element>
+					<xs:element name="Sostituto" type="m730:Sostituto_Type" minOccurs="0"/>
+					<xs:element name="Mod730DipendentiSenzaSostituto" type="cm:DatoCB_Type" minOccurs="0"/>
+					<xs:element name="SoggettoAssFiscaleDoc" type="m730:Soggetto_Assistenza_Fiscale_Doc_Type"/>
+					<xs:element name="Documento_730-4" type="m730:Documento_730-4" minOccurs="0"/>
+					<xs:element name="EsitiContabili" minOccurs="0">
+						<xs:complexType>
+							<xs:sequence>
+								<xs:element name="Conguaglio" type="m730:Conguaglio_Type" minOccurs="0"/>
+								<xs:element name="Mod730Integrativo" type="m730:Mod730_Integrativo_Type" minOccurs="0"/>
+								<xs:element name="VersamentiF24" type="m730:Versamenti_F24_Type" minOccurs="0"/>
+								<xs:element name="ConguaglioSostitutive" type="m730:Conguaglio_Sostitutive_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:complexType>
+					</xs:element>
+					<xs:element name="DatiRettificati" type="m730:Dati_Rettificati_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Dichiarazione_Dich_Type">
+		<xs:sequence>
+			<xs:element name="Frontespizio">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Frontespizio_Dich_Type"/>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiContabili" type="m730:Dati_Contabili_Type"/>
+			<xs:element name="FuoriAssistenza" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="FuoriAssistenzaQuadri" type="m730:Fuori_Assistenza_Type" minOccurs="0"/>
+						<xs:element name="AnomaliaDatiSostituto" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="AnomaliaDatiRappresentante" type="cm:DatoCB_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="Scelte" type="sce:Scelte_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dichiarazione_Con_Type">
+		<xs:sequence>
+			<xs:element name="Frontespizio" type="m730:Frontespizio_Con_Type"/>
+			<xs:element name="DatiContabili" type="m730:Dati_Contabili_Type"/>
+			<xs:element name="FuoriAssistenzaQuadri" type="m730:Fuori_Assistenza_Type" minOccurs="0"/>
+			<xs:element name="Scelte" type="sce:Scelte_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Contabili_Type">
+		<xs:sequence>
+			<xs:element name="Familiari" type="m730:Familiari_Type" minOccurs="0"/>
+			<xs:element name="QuadroA" type="m730:Redditi_Terreni_Type" minOccurs="0"/>
+			<xs:element name="QuadroB" type="m730:Redditi_Fabbricati_Type" minOccurs="0"/>
+			<xs:element name="QuadroC" type="m730:Redditi_Lavoro_Dip_Type" minOccurs="0"/>
+			<xs:element name="QuadroD" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Altri_Redditi_Type"/>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="QuadroE" type="m730:Oneri_Type" minOccurs="0"/>
+			<xs:element name="QuadroF" type="m730:Acconti_Ritenute_Type" minOccurs="0"/>
+			<xs:element name="QuadroG" type="m730:Crediti_Imposta_Type" minOccurs="0"/>
+			<xs:element name="QuadroI" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Quadro_I_Type"/>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="ProspettoLiquidazione" type="m730:Prospetto_Liquidazione_Type" minOccurs="0"/>
+			<xs:element name="Prospetto_Annotazioni" type="m730:Prospetto_Annotazioni_Type" minOccurs="0"/>
+			<xs:element name="QuadroK" type="m730:Comunicazione_Amministratore_Type" minOccurs="0"/>
+			<xs:element name="QuadroL" type="m730:Ulteriori_Dati_Type" minOccurs="0"/>
+			<xs:element name="QuadroW" type="m730:Investimenti_Estero_Type" minOccurs="0"/>
+			<xs:element name="QuadroM" type="m730:Quadro_M_Type" minOccurs="0"/>
+			<xs:element name="QuadroT" type="m730:Quadro_T_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Frontespizio_730_Type">
+		<xs:sequence>
+			<xs:element name="SoggettoFiscale" type="m730:Soggetto_Fiscale_730_Type"/>
+			<xs:element name="DatiAnagrafici" type="sc:Dati_Anagrafici_Type"/>
+			<xs:element name="StatoCivile" type="m730:Stato_Civile_Type" minOccurs="0"/>
+			<xs:element name="ResidenzaAnagrafica" type="m730:Residenza_Anagrafica_730_Type" minOccurs="0"/>
+			<xs:element name="DomicilioFiscaleSaldo" type="m730:Domicilio_Fiscale_Type"/>
+			<xs:element name="DomicilioFiscaleAcconto" type="m730:Domicilio_Fiscale_Type" minOccurs="0"/>
+			<xs:element name="CasiParticolariAddizionale" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Firma" type="m730:Firma_Dichiarazione_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Soggetto_Fiscale_730_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type"/>
+			<xs:element name="Email" type="cm:DatoEM_Type" minOccurs="0"/>
+			<xs:element name="Telefono" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Cellulare" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Residenza_Anagrafica_730_Type">
+		<xs:complexContent>
+			<xs:extension base="sc:Residenza_Anagrafica_Type">
+				<xs:sequence>
+					<xs:element name="Tipologia" type="cm:DatoAN_Type" minOccurs="0"/>
+					<xs:element name="NumCivico" type="cm:DatoAN_Type" minOccurs="0"/>
+					<xs:element name="Frazione" type="cm:DatoAN_Type" minOccurs="0"/>
+					<xs:element name="PrimaPresentazione" type="cm:DatoCB_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Domicilio_Fiscale_Type">
+		<xs:sequence>
+			<xs:element name="Comune" type="cm:DatoAN_Type"/>
+			<xs:element name="Provincia" type="cm:PR_Type"/>
+			<xs:element name="CodiceComune" type="cm:DatoAN_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Frontespizio_Dich_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Frontespizio_730_Type">
+				<xs:sequence>
+					<xs:element name="Rappresentante" type="m730:Rappresentante_Type" minOccurs="0"/>
+					<xs:element name="SpazioServiziTelematici" type="cm:DatoAN_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Frontespizio_Con_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Frontespizio_730_Type"/>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Oneri_Type">
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_Oneri_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_Oneri_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_Oneri_Type">
+		<xs:sequence>
+			<xs:element name="SpeseDetrazioni" type="m730:Detrazioni_Type" minOccurs="0"/>
+			<xs:element name="SpeseDeduzioni" type="m730:Deduzioni_Type" minOccurs="0"/>
+			<xs:element name="InterventoRecuperoPatrimonioEdilizio" type="m730:Intervento_Recupero_Patrimonio_Edilizio_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="DatiCatastaliRecuperoPatrimonioEdilizio" type="m730:Sezione_Dati_Catastali_Recupero_Patrimonio_Edilizio_Type" minOccurs="0"/>
+			<xs:element name="InterventoRisparmioEnergetico" type="m730:Intervento_Risparmio_Energetico_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="CanoniLocazione" type="m730:Detrazioni_Canoni_Locazione_Type" minOccurs="0"/>
+			<xs:element name="DatiAltreDetrazioni" type="m730:Dati_Altre_Detrazioni_Type" minOccurs="0"/>
+			<xs:element name="SpeseArredo" type="m730:Spese_Arredo_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="SpeseArredoGiovani" type="m730:Spese_Arredo_Giovani_Coppie_Type" minOccurs="0"/>
+			<xs:element name="IvaAcquistoAbitazione" type="m730:Iva_Acquisto_Abitazione_Type" minOccurs="0"/>
+			<xs:element name="SpesePaceContrRicarica" type="m730:Spese_Laurea_Ricarica_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Oneri_Type">
+		<xs:sequence>
+			<xs:element name="SpeseDetrazioni" type="m730:Detrazioni_Modulo_Type" minOccurs="0"/>
+			<xs:element name="SpeseDeduzioni" type="m730:Deduzioni_Modulo_Type" minOccurs="0"/>
+			<xs:element name="InterventoRecuperoPatrimonioEdilizio" type="m730:Intervento_Recupero_Patrimonio_Edilizio_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="DatiCatastaliRecuperoPatrimonioEdilizio" type="m730:Sezione_Dati_Catastali_Recupero_Patrimonio_Edilizio_Type" minOccurs="0"/>
+			<xs:element name="InterventoRisparmioEnergetico" type="m730:Intervento_Risparmio_Energetico_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="CanoniLocazione" type="m730:Detrazioni_Canoni_Locazione_Type" minOccurs="0"/>
+			<xs:element name="DatiAltreDetrazioni" type="m730:Dati_Altre_Detrazioni_Modulo_Type" minOccurs="0"/>
+			<xs:element name="SpeseArredo" type="m730:Spese_Arredo_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="SpeseArredoGiovani" type="m730:Spese_Arredo_Giovani_Coppie_Type" minOccurs="0"/>
+			<xs:element name="IvaAcquistoAbitazione" type="m730:Iva_Acquisto_Abitazione_Type" minOccurs="0"/>
+			<xs:element name="SpesePaceContrRicarica" type="m730:Spese_Laurea_Ricarica_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Detrazioni_Type">
+		<xs:sequence>
+			<xs:element name="CasellaRateazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="RiordinoNonAutomatizzato" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="SpeseDeterminatePatologie" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SpeseSanitarie" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SpeseFamNonACarico" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SpeseSanitarieDisabili" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="VeicoliDisabili" type="m730:Spese_Rateizzate_Type" minOccurs="0"/>
+			<xs:element name="AcquistoCaniGuida" type="m730:Spese_Rateizzate_Type" minOccurs="0"/>
+			<xs:element name="SpeseRateizzate" type="m730:Spese_Rateizzate_Anni_Precedenti_Type" minOccurs="0"/>
+			<xs:element name="MutuiAbPrincipale" type="m730:Mutui_Ab_Type" minOccurs="0"/>
+			<xs:element name="AltreSpese" type="m730:Altre_Spese_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="SpeseLeasing" type="m730:Spese_Leasing_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Deduzioni_Type">
+		<xs:sequence>
+			<xs:element name="ContributiPrevAss" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AssegnoConiuge" type="m730:Assegno_Coniuge_Type" minOccurs="0"/>
+			<xs:element name="ContributiColf" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ErogazioniIstituzioniReligiose" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SpesePortatoriHandicap" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AltriOneri" type="m730:Altri_Oneri_Type" minOccurs="0"/>
+			<xs:element name="DeducibilitaOrdinaria" type="m730:Contributi_Previdenza_Complementare_Type" minOccurs="0"/>
+			<xs:element name="LavoratoriPrimaOccupazione" type="m730:Contributi_Previdenza_Complementare_Type" minOccurs="0"/>
+			<xs:element name="FondiInSquilibrioFinanziario" type="m730:Contributi_Previdenza_Complementare_Type" minOccurs="0"/>
+			<xs:element name="FamiliariACarico" type="m730:Contributi_Previdenza_Complementare_Type" minOccurs="0"/>
+			<xs:element name="AcquistoCostruzioneAbitLocazione" type="m730:Acquisto_Costruzione_Abit_Type" minOccurs="0"/>
+			<xs:element name="RestituzioneSomme" type="m730:Restituzione_Somme_Type" minOccurs="0"/>
+			<xs:element name="ErogazioniOnlus" type="m730:Erogazioni_Onlus_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Deduzioni_Modulo_Type">
+		<xs:sequence>
+			<xs:element name="AssegnoConiuge" type="m730:Assegno_Coniuge_Type" minOccurs="0"/>
+			<xs:element name="AltriOneri" type="m730:Altri_Oneri_Type" minOccurs="0"/>
+			<xs:element name="AcquistoCostruzioneAbitLocazione" type="m730:Acquisto_Costruzione_Abit_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Intervento_Recupero_Patrimonio_Edilizio_Type">
+		<xs:sequence>
+			<xs:element name="Anno" type="m730:Anno_Recupero_Patrimonio_Edilizio_Type" minOccurs="0"/>
+			<xs:element name="Periodo" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="m730:Periodo_Spese_Ristrutturazione_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="CasellaInterventiParticolari" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="CodiceSituazioniParticolari" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="MaggiorazioneSisma" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Percentuale" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Rate10" type="m730:Rate10_Type" minOccurs="0"/>
+			<xs:element name="Opzione2023" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Spesa" type="cm:DatoNP_Type"/>
+			<xs:element name="NOrdineImmobile" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Sezione_Dati_Catastali_Recupero_Patrimonio_Edilizio_Type">
+		<xs:sequence>
+			<xs:element name="DatiCatastaliRecuperoPatrimonioEdilizio" minOccurs="0" maxOccurs="2">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Dati_Catastali_Recupero_Patrimonio_Edilizio_Type"/>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiRegistrazioneAccatastamentoRecuperoPatrimonio_Edilizio" type="m730:Dati_Registrazione_Accatastamento_Recupero_Patrimonio_Edilizio_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Catastali_Recupero_Patrimonio_Edilizio_Type">
+		<xs:sequence>
+			<xs:element name="NOrdImmobile" type="cm:DatoNP_Type"/>
+			<xs:choice>
+				<xs:element name="Condominio" type="cm:DatoCB_Type" minOccurs="0"/>
+				<xs:element name="DatiCatastali" type="m730:Dati_Catastali_Type" minOccurs="0"/>
+			</xs:choice>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Registrazione_Accatastamento_Recupero_Patrimonio_Edilizio_Type">
+		<xs:sequence>
+			<xs:element name="NOrdImmobile" type="cm:DatoNP_Type"/>
+			<xs:element name="Condominio" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="EstremiRegistrazioneContratto" type="m730:Dati_Contratto_Type" minOccurs="0"/>
+			<xs:element name="DomandaAccatastamento" type="m730:Domanda_Accatastamento_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Intervento_Risparmio_Energetico_Type">
+		<xs:sequence>
+			<xs:element name="TipoIntervento" type="m730:Tipo_Intervento_Type"/>
+			<xs:element name="Anno">
+				<xs:simpleType>
+					<xs:restriction base="m730:Anno_Risparmio_Energetico_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="CasiParticolari" type="m730:Casi_Particolari_Risp_Ener_Type" minOccurs="0"/>
+			<xs:element name="RideterminazioneRate" type="m730:Rate_Risparmio_Energetico_Type" minOccurs="0"/>
+			<xs:element name="Percentuale" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="NumeroRata" type="m730:Numero_Rata_Risparmio_Energetico_Type"/>
+			<xs:element name="Opzione2023" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Spesa" type="cm:DatoNP_Type"/>
+			<xs:element name="MaggiorazioneSisma" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Detrazioni_Canoni_Locazione_Type">
+		<xs:sequence>
+			<xs:element name="InquiliniAbitazionePrincipale" type="m730:Inquilini_Abitazione_Principale_Type" minOccurs="0"/>
+			<xs:element name="DipendentiTrasferiti" type="m730:Giorni_Percentuale_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Altre_Detrazioni_Type">
+		<xs:sequence>
+			<xs:element name="SpeseCaniGuida" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AltreDetrazioni" type="m730:Altre_Detrazioni_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Altre_Detrazioni_Modulo_Type">
+		<xs:sequence>
+			<xs:element name="AltreDetrazioni" type="m730:Altre_Detrazioni_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Inquilini_Abitazione_Principale_Type">
+		<xs:sequence>
+			<xs:element name="Tipologia" type="m730:Tipo_Inquilino_Type"/>
+			<xs:element name="GiorniPercentuale" type="m730:Giorni_Percentuale_Type"/>
+			<xs:element name="Canone" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Giorni_Percentuale_Type">
+		<xs:sequence>
+			<xs:element name="Giorni" type="cm:DatoNP_Type"/>
+			<xs:element name="Percentuale" type="cm:DatoPC_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altre_Spese_Type">
+		<xs:sequence>
+			<xs:element name="Codice">
+				<xs:simpleType>
+					<xs:restriction base="m730:Codice_Altre_Spese_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Spese_Rateizzate_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="m730:Codice_Spese_Rateizzate_Type" minOccurs="0"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Spese_Rateizzate_Anni_Precedenti_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="m730:Codice_Spese_Rateizzate_Anni_Precedenti_Type"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Detrazioni_Modulo_Type">
+		<xs:sequence>
+			<xs:element name="VeicoliDisabili" type="m730:Spese_Rateizzate_Type" minOccurs="0"/>
+			<xs:element name="AcquistoCaniGuida" type="m730:Spese_Rateizzate_Type" minOccurs="0"/>
+			<xs:element name="SpeseRateizzate" type="m730:Spese_Rateizzate_Anni_Precedenti_Type" minOccurs="0"/>
+			<xs:element name="MutuiAbPrincipale" type="m730:Mutui_Ab_Type" minOccurs="0"/>
+			<xs:element name="AltreSpese" type="m730:Altre_Spese_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="SpeseLeasing" type="m730:Spese_Leasing_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Assegno_Coniuge_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Oneri_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="m730:Codice_Altri_Oneri_Type"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Contributi_Previdenza_Complementare_Type">
+		<xs:sequence>
+			<xs:element name="EsclusiDalSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="NonEsclusiDalSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Fondo_Pensione_Dipendenti_Pubblici_Type">
+		<xs:sequence>
+			<xs:element name="Contributi" type="m730:Contributi_Previdenza_Complementare_Type" minOccurs="0"/>
+			<xs:element name="QuotaTFR" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altre_Detrazioni_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="m730:Codice_Altre_Detrazioni_Type"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Terreno_Type">
+		<xs:sequence>
+			<xs:element name="Terreno" type="m730:Terreno_Type" maxOccurs="6"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Terreni_Type">
+		<xs:sequence>
+			<xs:element name="Modulo" type="m730:Modulo_Terreno_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Terreno_Type">
+		<xs:sequence>
+			<xs:element name="RedDominicale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Titolo" type="m730:Titolo_Terreno_Type"/>
+			<xs:element name="RedAgrario" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="GiorniPossesso" type="cm:DatoGA_Type" minOccurs="0"/>
+			<xs:element name="PercPossesso" type="cm:DatoPC_Type" minOccurs="0"/>
+			<xs:element name="CanoneVincolistico" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CasiParticolari" type="m730:Casi_Particolari_Terreni_Type" minOccurs="0"/>
+			<xs:element name="CasellaContinuazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CasellaImuNonDovuta" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CasellaColtivatoreDiretto" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="ProduzioneVegetali" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Fabbricato_Ord_Type">
+		<xs:sequence>
+			<xs:element name="Rendita" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Utilizzo">
+				<xs:simpleType>
+					<xs:restriction base="m730:Utilizzo_Fabbricato_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="GiorniPossesso" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:maxLength value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="PercPossesso" type="cm:DatoPC_Type" minOccurs="0"/>
+			<xs:element name="CodiceCanone" type="m730:Codice_Canone_Type" minOccurs="0"/>
+			<xs:element name="CanoneLocazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CasiParticolari" type="m730:Casi_Particolari_Fabbricato_Type" minOccurs="0"/>
+			<xs:element name="CasellaContinuazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CodiceComune" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoAN_Type">
+						<xs:length value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="OpzioneCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CasellaCasiPartImu" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="AltriDati" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Fabbricato_Type">
+		<xs:sequence>
+			<xs:element name="FabbricatoOrd" type="m730:Fabbricato_Ord_Type" minOccurs="0" maxOccurs="5"/>
+			<xs:element name="FabbricatoAgev" type="m730:Fabbricato_Agev_Type" minOccurs="0"/>
+			<xs:element name="DatiCin" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="RigoRiferimento" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="ModuloRiferimento" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="CodiceCin" type="cm:DatoAN_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Fabbricati_Type">
+		<xs:sequence>
+			<xs:element name="Modulo" type="m730:Modulo_Fabbricato_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Lavoro_Dip_Type">
+		<xs:annotation>
+			<xs:documentation>Quadro C - Redditi di Lavoro Dipendente e Assimilati</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_Lavoro_Dip_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_Lavoro_Dip_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_Lavoro_Dip_Type">
+		<xs:sequence>
+			<xs:element name="LavoroDipendente" type="m730:Lavoro_Dipendente_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="PremiRisultato" type="m730:Premi_Risultato_Type" minOccurs="0"/>
+			<xs:element name="PeriodoLavoro" type="m730:Periodo_Di_Lavoro_Type" minOccurs="0"/>
+			<xs:element name="AltriRedditiAssLavDip" type="m730:Altri_Redditi_Ass_Lav_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="RitenuteLavoroDipendente" type="m730:Ritenute_Lavoro_Dip_Type" minOccurs="0"/>
+			<xs:element name="RiduzionePressioneFiscale" type="m730:Riduzione_Pressione_Type" minOccurs="0"/>
+			<xs:element name="CasellaCasiParticolari" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+						<xs:enumeration value="11"/>
+						<xs:enumeration value="12"/>
+						<xs:enumeration value="13"/>
+						<xs:enumeration value="14"/>
+						<xs:enumeration value="15"/>
+						<xs:enumeration value="16"/>
+						<xs:enumeration value="17"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="StatoEstero" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CompartoSicurezza" type="m730:Comparto_Sicurezza_Type" minOccurs="0"/>
+			<xs:element name="Mance" type="m730:Mance_Type" minOccurs="0"/>
+			<xs:element name="ErogazioniNatura" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="BenefitBase" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="ConFigliCarico" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="WelfareAziendale" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Lavoro_Dip_Type">
+		<xs:sequence>
+			<xs:element name="LavoroDipendente" type="m730:Lavoro_Dipendente_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="PremiRisultato" type="m730:Premi_Risultato_Modulo_Type" minOccurs="0"/>
+			<xs:element name="AltriRedditiAssLavDip" type="m730:Altri_Redditi_Ass_Lav_Type" minOccurs="0" maxOccurs="3"/>
+			<xs:element name="Mance" type="m730:Mance_Modulo_Type" minOccurs="0"/>
+			<xs:element name="ErogazioniNatura" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="BenefitBase" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="ConFigliCarico" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Lavoro_Dipendente_Type">
+		<xs:sequence>
+			<xs:element name="TipologiaReddito">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="TipoContratto" type="m730:Indeterminato_Determinato_Type" minOccurs="0"/>
+			<xs:element name="Reddito" type="cm:DatoNP_Type"/>
+			<xs:element name="AltriRedditi" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Periodo_Di_Lavoro_Type">
+		<xs:sequence>
+			<xs:element name="GiorniLavoroDipendente" type="cm:DatoGA_Type" minOccurs="0"/>
+			<xs:element name="GiorniPensione" type="cm:DatoGA_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Premi_Risultato_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Premi_Risultato_Modulo_Type">
+				<xs:sequence>
+					<xs:choice minOccurs="0">
+						<xs:element name="TassazOrdinaria" type="cm:DatoCB_Type"/>
+						<xs:element name="TassazSostitutiva" type="cm:DatoCB_Type"/>
+					</xs:choice>
+					<xs:element name="AssenzaRequisiti" type="cm:DatoCB_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Opzione_Produttivita_Type"/>
+	<xs:complexType name="Altri_Redditi_Ass_Lav_Type">
+		<xs:sequence>
+			<xs:element name="AssegnoDelConiuge" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="ImportoRedditoAssimilato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AltriDati" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Ritenute_Lavoro_Dip_Type">
+		<xs:sequence>
+			<xs:element name="RitIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitRita" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitAddRegionale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitAccAddComunale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitSaldoAddComunale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitAccAddComAnnoPres" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Redditi_Type">
+		<xs:annotation>
+			<xs:documentation>Quadro D - Altri Redditi</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="Modulo" type="m730:Modulo_Altri_Redditi_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Capitale_Type">
+		<xs:sequence>
+			<xs:element name="Utili" type="m730:Altri_Redditi_Utili_Type" minOccurs="0"/>
+			<xs:element name="AltriRedditiDiCapitale" type="m730:Sezione_Altri_Redd_Type" minOccurs="0"/>
+			<xs:element name="LavoroAutonomo" type="m730:Altri_Redditi_Lavoro_Autonomo_Type" minOccurs="0"/>
+			<xs:element name="RedditiDiversi" type="m730:Altri_Redditi_Diversi_Type" minOccurs="0"/>
+			<xs:element name="RedditiDiversiDetraz" type="m730:Altri_Redditi_Diversi_Detr_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Redditi_Utili_Type">
+		<xs:sequence>
+			<xs:element name="Tipo_Reddito">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+						<xs:enumeration value="11"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RedditiRitenute" type="m730:Redditi_Ritenute_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Sezione_Altri_Redd_Type">
+		<xs:sequence>
+			<xs:element name="TipoReddito" type="m730:Tipo_Reddito_Da1a8_Type"/>
+			<xs:element name="RedditiRitenute" type="m730:Redditi_Ritenute_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Redditi_Lavoro_Autonomo_Type">
+		<xs:sequence>
+			<xs:element name="AltriDati" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="TipoReddito">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RedditiRitenute" type="m730:Redditi_Ritenute_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Ritenute_Type">
+		<xs:sequence>
+			<xs:element name="ImportoRedditi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoRitenute" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Redditi_Diversi_Type">
+		<xs:sequence>
+			<xs:element name="CedolareSecca" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TipoReddito">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+						<xs:enumeration value="11"/>
+						<xs:enumeration value="14"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RedditiRitenuteSpese" type="m730:Redditi_Ritenute_Spese_Type" minOccurs="0"/>
+			<xs:element name="CodiceCin" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Ritenute_Spese_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Redditi_Ritenute_Type">
+				<xs:sequence>
+					<xs:element name="ImportoSpese" type="cm:DatoNP_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Altri_Redditi_Diversi_Detr_Type">
+		<xs:sequence>
+			<xs:element name="AltriDati" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Tipo_Reddito">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RedditiRitenuteSpese" type="m730:Redditi_Ritenute_Spese_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Eredi_Legatari_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Tassazione_Separata_Type">
+				<xs:sequence>
+					<xs:element name="TipoReddito">
+						<xs:simpleType>
+							<xs:restriction base="cm:DatoNP_Type">
+								<xs:enumeration value="1"/>
+								<xs:enumeration value="2"/>
+								<xs:enumeration value="3"/>
+								<xs:enumeration value="4"/>
+								<xs:enumeration value="5"/>
+								<xs:enumeration value="6"/>
+								<xs:enumeration value="7"/>
+								<xs:enumeration value="8"/>
+								<xs:enumeration value="9"/>
+								<xs:enumeration value="10"/>
+								<xs:enumeration value="11"/>
+								<xs:enumeration value="12"/>
+								<xs:enumeration value="13"/>
+								<xs:enumeration value="14"/>
+								<xs:enumeration value="15"/>
+							</xs:restriction>
+						</xs:simpleType>
+					</xs:element>
+					<xs:element name="RedditoTotale" type="cm:DatoNP_Type" minOccurs="0"/>
+					<xs:element name="QuotaImposteSuccessioni" type="cm:DatoNP_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Reddito_Erede_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Tassazione_Separata_Type"/>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Imposte_Rimborsate_Type">
+		<xs:sequence>
+			<xs:element name="TipoReddito" type="m730:Tipo_Reddito_Da1a8_Type"/>
+			<xs:element name="TassazioneSeparata" type="m730:Tassazione_Separata_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Tassazione_Separata_Type">
+		<xs:sequence>
+			<xs:element name="Opzione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Anno" type="cm:DatoDA_Type"/>
+			<xs:element name="RedditoRitenute" type="m730:Redditi_Ritenute_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_Acconti_Ritenute_Type">
+		<xs:sequence>
+			<xs:element name="AccontiIrpef" type="m730:Acconti_Irpef_Anno_Imposta_Type" minOccurs="0"/>
+			<xs:element name="AltreRitenute" type="m730:Altre_Ritenute_Type" minOccurs="0"/>
+			<xs:element name="Eccedenze" type="m730:Eccedenze_Type" minOccurs="0"/>
+			<xs:element name="EccedenzeOltreAnno" type="m730:Eccedenze_Oltre_Anno_Type" minOccurs="0"/>
+			<xs:element name="RitenuteAccontiSospesi" type="m730:Ritenute_Acconti_Sospesi_Type" minOccurs="0"/>
+			<xs:element name="MisuraAcconti" type="m730:Misura_Acconti_Type" minOccurs="0"/>
+			<xs:element name="EsenzioneAddComunale" type="m730:Esenzione_Add_Comunale_Type" minOccurs="0"/>
+			<xs:element name="Dati730Integrativo" type="m730:Dati_730_Integrativo_Type" minOccurs="0"/>
+			<xs:element name="AccontiAltriDati" type="m730:Acconti_Altri_Dati_Type" minOccurs="0"/>
+			<xs:element name="LocazioniBrevi" type="m730:Locazioni_Brevi_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Acconti_Irpef_Anno_Imposta_Type">
+		<xs:sequence>
+			<xs:element name="PrimaRataAccontoIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SecondaRataAccontoIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AccontoAddComunale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PrimaRataAccontoCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SecondaRataAccontoCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altre_Ritenute_Type">
+		<xs:sequence>
+			<xs:element name="Codice" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="AltreRitenuteIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddizionaleRegionale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddizionaleComunale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddRegionaleIrpefAttivitaSport" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddComunaleIrpefAttivitaSport" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="IrpefLavoriSocialmenteUtili" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddRegionaleIrpefLavoriSoc_Utili" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Eccedenze_Type">
+		<xs:sequence>
+			<xs:element name="Irpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="IrpefCompF24" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CedolareSecca" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CedolareSeccaCompF24" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodiceRegione" type="sc:Codice_Regione_Type" minOccurs="0"/>
+			<xs:element name="AddRegionaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddRegionaleIrpefCompF24" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodiceCatastaleComune" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoAN_Type">
+						<xs:length value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="AddComunaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddComunaleIrpefF24" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PremioRisultato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PremioRisultatoCompF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Ritenute_Acconti_Sospesi_Type">
+		<xs:sequence>
+			<xs:element name="CodiceEvento" type="m730:Codice_Evento_Eccezionale_Type" minOccurs="0"/>
+			<xs:element name="Irpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddRegionaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddComunaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SostitutivaPremi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CedolareSecca" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SostitutivaRita" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Misura_Acconti_Type">
+		<xs:sequence>
+			<xs:element name="IrpefMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+			<xs:element name="AddComunaleMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+			<xs:element name="CedolareSeccaMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+			<xs:element name="NumeroRate" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="CriptoAttMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+			<xs:element name="IvieMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+			<xs:element name="IvafeMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+			<xs:element name="LezioniMisuraInferiore" type="m730:Casella_Acconto_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Casella_Acconto_Type">
+		<xs:choice>
+			<xs:element name="Casella" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="ImportoMisuraInferiore" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:choice>
+	</xs:complexType>
+	<xs:complexType name="Esenzione_Add_Comunale_Type">
+		<xs:sequence>
+			<xs:element name="SogliaEsenzioneSaldo" type="m730:Soglie_Esenzione_Type" minOccurs="0"/>
+			<xs:element name="SogliaEsenzioneAcconto" type="m730:Soglie_Esenzione_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Soglie_Esenzione_Type">
+		<xs:choice>
+			<xs:element name="SogliaEsenzione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EsenzioneTotale" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:choice>
+	</xs:complexType>
+	<xs:complexType name="Dati_730_Integrativo_Type">
+		<xs:sequence>
+			<xs:element name="Rimborso" type="m730:Elemento_Integrativo_Type" minOccurs="0"/>
+			<xs:element name="Credito" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Elemento_Integrativo_Type">
+							<xs:sequence>
+								<xs:element name="ImpostaSostitutiva" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="CodiceImposta" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="CreditoImposta" type="cm:DatoNP_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Elemento_Integrativo_Type">
+		<xs:sequence>
+			<xs:element name="Irpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddizionaleRegionaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddComunaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CedolareSecca" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Acconti_Altri_Dati_Type">
+		<xs:sequence>
+			<xs:element name="ImportiSostituto" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Codice" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="EccedenzaVersSaldo" type="m730:Eccedenza_Versamenti_Saldo_Type" minOccurs="0"/>
+			<xs:element name="ImportoEsenteIap" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_Imposta_Type">
+		<xs:annotation>
+			<xs:documentation>Quadro G - Crediti d'Imposta</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_Crediti_Imposta_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_Crediti_Imposta_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_Crediti_Imposta_Type">
+		<xs:sequence>
+			<xs:element name="CreditiImpostaFabbricati" type="m730:Crediti_Imposta_Fabbicati_Type" minOccurs="0"/>
+			<xs:element name="CreditiImpostaFondiPensione" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Crediti_Imposta_Fondi_Pensione_Type">
+							<xs:sequence>
+								<xs:element name="ResiduoPrecedenteDichiarazione" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="CreditiImpostaRedditiEsteri" type="m730:Crediti_Imposta_Redditi_Esteri_Type" minOccurs="0"/>
+			<xs:element name="CreditoPrimaCasaSismaAbruzzo" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Credito_Immobile_Sisma_Abruzzo_Type">
+							<xs:sequence>
+								<xs:element name="ResiduoPrecedenteDichiarazione" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="CreditoAltriSismaAbruzzo" type="m730:Crediti_Imposta_Altri_Sisma_Abruzzo_Type" minOccurs="0"/>
+			<xs:element name="CreditoPrimaCasaU36" type="m730:Credito_Prima_Casa_U36" minOccurs="0"/>
+			<xs:element name="CreditoErogazioniCultura" type="m730:Credito_Erogazioni_Cultura_Type" minOccurs="0"/>
+			<xs:element name="AltriCreditiImposta" type="m730:Altri_Crediti_Imposta_Type" minOccurs="0"/>
+			<xs:element name="CreditiZoneMontane" type="m730:Crediti_Zone_Montane_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Crediti_Imposta_Type">
+		<xs:sequence>
+			<xs:element name="CreditiImpostaFondiPensione" type="m730:Crediti_Imposta_Fondi_Pensione_Type" minOccurs="0"/>
+			<xs:element name="CreditiImpostaRedditiEsteri" type="m730:Crediti_Imposta_Redditi_Esteri_Type" minOccurs="0"/>
+			<xs:element name="CreditoPrimaCasaSismaAbruzzo" type="m730:Credito_Immobile_Sisma_Abruzzo_Type" minOccurs="0"/>
+			<xs:element name="CreditoAltriSismaAbruzzo" type="m730:Crediti_Imposta_Altri_Sisma_Abruzzo_Type" minOccurs="0"/>
+			<xs:element name="AltriCreditiImposta" type="m730:Altri_Crediti_Imposta_Type" minOccurs="0"/>
+			<xs:element name="CreditiZoneMontane" type="m730:Crediti_Zone_Montane_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_Imposta_Fabbicati_Type">
+		<xs:sequence>
+			<xs:element name="ResiduoFabbricati" type="m730:Residuo_Fabbricati_Type" minOccurs="0"/>
+			<xs:element name="CanoniLocazioneNonPercepiti" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_Imposta_Fondi_Pensione_Type">
+		<xs:sequence>
+			<xs:element name="AnnoAnticipazione" type="m730:Anno_Anticipazione_Fondo_Pensione_Type" minOccurs="0"/>
+			<xs:element name="Reintegro" type="m730:Reintegro_Totale_Parziale_Type" minOccurs="0"/>
+			<xs:element name="SommaReintegrata" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoAnno" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Residuo_Credito_Compens_AnnoImposta_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Residuo_Credito_Compens_Type"/>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Residuo_Credito_Compens_Type">
+		<xs:sequence>
+			<xs:element name="CreditoAnno" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_Imposta_Redditi_Esteri_Type">
+		<xs:sequence>
+			<xs:element name="StatoEstero" type="cm:DatoAN_Type"/>
+			<xs:element name="Anno">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoDA_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RedditoEstero" type="cm:DatoNP_Type"/>
+			<xs:element name="ImpostaEstera" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditoComplessivo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Imposta_Lorda" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaNetta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoDichiarazioniPrecedenti" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiStatoEstero" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_Imposta_Altri_Sisma_Abruzzo_Type">
+		<xs:sequence>
+			<xs:element name="Impresa_Professione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="NumeroRata" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="TotaleCredito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Rateazione" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="10"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Immobile_Sisma_Abruzzo_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="NumeroRata" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+						<xs:enumeration value="11"/>
+						<xs:enumeration value="12"/>
+						<xs:enumeration value="13"/>
+						<xs:enumeration value="14"/>
+						<xs:enumeration value="15"/>
+						<xs:enumeration value="16"/>
+						<xs:enumeration value="17"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="TotaleCredito" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Fabbricato_Agev_Type">
+		<xs:sequence>
+			<xs:element name="NumeroRigoRiferimento" type="m730:Fabbricato_Agev_Numero_Rigo_Type"/>
+			<xs:element name="NumModuloRiferimento" type="cm:DatoNP_Type"/>
+			<xs:choice>
+				<xs:element name="DatiContratto" type="m730:Dati_Contratto_Type"/>
+				<xs:element name="CasellaInf30Giorni" type="cm:DatoCB_Type"/>
+			</xs:choice>
+			<xs:element name="AnnoDichiarazioneIciImu" type="cm:DatoDA_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Prospetto_Liquidazione_Type">
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_PL_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_PL_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Riepilogo_Redditi_Type">
+		<xs:sequence>
+			<xs:element name="Dominicali" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Agrari" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Fabbricati" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="LavDip" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AltriRedditi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImponibileCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImponibileCedolareOrdinario" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImponibileCedolareAgevolato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImponibileCedolare26" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AbitazionePrincipalePertinenze" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TassazioneSeparata" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Imposta_Lorda_Type">
+		<xs:sequence>
+			<xs:element name="RedditoComplessivo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DeduzioneAbitazPrincipale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="OneriDeducibili" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditoImponibile" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CompensiAttSport" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoImpostaLorda" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Type">
+		<xs:sequence>
+			<xs:element name="NonRimborsabile" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoRimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Debito_Type">
+		<xs:sequence>
+			<xs:element name="NonVersare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoDaTrattenere" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Esito_Liquidazione_Type">
+		<xs:choice>
+			<xs:element name="Credito" type="m730:Credito_Type"/>
+			<xs:element name="Debito" type="m730:Debito_Type"/>
+		</xs:choice>
+	</xs:complexType>
+	<xs:complexType name="Detrazione_Crediti_Type">
+		<xs:sequence>
+			<xs:element name="DetrazioneConiuge" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneFigli" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneFamiliari" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneLavDip" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazionePens" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneAltriRedditi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneOneri" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneRistrutturazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioniArredoImmobili" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneRisparmioEnergetico" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneArredoGiovaniCoppie" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneIvaAcquistoAbitaz" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="UlterioreDetrazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneLocEAgricoliGiovani" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AltreDetrazioni" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazioneCompartoSicurezza" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazionePaceContrRicarica" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoPrimaCasa" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoOccupazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoFondiPensione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoMediazioni" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoNegoziazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoPrimaCasaU36" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoContributoUnificato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotaleDetrazioniCrediti" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Imposta_Netta_Type">
+		<xs:sequence>
+			<xs:element name="ImportoImpostaNetta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredAltriSisma" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredAbitazSisma" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredImpEstere" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredErogCultura" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredErogScuola" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredVideosorveglianza" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AltriCrediti" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredDetrazIncapienti" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Ritenute" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Differenza" type="cm:DatoNU_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaIrpef" type="cm:DatoNU_Type" minOccurs="0"/>
+			<xs:element name="AccontiVersati" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredRimborsatiSost" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TrattamentoIntSpettante" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TrattamentoIntRiconosciuto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RestituzioneTrattamentoInt" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SommaSpettante" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SommaRiconosciuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RestituzioneSomma" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Addizionali_Type">
+		<xs:sequence>
+			<xs:element name="Imponibile" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddRegDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddRegCertif" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaAddReg" type="cm:DatoNU_Type" minOccurs="0"/>
+			<xs:element name="AddComDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddComCertif" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaAddCom" type="cm:DatoNU_Type" minOccurs="0"/>
+			<xs:element name="AccontoAddCom" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AccontoAddComCertif" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Cedolare_Secca_Type">
+		<xs:sequence>
+			<xs:element name="CedolareDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CedolareDifferenza" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaCedolareSecca" type="cm:DatoNU_Type" minOccurs="0"/>
+			<xs:element name="AccontoCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Contributo_Solidarieta_Type">
+		<xs:sequence>
+			<xs:element name="ImponibileContributo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ContributoDovuto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ContributoCertificaz" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Dati_Type">
+		<xs:sequence>
+			<xs:element name="ResiduoCreditoErogazioneCultura" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoPrimaCasa" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoSisma" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoFondiPensione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotSpeseSanitarieRateizzate" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditoAgevolazioniFiscali" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditoComplessivoAcconto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RigoDifferenzaAcconto" type="cm:DatoNU_Type" minOccurs="0"/>
+			<xs:element name="AccontiCompensatiIntern" type="m730:Acoonti_Compensati_Intern_Type" minOccurs="0"/>
+			<xs:element name="RedditiFondiariNonImponibili" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditoAbitazionePrincipalePertinenze" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoDeduzioneSommeRestituite" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoOnlus" type="m730:Residuo_Onlus_Type" minOccurs="0"/>
+			<xs:element name="EccedenzeQuadroT" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="SezioneI" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="SezioneII" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="SezioneIII" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="SezioneIV" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="SezioneV" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="ResiduoPrimaCasaU36" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoErogazioniSportive" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoBonificaAmbientale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoOccupazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoErogazioniScuola" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoVideosorveglianza" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoSanificazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoDepuratori" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoSocialBonus" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoAttivitaFisica" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoEnergia" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoITS" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoITSAltaDis" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoMediazioni" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoNegoziazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoCreditoContributoUnif" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoSociaBonus" type="m730:Cred_Erogazione_Cultura_Type" minOccurs="0"/>
+			<xs:element name="CreditoBonificaAmbientale" type="m730:Cred_Erogazione_Cultura_Type" minOccurs="0"/>
+			<xs:element name="CreditoErogazioneCultura" type="m730:Cred_Erogazione_Cultura_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_F24_Type">
+		<xs:sequence>
+			<xs:element name="CredIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredIrpefDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodAddReg" type="sc:Codice_Regione_Type" minOccurs="0"/>
+			<xs:element name="CredAddReg" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredAddRegDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodiceAddCom" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CredAddCom" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredAddComDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredCedolareDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredTassSeparDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CredImpostaSostDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DatiF24Cripto" type="m730:Dati_F24_Type" minOccurs="0"/>
+			<xs:element name="DatiF24Ivie" type="m730:Dati_F24_Type" minOccurs="0"/>
+			<xs:element name="DatiF24Ivafe" type="m730:Dati_F24_Type" minOccurs="0"/>
+			<xs:element name="DatiF24FonteEstera" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiF24Mance" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DebitoObbligazioni" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DebitoDepositiGaranzia" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DatiF24StockOptions" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiF24NoleggioImb" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiF24BeniSeq" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiF24LezioniPrivate" type="m730:Dati_F24_Type" minOccurs="0"/>
+			<xs:element name="DebitoPensionatiEsteri" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DatiF24Plusvalenze" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DebitoPlusvalenzeCripto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DebitoFrontalieri" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotaleCredito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotaleDipNoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotaleDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Cred_Imp_Estero_Type">
+		<xs:sequence>
+			<xs:element name="Anno" type="cm:DatoDA_Type"/>
+			<xs:element name="TotCredito" type="cm:DatoNP_Type"/>
+			<xs:element name="CreditoStato" type="m730:Credito_Stato_Type" maxOccurs="2"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Stato_Type">
+		<xs:sequence>
+			<xs:element name="Stato" type="cm:DatoAN_Type"/>
+			<xs:element name="Credito" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_PL_Type">
+		<xs:sequence>
+			<xs:element name="Prospetto">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Prospetto_Type">
+							<xs:sequence>
+								<xs:element name="Addizionali" type="m730:Addizionali_Type" minOccurs="0"/>
+								<xs:element name="CedolareSecca" type="m730:Cedolare_Secca_Type" minOccurs="0"/>
+								<xs:element name="LiquidazioneImposte" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="EsitoIrpef" type="m730:Esito_Liquidazione_Type" minOccurs="0"/>
+											<xs:element name="EsitoAddRegionale" minOccurs="0">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="m730:Esito_Liquidazione_Type">
+															<xs:sequence>
+																<xs:element name="CodAddReg" type="sc:Codice_Regione_Type"/>
+															</xs:sequence>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoAddComunale" minOccurs="0">
+												<xs:complexType>
+													<xs:complexContent>
+														<xs:extension base="m730:Esito_Liquidazione_Type">
+															<xs:sequence>
+																<xs:element name="CodiceAddCom" type="cm:DatoAN_Type"/>
+															</xs:sequence>
+														</xs:extension>
+													</xs:complexContent>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="PrimaRataAccIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="SecondaRataAccIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="AccontoTassSep" type="m730:Debito_Type" minOccurs="0"/>
+											<xs:element name="AccontoAddComunale" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="CodiceAddComAcconto" type="cm:DatoAN_Type"/>
+														<xs:element name="AccontoAddCom" type="cm:DatoNP_Type"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="ImpostaSostitutiva" type="m730:Debito_Type" minOccurs="0"/>
+											<xs:element name="EsitoCedolareSecca" type="m730:Esito_Liquidazione_Type" minOccurs="0"/>
+											<xs:element name="PrimaRataAccCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="SecondaRataAccCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+								<xs:element name="AltriDati" type="m730:Altri_Dati_Type" minOccurs="0"/>
+								<xs:element name="CredImpEstero" type="m730:Cred_Imp_Estero_Type" minOccurs="0"/>
+								<xs:element name="DatiCreditiF24" type="m730:Crediti_F24_Type" minOccurs="0"/>
+								<xs:element name="LiquidazioneImposteSost" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="EsitoCripto" type="m730:Esito_Sost_Type" minOccurs="0"/>
+											<xs:element name="PrimaRataAccCripto" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="SecondaRataAccCripto" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="EsitoIvie" type="m730:Esito_Sost_Type" minOccurs="0"/>
+											<xs:element name="PrimaRataAccIvie" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="SecondaRataAccIvie" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="EsitoIvafe" type="m730:Esito_Sost_Type" minOccurs="0"/>
+											<xs:element name="PrimaRataAccIvafe" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="SecondaRataAccIvafe" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="EsitoCapitaleFonteEstera" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoMance" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoObbligazioni" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoDepositiGaranzia" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoStockOptions" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoNoleggioImbarcazioni" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoBeniSequestrati" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoLezioniPrivate" type="m730:Esito_Sost_Type" minOccurs="0"/>
+											<xs:element name="PrimaRataAccLezioni" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="SecondaAccRataLezioni" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="EsitoPensionatiEsteri" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoPlusvalenze" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="ImpostaCredito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoPlusvalenzeCripto" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="ImpostaCredito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+											<xs:element name="EsitoFrontalieri" minOccurs="0">
+												<xs:complexType>
+													<xs:sequence>
+														<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+														<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+													</xs:sequence>
+												</xs:complexType>
+											</xs:element>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="ProspettoRideterminato" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Prospetto_Type">
+							<xs:sequence>
+								<xs:element name="RedditoAgevolazioniFiscali" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_PL_Type">
+		<xs:sequence>
+			<xs:element name="CredImpEstero" type="m730:Cred_Imp_Estero_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Familiari_Type">
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_Familiari_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_Familiari_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Familiari_Type">
+		<xs:sequence>
+			<xs:element name="Coniuge" type="m730:Dati_Coniuge_Type" minOccurs="0"/>
+			<xs:element name="PrimoFiglio" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Dati_Familiare_Type">
+							<xs:sequence>
+								<xs:element name="Tipo">
+									<xs:simpleType>
+										<xs:restriction base="cm:DatoAN_Type">
+											<xs:enumeration value="F"/>
+											<xs:enumeration value="D"/>
+										</xs:restriction>
+									</xs:simpleType>
+								</xs:element>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="Familiari" minOccurs="0" maxOccurs="3">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Dati_Familiare_Type">
+							<xs:sequence>
+								<xs:element name="Tipo">
+									<xs:simpleType>
+										<xs:restriction base="cm:DatoAN_Type">
+											<xs:enumeration value="F"/>
+											<xs:enumeration value="D"/>
+											<xs:enumeration value="G"/>
+											<xs:enumeration value="P"/>
+										</xs:restriction>
+									</xs:simpleType>
+								</xs:element>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_Familiari_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Modulo_Familiari_Type">
+				<xs:sequence>
+					<xs:element name="FigliAffidoPread" type="cm:DatoNP_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Dati_Coniuge_Type">
+		<xs:sequence>
+			<xs:element name="Tipo" type="cm:DatoCB_Type"/>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="Mesi" type="m730:Mesi_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Primo_Figlio_Type">
+		<xs:sequence>
+			<xs:element name="Tipo">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoAN_Type">
+						<xs:enumeration value="F"/>
+						<xs:enumeration value="D"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="Mesi" type="m730:Mesi_Type"/>
+			<xs:element name="MesiMinore" type="m730:Mesi_Type" minOccurs="0"/>
+			<xs:element name="PercDetraz" type="cm:DatoPC_Type" minOccurs="0"/>
+			<xs:element name="Affidamento" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Familiare_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="Mesi" type="cm:DatoNP_Type"/>
+			<xs:choice minOccurs="0">
+				<xs:element name="PercDetraz" type="cm:DatoPC_Type" minOccurs="0"/>
+				<xs:element name="PercDetrazCon" type="cm:DatoAN_Type" minOccurs="0"/>
+			</xs:choice>
+			<xs:element name="Affidamento" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="MesiDetraz21Anni" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Compensazione_Type">
+		<xs:choice>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+			<xs:element name="Casella" type="cm:DatoCB_Type"/>
+		</xs:choice>
+	</xs:complexType>
+	<xs:complexType name="Documento_730-4">
+		<xs:sequence>
+			<xs:element name="DatiAnagraficiDichiarante">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="sc:Dati_Anagrafici_Type">
+							<xs:sequence>
+								<xs:element name="CFDichiarante" type="cm:DatoCF_Type"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="Sostituto" type="m730:Sostituto_Type" minOccurs="0"/>
+			<xs:element name="SoggettoAssFiscale730-4" minOccurs="0">
+				<xs:complexType>
+					<xs:choice>
+						<xs:element name="DatiCaf730-4">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="m730:Dati_CAF_Type">
+										<xs:sequence>
+											<xs:element name="DomicilioCaf" type="m730:Domicilio_Sogg_Ass_Fiscale_Type" minOccurs="0"/>
+											<xs:sequence>
+												<xs:element name="UfficioPerifericoCaf" minOccurs="0">
+													<xs:complexType>
+														<xs:sequence>
+															<xs:element name="DomicilioUffPeriferico">
+																<xs:complexType>
+																	<xs:complexContent>
+																		<xs:extension base="m730:Domicilio_Sogg_Ass_Fiscale_Type">
+																			<xs:sequence>
+																				<xs:element name="CodiceSedePeriferica" type="cm:DatoAN_Type" minOccurs="0"/>
+																			</xs:sequence>
+																		</xs:extension>
+																	</xs:complexContent>
+																</xs:complexType>
+															</xs:element>
+														</xs:sequence>
+													</xs:complexType>
+												</xs:element>
+											</xs:sequence>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="DatiProfessionista730-4">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="m730:Dati_Professionista_Type">
+										<xs:sequence>
+											<xs:element name="DomicilioProf" type="m730:Domicilio_Sogg_Ass_Fiscale_Type"/>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="DatiAssociazione730-4">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="m730:Dati_Associazioni_Professionale_Type">
+										<xs:sequence>
+											<xs:element name="DomicilioAssociazione" type="m730:Domicilio_Sogg_Ass_Fiscale_Type"/>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="DatiAgenzia730-4">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="CasellaAgenziaEntrate" type="cm:DatoCB_Type"/>
+									<xs:element name="Informazioni" type="cm:DatoAN_Type" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="CasellaSostituto" type="cm:DatoCB_Type"/>
+					</xs:choice>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="AltriDati" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Rettificativo" type="m730:Rettificativo_Type" minOccurs="0"/>
+						<xs:element name="Integrativo" type="m730:Integrativo_Type" minOccurs="0"/>
+						<xs:element name="Annullamento" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="SpazioDisposizioneUtente" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="SituazioniParticolari" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="DatiContabili730-4" minOccurs="0">
+				<xs:complexType>
+					<xs:choice>
+						<xs:element name="Ordinario_730-4">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="ImportiTrattenere" type="m730:Importi_Trattenere_730-4_Type" minOccurs="0"/>
+									<xs:element name="ImportiRimborsare" type="m730:Importi_Rimborsare_730-4_Type" minOccurs="0"/>
+									<xs:element name="Conguaglio" minOccurs="0">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="NumeroRate" type="cm:DatoN1_Type" minOccurs="0"/>
+												<xs:choice>
+													<xs:element name="ImportoRimborsare" type="cm:DatoNP_Type" minOccurs="0"/>
+													<xs:element name="ImportoTrattenere" type="cm:DatoNP_Type" minOccurs="0"/>
+												</xs:choice>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="Integrativo_730-4">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="ImportiRimborsare" type="m730:Importi_Rimborsare_730-4_Integrativo_Type"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:choice>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Importo_730-4">
+		<xs:sequence>
+			<xs:element name="ImportoDichiarante" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoConiuge" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoTotale" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Importi_Trattenere_730-4_Type">
+		<xs:sequence>
+			<xs:element name="IrpefTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="AddRegTrattenere" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ImportoAddizionale" type="m730:Importo_730-4"/>
+						<xs:element name="CodiceRegioneDichiarante" type="sc:Codice_Regione_Type" minOccurs="0"/>
+						<xs:element name="CodiceRegioneConiuge" type="sc:Codice_Regione_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="AddComTrattenere" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ImportoAddizionale" type="m730:Importo_730-4"/>
+						<xs:element name="CodiceComuneDichiarante" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="CodiceComuneConiuge" type="cm:DatoAN_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="IrpefPrimaRataTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="IrpefSecondaRataTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="TassSepAccontoTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="AddComAccontoTrattenere" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ImportoAddizionale" type="m730:Importo_730-4"/>
+						<xs:element name="CodiceComuneDichiarante" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="CodiceComuneConiuge" type="cm:DatoAN_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="PremiRisultatoTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="CedolareTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="CedolarePrimaRataTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="CedolareSecondaRataTrattenere" type="m730:Importo_730-4" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Importi_Rimborsare_730-4_Type">
+		<xs:sequence>
+			<xs:element name="IrpefRimborsare" type="m730:Importo_730-4" minOccurs="0"/>
+			<xs:element name="AddRegRimborsare" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ImportoAddizionale" type="m730:Importo_730-4"/>
+						<xs:element name="CodiceRegioneDichiarante" type="sc:Codice_Regione_Type" minOccurs="0"/>
+						<xs:element name="CodiceRegioneConiuge" type="sc:Codice_Regione_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="AddComRimborsare" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="ImportoAddizionale" type="m730:Importo_730-4"/>
+						<xs:element name="CodiceComuneDichiarante" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="CodiceComuneConiuge" type="cm:DatoAN_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="CedolareRimborsare" type="m730:Importo_730-4" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Sostituto_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:choice>
+				<xs:element name="DatiAnagraficiPF" minOccurs="0">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="Cognome" type="cm:DatoAN_Type" minOccurs="0"/>
+							<xs:element name="Nome" type="cm:DatoAN_Type" minOccurs="0"/>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="DenominazionePNF" type="cm:DatoAN_Type" minOccurs="0"/>
+			</xs:choice>
+			<xs:element name="Residenza" type="m730:Residenza_Type" minOccurs="0"/>
+			<xs:element name="Fax" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CodiceSede" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Residenza_Type">
+		<xs:sequence>
+			<xs:element name="Comune" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Provincia" type="cm:PR_Type" minOccurs="0"/>
+			<xs:element name="CodiceComune" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Cap" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Tipologia" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Indirizzo" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="NumCivico" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Frazione" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Email" type="cm:DatoEM_Type" minOccurs="0"/>
+			<xs:element name="Telefono" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Annotazione_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="cm:DatoAN_Type"/>
+			<xs:element name="RigoQuadro" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ModuloQuadro" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Firma_Dichiarazione_Type">
+		<xs:sequence>
+			<xs:element name="NumeroModelli" type="cm:DatoNP_Type"/>
+			<xs:element name="FirmaDichiarazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="OpzioneInformativa" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="SoggettoFiscalmenteCarico" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Soggetto_Assistenza_Fiscale_Doc_Type">
+		<xs:sequence>
+			<xs:element name="DataConsegna" type="cm:DatoDT_Type"/>
+			<xs:element name="TipologiaSoggettoAssFisc" type="m730:Tipologia_Soggetto_Ass_Fisc_Type"/>
+			<xs:choice>
+				<xs:element name="SostitutoCF" type="cm:DatoCF_Type"/>
+				<xs:element name="DatiCafDoc">
+					<xs:complexType>
+						<xs:complexContent>
+							<xs:extension base="m730:Dati_CAF_Type">
+								<xs:sequence>
+									<xs:element name="CFResponsabile" type="cm:DatoCF_Type"/>
+									<xs:element name="CognomeResponsabile" type="cm:DatoAN_Type"/>
+									<xs:element name="NomeResponsabile" type="cm:DatoAN_Type"/>
+									<xs:element name="CFSocServizi" type="cm:DatoCN_Type" minOccurs="0"/>
+									<xs:element name="IdSedePeriferica" type="cm:DatoAN_Type" minOccurs="0"/>
+									<xs:element name="CasellaAttestazioneCaf" type="cm:DatoCB_Type" minOccurs="0"/>
+								</xs:sequence>
+							</xs:extension>
+						</xs:complexContent>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="DatiProfessionistaDoc">
+					<xs:complexType>
+						<xs:complexContent>
+							<xs:extension base="m730:Dati_Professionista_Type">
+								<xs:sequence>
+									<xs:element name="DatiNascitaProfessionista" type="m730:Dati_Nascita_PF_Type"/>
+								</xs:sequence>
+							</xs:extension>
+						</xs:complexContent>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="DatiAssociazioneDoc">
+					<xs:complexType>
+						<xs:complexContent>
+							<xs:extension base="m730:Dati_Associazioni_Professionale_Type">
+								<xs:sequence>
+									<xs:element name="DatiNascitaProfessionista" type="m730:Dati_Nascita_PF_Type"/>
+								</xs:sequence>
+							</xs:extension>
+						</xs:complexContent>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="AgenziaEntrate" type="cm:DatoCB_Type"/>
+			</xs:choice>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_CAF_Type">
+		<xs:sequence>
+			<xs:element name="CFCaf" type="cm:DatoCN_Type"/>
+			<xs:element name="DenominazioneCaf" type="cm:DatoAN_Type"/>
+			<xs:element name="NumeroAlbo">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:maxLength value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Professionista_Type">
+		<xs:sequence>
+			<xs:element name="CFProfessionista" type="cm:DatoCF_Type"/>
+			<xs:element name="CognomeProfessionista" type="cm:DatoAN_Type"/>
+			<xs:element name="NomeProfessionista" type="cm:DatoAN_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Associazioni_Professionale_Type">
+		<xs:sequence>
+			<xs:element name="CFAssociazione" type="cm:DatoCN_Type"/>
+			<xs:element name="DenominazioneAssociazione" type="cm:DatoAN_Type"/>
+			<xs:element name="CFProfessionista" type="cm:DatoCF_Type"/>
+			<xs:element name="CognomeProfessionista" type="cm:DatoAN_Type"/>
+			<xs:element name="NomeProfessionista" type="cm:DatoAN_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Nascita_PF_Type">
+		<xs:sequence>
+			<xs:element name="Sesso" type="sc:Sesso_Type"/>
+			<xs:element name="DataNascita" type="cm:DatoDT_Type"/>
+			<xs:element name="ComuneNascita" type="cm:DatoAN_Type"/>
+			<xs:element name="ProvinciaNascita" type="cm:PN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Domicilio_Sogg_Ass_Fiscale_Type">
+		<xs:sequence>
+			<xs:element name="Comune" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Provincia" type="cm:PR_Type" minOccurs="0"/>
+			<xs:element name="CodiceComune" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Cap" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Indirizzo" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Telefono" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="FAX" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Email" type="cm:DatoEM_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Fuori_Assistenza_Type">
+		<xs:sequence>
+			<xs:element name="AnomaliaDatianagrafici" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AnomaliaTerreni" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AnomaliaFabbricati" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AnomaliaLavDip" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AnomaliaAltriRedditi" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AnomaliaQuadroF" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Residenza_Rappresentante_Type">
+		<xs:complexContent>
+			<xs:extension base="sc:Domicilio_Ita_Type">
+				<xs:sequence>
+					<xs:element name="Tipologia" type="cm:DatoAN_Type" minOccurs="0"/>
+					<xs:element name="NumCivico" type="cm:DatoAN_Type" minOccurs="0"/>
+					<xs:element name="Frazione" type="cm:DatoAN_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Altri_Redditi_Type">
+		<xs:sequence>
+			<xs:element name="RedditiDiCapitale" type="m730:Redditi_Capitale_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Acconti_Ritenute_Type">
+		<xs:annotation>
+			<xs:documentation>Quadro F - Acconti Ritenute Eccedenze e Altri Dati</xs:documentation>
+		</xs:annotation>
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_Acconti_Ritenute_Type"/>
+			<xs:element name="Modulo" minOccurs="0" maxOccurs="unbounded">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="AltreRitenute" type="m730:Altre_Ritenute_Type" minOccurs="0"/>
+						<xs:element name="EccedenzeOltreAnno" type="m730:Eccedenze_Oltre_Anno_Type" minOccurs="0"/>
+						<xs:element name="EccedenzaVersSaldo" type="m730:Eccedenza_Versamenti_Saldo_Type" minOccurs="0"/>
+						<xs:element name="Dati730Integrativo" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="CreditoImpostaSostitutiva" minOccurs="0">
+										<xs:complexType>
+											<xs:sequence>
+												<xs:element name="CodiceImposta" type="cm:DatoNP_Type" minOccurs="0"/>
+												<xs:element name="CreditoImposta" type="cm:DatoNP_Type" minOccurs="0"/>
+											</xs:sequence>
+										</xs:complexType>
+									</xs:element>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+						<xs:element name="ImportiSostituto" minOccurs="0">
+							<xs:complexType>
+								<xs:sequence>
+									<xs:element name="Codice" type="cm:DatoNP_Type" minOccurs="0"/>
+									<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+								</xs:sequence>
+							</xs:complexType>
+						</xs:element>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Annotazioni_Type">
+		<xs:sequence>
+			<xs:element name="Annotazione" type="m730:Annotazione_Type" maxOccurs="10"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Prospetto_Annotazioni_Type">
+		<xs:sequence>
+			<xs:element name="Modulo_Annotazioni" type="m730:Modulo_Annotazioni_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Importi_Rimborsare_730-4_Integrativo_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Importi_Rimborsare_730-4_Type">
+				<xs:sequence>
+					<xs:element name="TassazioneSepRimborsare" type="m730:Importo_730-4" minOccurs="0"/>
+					<xs:element name="PremiRisultatoRimborsare" type="m730:Importo_730-4" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Prospetto_Type">
+		<xs:sequence>
+			<xs:element name="RiepilogoRedditi" type="m730:Riepilogo_Redditi_Type" minOccurs="0"/>
+			<xs:element name="ImpostaLorda" type="m730:Imposta_Lorda_Type" minOccurs="0"/>
+			<xs:element name="DetrazioniCrediti" type="m730:Detrazione_Crediti_Type" minOccurs="0"/>
+			<xs:element name="ImpostaNetta" type="m730:Imposta_Netta_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Oneri_Non_Abbattuti_Type">
+		<xs:sequence>
+			<xs:element name="DetrazSpeseAssPersonale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazErogazBiennaleVenezia" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazErogazSpettacolo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazErogazSettoreMusicale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DeduzContributiPaesiSviluppo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DeduzOnlus" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DetrazOspedaleGalliera" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="InteressiMutuiAgrari" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DeduzTrust" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="InteressiMutuiAgrari2022" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Versamenti_F24_Type">
+		<xs:sequence>
+			<xs:element name="F24DebitoIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCodRegione" type="sc:Codice_Regione_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAddReg" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCodComune" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAddCom" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoPrimaRataAccIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAccontoTassSep" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCodComuneAcconto" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAccontoAddCom" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoImpostaSost" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoPrimaRataAccCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCodRegioneConiuge" type="sc:Codice_Regione_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAddRegConiuge" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCodComuneConiuge" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAddComConiuge" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoCodComuneAccontoConiuge" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoAccontoAddComConiuge" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoSecondaRataAccIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="F24DebitoSecondaRataAccCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Conguaglio_Type">
+		<xs:sequence>
+			<xs:element name="NumeroRate" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="ImportoTrattenutoSaldo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoTrattenutoAcconto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoDaVersareF24Saldo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoDaVersareF24Acconto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoRimborsato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoRimborsatoAgenzia" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="OpzioneInformativa" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Mod730_Integrativo_Type">
+		<xs:sequence>
+			<xs:element name="ImportiRimborsare" type="m730:Importi_Rimborsare_730-4_Integrativo_Type"/>
+			<xs:element name="ImportoRimborsato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoRimborsatoAgenzia" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Spese_Arredo_Type">
+		<xs:sequence>
+			<xs:element name="NumeroRata" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Restituzione_Somme_Type">
+		<xs:sequence>
+			<xs:element name="SommeRestituite" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoPrecedenteDic" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Erogazioni_Onlus_Type">
+		<xs:sequence>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoPrecedenteDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoDueAnniPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoTreAnniPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoQuattroAnniPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Riduzione_Pressione_Type">
+		<xs:sequence>
+			<xs:element name="CodiceTrattamento" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="TrattamentoErogato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EsenzioneRicercatori" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EsenzioneImpatriati" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Tipologia" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditiArt49" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RedditiSportiviArt49" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="GiorniLavoroDip" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Codice" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Somma" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Rettifica_Type">
+		<xs:sequence>
+			<xs:element name="Quadro" type="cm:DatoAN_Type"/>
+			<xs:element name="Rigo" type="cm:DatoNP_Type"/>
+			<xs:element name="Colonna" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Modulo" type="cm:DatoNP_Type"/>
+			<xs:element name="DatoRimosso" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Rettificati_Type">
+		<xs:sequence>
+			<xs:element name="Modulo" type="m730:Modulo_Dati_Rettificati_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Residuo_Fabbricati_Type">
+		<xs:sequence>
+			<xs:element name="ResiduoPrecedenteDichiarazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoAnno" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Catastali_Type">
+		<xs:sequence>
+			<xs:element name="CodiceComune" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="TerreniUrbano" type="m730:Terreni_Urbano_Type" minOccurs="0"/>
+			<xs:element name="SezioneUrbanaComuneCatastale" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Foglio" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Particella" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence minOccurs="0">
+						<xs:element name="Numeratore" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="Denominatore" type="cm:DatoAN_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="Subalterno" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Domanda_Accatastamento_Type">
+		<xs:sequence>
+			<xs:element name="Data" type="cm:DatoDT_Type" minOccurs="0"/>
+			<xs:element name="Numero" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="ProvinciaUfficio" type="cm:PN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Fornitore_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type" minOccurs="0"/>
+			<xs:element name="CognomeDenom" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Nome" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Sesso" type="sc:Sesso_Type" minOccurs="0"/>
+			<xs:element name="DataNascita" type="cm:DatoDT_Type" minOccurs="0"/>
+			<xs:element name="ComuneNascita" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="ProvinciaNascita" type="cm:PN_Type" minOccurs="0"/>
+			<xs:element name="ImportoAcquisti" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="StatoEstero" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Condominio_Type">
+		<xs:sequence>
+			<xs:element name="CodiceFiscale" type="cm:DatoCF_Type"/>
+			<xs:element name="Denominazione" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Quadro_K_Type">
+		<xs:sequence>
+			<xs:element name="DatiCondominio" type="m730:Dati_Condominio_Type"/>
+			<xs:element name="DatiCatastali" type="m730:Dati_Catastali_Type" minOccurs="0"/>
+			<xs:element name="DomandaAccatastamento" type="m730:Domanda_Accatastamento_Type" minOccurs="0"/>
+			<xs:element name="DatiFornitore" type="m730:Dati_Fornitore_Type" minOccurs="0" maxOccurs="6"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Comunicazione_Amministratore_Type">
+		<xs:sequence>
+			<xs:element name="Modulo" type="m730:Modulo_Comunicazione_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Comunicazione_Type">
+		<xs:sequence>
+			<xs:element name="DatiCondominio" type="m730:Dati_Condominio_Type"/>
+			<xs:element name="DatiCatastali" type="m730:Dati_Catastali_Type" minOccurs="0"/>
+			<xs:element name="DomandaAccatastamento" type="m730:Domanda_Accatastamento_Type" minOccurs="0"/>
+			<xs:element name="DatiFornitore" type="m730:Dati_Fornitore_Type" minOccurs="0" maxOccurs="6"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Cred_Erogazione_Cultura_Type">
+		<xs:sequence>
+			<xs:element name="RataAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RataAnno" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Rappresentante_Type">
+		<xs:sequence>
+			<xs:element name="SoggettoFiscale" type="m730:Soggetto_Fiscale_730_Type"/>
+			<xs:element name="DatiAnagrafici" type="sc:Dati_Anagrafici_Type"/>
+			<xs:element name="ResidenzaAnagrafica" type="m730:Residenza_Rappresentante_Type" minOccurs="0"/>
+			<xs:element name="Firma" type="cm:DatoCB_Type"/>
+			<xs:element name="DataCaricaErede" type="cm:DatoDT_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Acquisto_Costruzione_Abit_Type">
+		<xs:sequence>
+			<xs:element name="DataStipula" type="cm:DatoDT_Type" minOccurs="0"/>
+			<xs:element name="Spesa" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="InteressiMutuo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Pignoramento_Type">
+		<xs:sequence>
+			<xs:element name="TipoRedditoPignoramento">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RitenutePignoramento" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Negoziazione_Type">
+		<xs:sequence>
+			<xs:element name="CreditoSpettante" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Incremento_Occupazione_Type">
+		<xs:sequence>
+			<xs:element name="ResiduoPrecedenteDichiarazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Erogazioni_Cultura_Type">
+		<xs:sequence>
+			<xs:element name="SpesaAnno" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RataAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RataDueAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Credito_Negoziazione_Type">
+		<xs:sequence>
+			<xs:element name="CreditoSpettante" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Contratto_Type">
+		<xs:sequence>
+			<xs:element name="DataRegContratto" type="cm:DatoDT_Type" minOccurs="0"/>
+			<xs:element name="SerieContratto" type="m730:Serie_Registrazione_Contratto_Type" minOccurs="0"/>
+			<xs:element name="NumeroContratto" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Sottonumero" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CodiceUfficio" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoAN_Type">
+						<xs:length value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="IdentificativoContratto" type="cm:DatoAN_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Premi_Risultato_Modulo_Type">
+		<xs:sequence>
+			<xs:element name="TipoLimite">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="ImportoTassazOrdinaria" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoImpostaSostitutiva" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitenuteImpostaSostitutiva" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Benefit" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="BenefitTassOrdinaria" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Spese_Leasing_Type">
+		<xs:sequence>
+			<xs:element name="DataStipula" type="cm:DatoDT_Type" minOccurs="0"/>
+			<xs:element name="NumeroAnno" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="6"/>
+						<xs:enumeration value="7"/>
+						<xs:enumeration value="8"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Canone" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="PrezzoRiscatto" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Spese_Arredo_Giovani_Coppie_Type">
+		<xs:sequence>
+			<xs:element name="Meno35Anni" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Iva_Acquisto_Abitazione_Type">
+		<xs:sequence>
+			<xs:element name="NumeroRata" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="9"/>
+						<xs:enumeration value="10"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Erogazioni_Scuola_Type">
+		<xs:sequence>
+			<xs:element name="SpesaDueAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Videosorveglianza_Type">
+		<xs:sequence>
+			<xs:element name="ResiduoAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Acoonti_Compensati_Intern_Type">
+		<xs:sequence>
+			<xs:element name="PrimaRataIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AddizionaleComunale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PrimaRataCedolare" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Eccedenze_Oltre_Anno_Type">
+		<xs:sequence>
+			<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+			<xs:element name="Irpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SostitutivaQuadroRT" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CedolareSecca" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodiceRegione" type="sc:Codice_Regione_Type" minOccurs="0"/>
+			<xs:element name="AddRegionaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodiceCatastaleComune" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoAN_Type">
+						<xs:length value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="AddComunaleIrpef" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaSostitutiva" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Locazioni_Brevi_Type">
+		<xs:sequence>
+			<xs:element name="Ritenute" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Dati_Rettificati_Type">
+		<xs:sequence>
+			<xs:element name="Rettifica" type="m730:Rettifica_Type" maxOccurs="20"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Ape">
+		<xs:sequence>
+			<xs:element name="Utilizzato" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Ulteriori_Dati_Type">
+		<xs:sequence>
+			<xs:element name="Modulo" type="m730:Modulo_Ulteriori_Dati_Type" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Ulteriori_Dati_Type">
+		<xs:sequence>
+			<xs:element name="RedditoCampione" type="m730:Reddito_Campione_Type" minOccurs="0"/>
+			<xs:element name="RedditoCampioneFranchi" type="m730:Reddito_Campione_Franchi_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Reddito_Campione_Type">
+		<xs:sequence>
+			<xs:element name="Codice" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="6"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Comparto_Sicurezza_Type">
+		<xs:sequence>
+			<xs:element name="FruitaOrdinaria" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="NonFruitaOrdinaria" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="FruitaSeparata" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Spese_Laurea_Ricarica_Type">
+		<xs:sequence>
+			<xs:element name="Codice">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Percentuale" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Rata" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Opzione2023" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Altri_Crediti_Imposta_Type">
+		<xs:sequence>
+			<xs:element name="Codice">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Importo" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="ResiduoAnnoPrec" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RataDueAnniPrec" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="RataAnnoPrec" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="DiCuiCompensatoF24" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type"/>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Residuo_Onlus_Type">
+		<xs:sequence>
+			<xs:element name="ResiduoTreAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoDueAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ResiduoAnno" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Reddito_Campione_Franchi_Type">
+		<xs:sequence>
+			<xs:element name="Codice" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoNP_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Credito_Prima_Casa_U36">
+		<xs:sequence>
+			<xs:element name="ResiduoAnnoPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DiCuiCompensatoF24" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Mance_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Mance_Modulo_Type">
+				<xs:sequence>
+					<xs:choice minOccurs="0">
+						<xs:element name="TassazOrdinaria" type="cm:DatoCB_Type"/>
+						<xs:element name="TassazSostitutiva" type="cm:DatoCB_Type"/>
+					</xs:choice>
+					<xs:element name="AssenzaRequisiti" type="cm:DatoCB_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Mance_Modulo_Type">
+		<xs:sequence>
+			<xs:element name="RedditoSettoreTuristico" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoTassazOrdinaria" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoImpostaSostitutiva" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="RitenuteImpostaSostitutiva" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Quadro_I_Type">
+		<xs:sequence>
+			<xs:element name="UtilizzoF24" type="m730:Compensazione_Type" minOccurs="0"/>
+			<xs:element name="UtilizzoF24Sost" type="m730:Compensazione_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Rivalutazione_Terreni_Type">
+		<xs:sequence>
+			<xs:element name="ValoreRivalutato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaVersata" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaDaVersare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Rateizzazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="VersamentoCumulativo" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Investimenti_Estero_Type">
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_Investimenti_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_Investimenti_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_Investimenti_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Modulo_Investimenti_Type">
+				<xs:sequence>
+					<xs:element name="EccedenzeIvafe" type="m730:Eccedenze_Estero_Type" minOccurs="0"/>
+					<xs:element name="EccedenzeIvie" type="m730:Eccedenze_Estero_Type" minOccurs="0"/>
+					<xs:element name="EccedenzeCripto" type="m730:Eccedenze_Estero_Type" minOccurs="0"/>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Investimento_Type">
+		<xs:sequence>
+			<xs:element name="TitoloPossesso" type="cm:DatoN1_Type" minOccurs="0"/>
+			<xs:element name="TipoContribuente" type="cm:DatoN1_Type" minOccurs="0"/>
+			<xs:element name="CodiceBene" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CodiceStatoEstero" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="QuotaPossesso" type="cm:DatoPC_Type" minOccurs="0"/>
+			<xs:element name="Criterio" type="cm:DatoN1_Type" minOccurs="0"/>
+			<xs:element name="ValoreIniziale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ValoreFinale" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ValoreMassimo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Giorni" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Mesi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Detrazioni" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Codice" type="cm:DatoN1_Type" minOccurs="0"/>
+			<xs:element name="QuotaPartecipazione" type="cm:DatoPC_Type" minOccurs="0"/>
+			<xs:element name="Monitoraggio" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CodiceFiscale" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CodiceFiscaleCoint" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CodiceFiscaleCoint2" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="CasellaCoint" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CasellaRegime" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Acconti_Eccedenze_Type">
+		<xs:sequence>
+			<xs:element name="EccedenzaPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaCompensata" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AccontiVersati" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Eccedenze_Estero_Type">
+		<xs:complexContent>
+			<xs:extension base="m730:Acconti_Eccedenze_Type"/>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Modulo_Investimenti_Type">
+		<xs:sequence>
+			<xs:element name="Investimento" type="m730:Investimento_Type" minOccurs="0" maxOccurs="5"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Conguaglio_Sostitutive_Type">
+		<xs:sequence>
+			<xs:element name="ImportoSaldoDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoSaldoCon" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoAccontoDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoAccontoCon" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoCreditoDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImportoCreditoCon" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_F24_Type">
+		<xs:sequence>
+			<xs:element name="Credito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Debito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PrimaRataAcconto" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="SecondaRataAcconto" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Esito_Sost_Type">
+		<xs:sequence>
+			<xs:element name="ImpostaDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaPrecDic" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="AccontiVersati" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaDebito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaCredito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaVers" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="CreditoComp" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Rimborso" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Eccedenza_Versamenti_Saldo_Type">
+		<xs:sequence>
+			<xs:element name="CodiceImposta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Quadro_M_Type">
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_M_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_M_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_M_Type">
+		<xs:sequence>
+			<xs:element name="RedditiTassazioneSeparata" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Redditi_Tass_Separata_Type">
+							<xs:sequence>
+								<xs:element name="EmolumentiArretrati" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="TrattenutoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RedditiImpostaSostitutiva" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Redditi_Imposta_Sost_Type">
+							<xs:sequence>
+								<xs:element name="ProventiDepositiInGaranzia" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="StockOptions" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="Imponibile" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="ImportoSostituto" type="cm:DatoNP_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+								<xs:element name="ProventiNoleggio" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="Spese" type="cm:DatoNP_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+								<xs:element name="RedditiBeniSequestrati" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="LezioniPrivate" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="Eccedenza" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="EccedenzaComp" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="AccontiVersati" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="AccontiSospesi" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="TassazioneOrdinaria" type="cm:DatoCB_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+								<xs:element name="Frontalieri" minOccurs="0">
+									<xs:complexType>
+										<xs:sequence>
+											<xs:element name="RedditiLavoroSvizzera" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="ImpostaSvizzera" type="cm:DatoNP_Type" minOccurs="0"/>
+											<xs:element name="ContributoDetraibile" type="cm:DatoNP_Type" minOccurs="0"/>
+										</xs:sequence>
+									</xs:complexType>
+								</xs:element>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="PensionatiEsteri" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="OpzioneSost" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+						<xs:element name="CodiceComune" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="AssenzaResidenza" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="NoAssenzaResidenza" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="RevocaSost" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="StatoAltraCitt1" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="StatoAltraCitt2" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="StatoUltimaRes1" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="StatoUltimaRes2" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="StatoNonRicompreso1" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="StatoNonRicompreso2" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="StatoErogante" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="RedditiEsteroPens" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="RedditiEstero" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="PremiAssicurazioni" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Ritenute" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RivalutazioneTerreni" type="m730:Rivalutazione_Terreni_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="RedditiPignoramento" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Quadro" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="Rigo" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Modello" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="RitenuteTassOrd" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="AltreRitenute" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Tassazione_Type">
+		<xs:sequence>
+			<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+			<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Ritenute" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TassazioneOrdinaria" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Tass_Separata_Type">
+		<xs:sequence>
+			<xs:element name="IndennitaAnticipazioni" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Tassazione_Type">
+							<xs:sequence>
+								<xs:element name="Tipo" type="cm:DatoAN_Type" minOccurs="0"/>
+								<xs:element name="RedditoTotale" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="RitenuteTotali" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="IndennitaPlusvalenze" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Tassazione_Type">
+							<xs:sequence>
+								<xs:element name="Tipo" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RimborsiOneriDetrazione" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Tipo" type="cm:DatoN1_Type" minOccurs="0"/>
+						<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="TassazioneOrdinaria" type="cm:DatoCB_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RimborsiOneriDedotti" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="TassazioneOrdinaria" type="cm:DatoCB_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RedditiErede" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Tassazione_Type">
+							<xs:sequence>
+								<xs:element name="Tipo" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="Quota" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="IndennitaCessazione" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="RedditoTotale" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_M_Type">
+		<xs:sequence>
+			<xs:element name="RedditiTassazioneSeparata" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Redditi_Tass_Separata_Type"/>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RedditiImpostaSostitutiva" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Redditi_Imposta_Sost_Type"/>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="PremiAssicurazioni" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Anno" type="cm:DatoDA_Type" minOccurs="0"/>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Ritenute" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="RivalutazioneTerreni" type="m730:Rivalutazione_Terreni_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="RedditiPignoramento" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Quadro" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="Rigo" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Modello" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="RitenuteTassOrd" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="AltreRitenute" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Redditi_Imposta_Sost_Type">
+		<xs:sequence>
+			<xs:element name="RedditiCapitale" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Tipo" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="CodiceStatoEstero" type="cm:DatoAN_Type" minOccurs="0"/>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Aliquota" type="cm:DatoPC_Type" minOccurs="0"/>
+						<xs:element name="CreditoIvca" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="ProventiParticolari" type="cm:DatoCB_Type" minOccurs="0"/>
+						<xs:element name="TassazioneOrdinaria" type="cm:DatoCB_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="ProventiObbligazioni" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Reddito" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="Aliquota" type="cm:DatoPC_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Plusvalenze_Type">
+		<xs:sequence>
+			<xs:element name="TotaleCorrispettivi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotaleCosti" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaMinusAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaMinusCertificate" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaMinusCertDiCui" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaImpostaSost" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PlusvalenzeCessione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DatiPlusvalenza" type="m730:Dati_Plusvalenze_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Quadro_T_Type">
+		<xs:sequence>
+			<xs:element name="PrimoModulo" type="m730:Primo_Modulo_T_Type"/>
+			<xs:element name="Modulo" type="m730:Modulo_T_Type" minOccurs="0" maxOccurs="unbounded"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Primo_Modulo_T_Type">
+		<xs:sequence>
+			<xs:element name="PlusvalenzeImposta20" type="m730:Plusvalenze_Type" minOccurs="0"/>
+			<xs:element name="PlusvalenzeImposta26" type="m730:Plusvalenze_Type" minOccurs="0"/>
+			<xs:element name="PlusvalenzePartecAnte2009" type="m730:Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="PlusPartecGen2009Dic2017" type="m730:Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="PlusPartecGen2018Dic2018" type="m730:Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="PlusPartecQualifRegimePrivileg" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="PlusPartecRegimePrivilegiato" minOccurs="0">
+				<xs:complexType>
+					<xs:complexContent>
+						<xs:extension base="m730:Plusvalenze_Cessioni_Type">
+							<xs:sequence>
+								<xs:element name="TotaleCorrispettiviOicr" type="cm:DatoNP_Type" minOccurs="0"/>
+								<xs:element name="TotaleCostiOicr" type="cm:DatoNP_Type" minOccurs="0"/>
+							</xs:sequence>
+						</xs:extension>
+					</xs:complexContent>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="PlusvalenzeCripto" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="TotaleCorrispettivi" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="TotaleCosti" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="TotaleCorrispettivi2025" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="TotaleCosti2025" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="EccedenzaMinusAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="EccedenzaMinusCertificate" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="EccedenzaMinusCertDiCui" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="EccedenzaImpostaSost" type="cm:DatoNP_Type" minOccurs="0"/>
+						<xs:element name="DatiPlusvalenza" type="m730:Dati_Plusvalenze_Cripto_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="MinusvalenzaSezI" type="m730:Eccedenze_Anni_Type" minOccurs="0"/>
+			<xs:element name="MinusvalenzaSezII" type="m730:Eccedenze_Anni_Type" minOccurs="0"/>
+			<xs:element name="MinusvalenzaSezIII" type="m730:Eccedenze_Anni_Type" minOccurs="0"/>
+			<xs:element name="MinusvalenzaSezIV" type="m730:Eccedenze_Anni_Type" minOccurs="0"/>
+			<xs:element name="MinusvalenzaSezV" type="m730:Eccedenze_Anni_Type" minOccurs="0"/>
+			<xs:element name="ImpostaCreditoSezIeII" type="m730:Imposta_Credito_Type" minOccurs="0"/>
+			<xs:element name="ImpostaCreditoSezV" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="EccedenzaPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="PartecipazioniRivalutate" type="m730:Partecipazioni_Rivalutate_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="ValutazioneCripto" type="m730:Valutazione_Cripto_Type" minOccurs="0" maxOccurs="2"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Modulo_T_Type">
+		<xs:sequence>
+			<xs:element name="DatiPlusvalenza20" type="m730:Dati_Plusvalenze_Type" minOccurs="0"/>
+			<xs:element name="DatiPlusvalenza26" type="m730:Dati_Plusvalenze_Type" minOccurs="0"/>
+			<xs:element name="DatiPartecAnte2009" type="m730:Dati_Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="DatiPartecGen2009Dic2017" type="m730:Dati_Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="DatiPartecGen2018Dic2018" type="m730:Dati_Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="DatiPartecRegimePrivilegiato" type="m730:Dati_Plusvalenze_Cessioni_Type" minOccurs="0"/>
+			<xs:element name="DatiPlusvalenzeCripto" type="m730:Dati_Plusvalenze_Cripto_Type" minOccurs="0"/>
+			<xs:element name="PartecipazioniRivalutate" type="m730:Partecipazioni_Rivalutate_Type" minOccurs="0" maxOccurs="2"/>
+			<xs:element name="ValutazioneCripto" type="m730:Valutazione_Cripto_Type" minOccurs="0" maxOccurs="2"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Plusvalenze_Type">
+		<xs:sequence>
+			<xs:element name="CostoRideterminato" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="CostoAffrancato" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Corrispettivo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Costo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Plusvalenze_Cessioni_Type">
+		<xs:sequence>
+			<xs:element name="Corrispettivo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Costo" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Plusvalenze_Cessioni_Type">
+		<xs:sequence>
+			<xs:element name="TotaleCorrispettivi" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="TotaleCosti" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaMinusAnniPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaSostVersata" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DatiPlusvalenza" type="m730:Dati_Plusvalenze_Cessioni_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Eccedenze_Anni_Type">
+		<xs:sequence>
+			<xs:element name="Eccedenza2021" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Eccedenza2022" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Eccedenza2023" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Eccedenza2024" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Imposta_Credito_Type">
+		<xs:sequence>
+			<xs:element name="EccedenzaPrec" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="EccedenzaComp" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Partecipazioni_Rivalutate_Type">
+		<xs:sequence>
+			<xs:element name="ValoreProduzione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaVersata" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaDaVersare" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Rateizzazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="VersamentoCumulativo" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Valutazione_Cripto_Type">
+		<xs:sequence>
+			<xs:element name="Valutazione" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="ImpostaDovuta" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Rateizzazione" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="VersamentoCumulativo" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Mutui_Ab_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="cm:DatoNP_Type"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Crediti_Zone_Montane_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Importo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="DataFinanziamento" type="cm:DatoDT_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Dati_Plusvalenze_Cripto_Type">
+		<xs:sequence>
+			<xs:element name="Corrispettivo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Costo" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Corrispettivo2025" type="cm:DatoNP_Type" minOccurs="0"/>
+			<xs:element name="Costo2025" type="cm:DatoNP_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

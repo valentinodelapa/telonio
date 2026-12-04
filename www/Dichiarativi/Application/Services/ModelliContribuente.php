@@ -45,6 +45,13 @@ class ModelliContribuente
             $modelli[ModelloDichiarativo::iva->value] = $esonerato && ($esonero->getMotivoDichiarazione($soggetto, $anno) !== null) ? null : $motivo->getMessage();
         }
         $modelli[ModelloDichiarativo::redditiPf->value] = $soggetto->isPersonaFisica() ? null : 'Il soggetto non è una persona fisica.';
+        // 730: persone fisiche senza redditi d'impresa o di lavoro autonomo abituale (partita IVA nei dati fiscali), in alternativa al Redditi PF
+        $partitaIva = (new \Anagrafica\Application\Models\DatiFiscaliModel($this->dataMapper))->getVigenteAl($soggetto, new \SismaFramework\Orm\CustomTypes\SismaDate($anno . '-12-31'))?->partitaIva;
+        $modelli[ModelloDichiarativo::modello730->value] = match (true) {
+            $soggetto->isPersonaFisica() === false => 'Il soggetto non è una persona fisica.',
+            ($partitaIva ?? '') !== '' => 'Il contribuente ha la partita IVA: i redditi d\'impresa e di lavoro autonomo abituale non si dichiarano con il 730 (modello Redditi PF).',
+            default => null,
+        };
         $modelli[ModelloDichiarativo::redditiSp->value] = $soggetto->tipoSoggetto === TipoSoggetto::societaPersone ? null : 'Il soggetto non è una società di persone o un\'associazione professionale.';
         $modelli[ModelloDichiarativo::redditiSc->value] = $soggetto->tipoSoggetto === TipoSoggetto::societaCapitali ? null : 'Il soggetto non è una società di capitali.';
         // Redditi ENC: enti non commerciali (casella dei dati fiscali dell'Anagrafica)

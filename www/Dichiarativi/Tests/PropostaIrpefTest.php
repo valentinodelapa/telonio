@@ -414,6 +414,33 @@ class PropostaIrpefTest extends SuiteTestCase
         $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'rigo RC4')));
     }
 
+    public function testRiduzioneDellaPressioneFiscaleConDueCertificazioni(): void
+    {
+        $punti = \Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica::class;
+        $quadri = $this->creaQuadri([]);
+        $certificazioni = [];
+        // due rapporti a tempo determinato consecutivi, trattamento integrativo non spettante (codice 2), somma che non concorre al reddito erogata da entrambi
+        foreach ([
+            1 => ['2024-09-16', '2025-07-05', [$punti::DETERMINATO => 3144.48, $punti::GIORNI_LAVORO => 186, $punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,
+                    $punti::TIPOLOGIA_RIDUZIONE => 1, $punti::REDDITI_ART_49 => 3144.48, $punti::GIORNI_RIDUZIONE => 186, $punti::CODICE_SOMMA_ESENTE => 1, $punti::SOMMA_ESENTE => 223.26]],
+            2 => ['2025-07-14', '2025-09-30', [$punti::DETERMINATO => 5628.45, $punti::GIORNI_LAVORO => 79, $punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,
+                    $punti::TIPOLOGIA_RIDUZIONE => 1, $punti::REDDITI_ART_49 => 5628.45, $punti::GIORNI_RIDUZIONE => 79, $punti::CODICE_SOMMA_ESENTE => 1, $punti::SOMMA_ESENTE => 270.17]],
+        ] as $id => [$inizio, $cessazione, $valori]) {
+            $certificazione = new \Dichiarativi\Application\Entities\CertificazioneUnica($this->dataMapper);
+            $certificazione->id = $id;
+            $certificazione->soggetto = $quadri->getDichiarazione()->soggetto;
+            $certificazione->annoImposta = 2025;
+            $certificazione->inizioRapporto = new \SismaFramework\Orm\CustomTypes\SismaDate($inizio);
+            $certificazione->cessazioneRapporto = new \SismaFramework\Orm\CustomTypes\SismaDate($cessazione);
+            $certificazioni[] = [$certificazione, array_map('floatval', $valori)];
+        }
+        $this->testAdapter->impostaSelectCallback(fn() => new TestResultSet([]));
+        (new PropostaIrpef($this->dataMapper))->proponi($quadri->getDichiarazione(), $quadri, null, new \Dichiarativi\Application\Services\Redditi\CertificazioniLavoro($certificazioni));
+        $q = fn(string $codice) => $quadri->getImporto($codice, 1);
+        $this->assertSame([2, 1, 8773, 265, 1, 493], [$q('RC014001'), $q('RC014005'), $q('RC014006'), $q('RC014008'), $q('RC014009'), $q('RC014010')]);
+        $this->assertSame(265, $q('RC006001'));
+    }
+
     public function testCampioneDItaliaELavoriSocialmenteUtili(): void
     {
         $punti = \Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica::class;

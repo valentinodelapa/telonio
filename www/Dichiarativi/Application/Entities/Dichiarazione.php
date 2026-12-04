@@ -31,6 +31,12 @@ use Telonio\Application\Entities\Studio;
  * Il modello ISA è una dichiarazione del modello "ISA" con il codice
  * dell'ISA applicato, collegata alla dichiarazione Redditi a cui è
  * allegato (una per ISA: impresa e lavoro autonomo).
+ *
+ * Il modello 730 ha il sostituto d'imposta che effettua il conguaglio (o
+ * la casella dei dipendenti senza sostituto) e, nella dichiarazione
+ * congiunta, il collegamento al 730 del coniuge sulla dichiarazione del
+ * dichiarante: ognuno ha i propri quadri e il proprio prospetto di
+ * liquidazione.
  */
 class Dichiarazione extends ReferencedEntity
 {
@@ -83,6 +89,10 @@ class Dichiarazione extends ReferencedEntity
     protected ?CinquePerMille $cinquePerMille = null;
     protected ?string $beneficiarioCinquePerMille = null;
     protected ?string $duePerMille = null;
+    protected ?Soggetto $sostituto = null;
+    protected bool $senzaSostituto = false;
+    protected ?Dichiarazione $dichiarazioneConiuge = null;
+    protected ?SismaDate $dataConsegna = null;
     protected SismaDateTime $dataInserimento;
 
     #[\Override]

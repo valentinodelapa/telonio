@@ -2,6 +2,7 @@
 
 namespace Dichiarativi\Application\Services\Stampa;
 
+use Dichiarativi\Application\Enumerations\ModelloDichiarativo;
 use Dichiarativi\Application\Services\TabelleRiferimento\TabelleDichiarativi;
 
 /**
@@ -74,7 +75,7 @@ class ModelliUfficialiDichiarativi
         if (count($codici) === 0) {
             throw new \RuntimeException('Catalogo dei campi assente: campi-' . $nome . '.csv (sisma specifiche-dichiarativi)');
         }
-        $lettore = new LettoreModelloPdf($codici);
+        $lettore = new LettoreModelloPdf($codici, str_starts_with($nome, ModelloDichiarativo::modello730->value . '-'));
         $posizioni = [];
         $scarti = [];
         foreach ($fascicoli as $fascicolo) {

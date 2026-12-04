@@ -8,7 +8,9 @@ use Telonio\Application\HelperClasses\Layout;
 $campoCsrf = '<input type="hidden" name="' . Html::e(\Config\CSRF_TOKEN_KEY) . '" value="' . Html::e($csrfToken) . '">';
 $id = $dichiarazione->id;
 $modificabile = $dichiarazione->isModificabile();
-$redditi = $dichiarazione->modello->isRedditi();
+$modello730 = $dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::modello730;
+// modello 730: come i modelli Redditi (senza modelli ISA e senza versamenti propri)
+$redditi = $dichiarazione->modello->isRedditi() || $modello730;
 $isa = $dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::isa;
 $sostituti = $dichiarazione->modello->isSostituti();
 $certificazioni = $dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::certificazioneUnica;
@@ -167,7 +169,7 @@ require Layout::percorso('header');
                 <li class="list-group-item"><?= Html::e($campi['intermediario']) ?>: <?= $dichiarazione->intermediario === null ? '-' : Html::e($dichiarazione->intermediario->getEtichetta()) . '<div class="text-body-secondary">' . Html::e(($dichiarazione->impegno?->getLabel() ?? '') . ' · ') . Html::data($dichiarazione->dataImpegno) . '</div>' ?></li>
                 <li class="list-group-item"><?= Html::e($campi['vistoProfessionista']) ?>: <?= $dichiarazione->vistoProfessionista !== null ? Html::e($dichiarazione->vistoProfessionista->nominativo . ' · ' . $dichiarazione->vistoProfessionista->codiceFiscale)
                         : ($dichiarazione->vistoCaf !== null ? Html::e($dichiarazione->vistoCaf->nominativo . ' · ' . ($dichiarazione->vistoResponsabileCaf?->nominativo ?? '')) : ($dichiarazione->esoneroVisto ? Html::e($campi['esoneroVisto']) : '-')) ?></li>
-                <?php if ($dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::redditiPf): ?>
+                <?php if (($dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::redditiPf) || $modello730): ?>
                     <li class="list-group-item"><?= Html::e($campi['ottoPerMille']) ?>: <?= Html::e($dichiarazione->ottoPerMille === null ? '-' : $dichiarazione->ottoPerMille->getLabel() . ($dichiarazione->finalitaStato !== null ? ' (' . (\Dichiarativi\Application\Enumerations\OttoPerMille::getFinalitaStato()[$dichiarazione->finalitaStato] ?? '') . ')' : '')) ?></li>
                     <li class="list-group-item"><?= Html::e($campi['cinquePerMille']) ?>: <?= Html::e($dichiarazione->cinquePerMille === null ? '-' : $dichiarazione->cinquePerMille->getLabel() . ($dichiarazione->beneficiarioCinquePerMille !== null ? ' · ' . $dichiarazione->beneficiarioCinquePerMille : '')) ?></li>
                     <li class="list-group-item"><?= Html::e($campi['duePerMille']) ?>: <?= Html::e($dichiarazione->duePerMille === null ? '-' : ((\Dichiarativi\Application\Services\Redditi\PartitiDuePerMille::getPartiti($dichiarazione->anno)[$dichiarazione->duePerMille] ?? '') . ' (' . $dichiarazione->duePerMille . ')')) ?></li>
@@ -177,7 +179,7 @@ require Layout::percorso('header');
         </div>
         <?php endif; ?>
 
-        <?php if ($redditi && !in_array($dichiarazione->modello, [\Dichiarativi\Application\Enumerations\ModelloDichiarativo::consolidato, \Dichiarativi\Application\Enumerations\ModelloDichiarativo::irap], true)): ?>
+        <?php if ($redditi && !$modello730 && !in_array($dichiarazione->modello, [\Dichiarativi\Application\Enumerations\ModelloDichiarativo::consolidato, \Dichiarativi\Application\Enumerations\ModelloDichiarativo::irap], true)): ?>
         <div class="card shadow-sm mt-3">
             <div class="card-header bg-white fw-semibold"><?= Html::e($titoloModelliIsa) ?></div>
             <ul class="list-group list-group-flush small">
@@ -278,6 +280,7 @@ require Layout::percorso('header');
                     <li class="list-group-item text-body-secondary"><?= Html::e($versamento->codiceTributo?->codice ?? '') ?> · <?= Html::data($versamento->scadenza) ?> · <?= Html::e(Importo::euro($versamento->importoDebito)) ?> · <?= Html::e($versamento->delega === null ? $daVersare : $versamento->delega->stato->getLabel()) ?></li>
                 <?php endforeach; ?>
             </ul>
+            <?php if ($modello730 === false): ?>
             <div class="card-body">
                 <form method="post" action="/dichiarazione/versamenti/dichiarazione/<?= Html::e($id) ?>" class="row g-2 align-items-end"><?= $campoCsrf ?>
                     <div class="col-8">
@@ -291,6 +294,7 @@ require Layout::percorso('header');
                 </form>
                 <div class="small text-body-secondary mt-2"><?= Html::e($aiutoVersamentiRedditi) ?></div>
             </div>
+            <?php endif; ?>
         </div>
         <?php else: ?>
         <div class="card shadow-sm mt-3">
@@ -388,13 +392,13 @@ require Layout::percorso('header');
         <?php endif; ?>
         <ul class="nav nav-tabs">
             <?php foreach ($elencoQuadri as $sigla => $denominazione): ?>
-                <li class="nav-item"><a class="nav-link <?= $sigla === $quadro ? 'active' : '' ?>" href="/dichiarazione/show/dichiarazione/<?= Html::e($id) ?>/quadro/<?= Html::e($sigla) ?><?= $modulo > 1 ? '/modulo/' . Html::e($modulo) : '' ?>" title="<?= Html::e($denominazione) ?>"><?= Html::e($sigla) ?></a></li>
+                <li class="nav-item"><a class="nav-link <?= $sigla === $quadro ? 'active' : '' ?>" href="/dichiarazione/show/dichiarazione/<?= Html::e($id) ?>/quadro/<?= Html::e($sigla) ?><?= $modulo > 1 ? '/modulo/' . Html::e($modulo) : '' ?>" title="<?= Html::e($denominazione) ?>"><?= Html::e($dichiarazione->modello->getSiglaQuadro($sigla)) ?></a></li>
             <?php endforeach; ?>
             <?php if ($modificabile && (count($altriQuadri) > 0)): ?>
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false"><i class="bi bi-plus-lg"></i> <?= Html::e($altroQuadro) ?></a>
                     <ul class="dropdown-menu">
-                        <?php foreach ($altriQuadri as $sigla => $denominazione): ?><li><a class="dropdown-item small" href="/dichiarazione/quadro/dichiarazione/<?= Html::e($id) ?>/quadro/<?= Html::e($sigla) ?><?= $modulo > 1 ? '/modulo/' . Html::e($modulo) : '' ?>"><?= Html::e($sigla . ' - ' . $denominazione) ?></a></li><?php endforeach; ?>
+                        <?php foreach ($altriQuadri as $sigla => $denominazione): ?><li><a class="dropdown-item small" href="/dichiarazione/quadro/dichiarazione/<?= Html::e($id) ?>/quadro/<?= Html::e($sigla) ?><?= $modulo > 1 ? '/modulo/' . Html::e($modulo) : '' ?>"><?= Html::e(($dichiarazione->modello->getSiglaQuadro($sigla)) . ' - ' . $denominazione) ?></a></li><?php endforeach; ?>
                     </ul>
                 </li>
             <?php endif; ?>

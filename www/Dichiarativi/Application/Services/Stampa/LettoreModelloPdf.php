@@ -52,8 +52,9 @@ class LettoreModelloPdf
 
     /**
      * @param string[] $codici codici dei campi del catalogo del modello
+     * @param bool $sigleUnaLettera sigle dei righi con la sola lettera del quadro ("C14" del modello 730, codici "Q" e la lettera: QC014...)
      */
-    public function __construct(array $codici)
+    public function __construct(array $codici, private bool $sigleUnaLettera = false)
     {
         $this->catalogo = array_fill_keys($codici, true);
     }
@@ -224,13 +225,15 @@ class LettoreModelloPdf
     private function leggiCampi(array $parole, array $rettangoli, array $separatori, int $pagina): array
     {
         $familiari = count(array_filter($parole, fn(array $p) => $p['t'] === 'FAMILIARI')) > 0;
-        $etichette = array_values(array_filter($parole, fn(array $p) => ($p['x'] < 140) && ((preg_match('~^[A-Z]{2}\d{1,3}$~', $p['t']) === 1)
+        $sigla = $this->sigleUnaLettera ? '~^[A-Z]\d{1,3}$~' : '~^[A-Z]{2}\d{1,3}$~';
+        $quadro = fn(string $sigla) => rtrim($sigla, '0123456789');
+        $etichette = array_values(array_filter($parole, fn(array $p) => ($p['x'] < 140) && ((preg_match($sigla, $p['t']) === 1)
                 || ($familiari && (preg_match('~^[1-5]$~', $p['t']) === 1) && (($p['y2'] - $p['y']) > 6) && ($p['x'] > 100)))));
         // sigle dei righi su due colonne (come VM7-VM12): più a destra, nello stesso corpo delle sigle a sinistra
         $corpiSigle = array_map(fn(array $p) => round($p['y2'] - $p['y'], 1), array_filter($etichette, fn(array $p) => ctype_digit($p['t']) === false));
         foreach ($parole as $parola) {
-            if (($parola['x'] >= 140) && (preg_match('~^[A-Z]{2}\d{1,3}$~', $parola['t']) === 1) && in_array(round($parola['y2'] - $parola['y'], 1), $corpiSigle, true)
-                    && in_array(substr($parola['t'], 0, 2), array_map(fn(array $e) => substr($e['t'], 0, 2), $etichette), true)) {
+            if (($parola['x'] >= 140) && (preg_match($sigla, $parola['t']) === 1) && in_array(round($parola['y2'] - $parola['y'], 1), $corpiSigle, true)
+                    && in_array($quadro($parola['t']), array_map(fn(array $e) => $quadro($e['t']), $etichette), true)) {
                 $etichette[] = $parola;
             }
         }
@@ -417,8 +420,8 @@ class LettoreModelloPdf
             // descrizione del rigo nell'area dei dati (come "Totale crediti" nei righi TE40-TE43): niente copia per traslazione
             $descritto = count(array_filter($parole, fn(array $p) => ($p['x'] > $etichetta['x2'] + 2) && (abs($p['y'] - $etichetta['y']) < 4)
                     && (preg_match('~^[A-Za-zÀ-ú]{3,}~u', $p['t']) === 1))) > 0;
-            if ($vuoto) {
-                // rigo vuoto con le sue caselle bianche: colonne dalla griglia dei numeri dell'intestazione
+            if ($vuoto || $this->sigleUnaLettera) {
+                // rigo vuoto con le sue caselle bianche (modello 730: anche il primo rigo delle tabelle numerate nell'intestazione): colonne dalla griglia dei numeri dell'intestazione
                 foreach ($rettangoli as $r) {
                     if (($r['w'] < 20) || ($rigoDi($r['y'] + $r['h'] / 2, $r['x'] + 1) !== $rigo)) {
                         continue;
@@ -442,7 +445,7 @@ class LettoreModelloPdf
                     }
                 }
                 // righi collocati dalle caselle: le colonne che mancano si completano per traslazione
-                $vuoto = $descritto === false;
+                $vuoto = $vuoto && ($descritto === false);
             }
             if (($precedente !== null) && ($precedente !== $prefisso) && (substr($precedente, 0, 2) === substr($prefisso, 0, 2))) {
                 foreach ($perRigo[$precedente] ?? [] as $colonna => $campo) {
@@ -512,6 +515,16 @@ class LettoreModelloPdf
         while (count($sopra) > 0) {
             $linea = $sopra[0]['y'];
             $riga = array_values(array_filter($sopra, fn(array $n) => abs($n['y'] - $linea) < 3));
+            // modello 730: intestazioni delle tabelle con i numeri su due linee (colonne 4 e 5 "giorni" e "%" del possesso sotto le altre)
+            if ($this->sigleUnaLettera) {
+                $banda = [];
+                foreach (array_filter($sopra, fn(array $n) => ($n['y'] > $linea - 15) && ($n['y'] < $linea + 3)) as $numero) {
+                    $banda[$numero['t']] ??= $numero;
+                }
+                if (count($banda) >= 2) {
+                    return array_values($banda);
+                }
+            }
             if (count($riga) >= 2) {
                 return $riga;
             }
@@ -689,7 +702,7 @@ class LettoreModelloPdf
     private function codice(string $rigo, ?string $colonna): string
     {
         $numeroColonna = $colonna === null ? '001' : (ctype_digit($colonna) ? sprintf('%03d', (int) $colonna) : str_pad($colonna, 3, '0', STR_PAD_LEFT));
-        $prefisso = substr($rigo, 0, 2) . sprintf('%03d', (int) substr($rigo, 2));
+        $prefisso = preg_match('/^([A-Z])(\d{1,3})$/', $rigo, $sigla) === 1 ? 'Q' . $sigla[1] . sprintf('%03d', (int) $sigla[2]) : substr($rigo, 0, 2) . sprintf('%03d', (int) substr($rigo, 2));
         if ((isset($this->catalogo[$prefisso . $numeroColonna]) === false) && (preg_match('/^(\d{1,2})([A-Z])$/', (string) $colonna, $parti) === 1)) {
             foreach ([str_pad($parti[2] . $parti[1], 3, '0', STR_PAD_LEFT), $parti[2] . sprintf('%02d', (int) $parti[1])] as $alternativa) {
                 if (isset($this->catalogo[$prefisso . $alternativa])) {

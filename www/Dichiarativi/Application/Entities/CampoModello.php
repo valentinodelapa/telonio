@@ -69,6 +69,10 @@ class CampoModello extends BaseEntity
         if ($this->modello === ModelloDichiarativo::isa) {
             return ctype_digit(substr($this->codice, 1, 2)) ? $this->quadro . sprintf('%02d', $this->getRigo()) : substr($this->codice, 0, 6);
         }
+        // modello 730: quadri con la sola lettera (codici "QC014...": rigo C14)
+        if (($this->modello === ModelloDichiarativo::modello730) && str_starts_with($this->quadro, 'Q')) {
+            return substr($this->quadro, 1) . $this->getRigo();
+        }
         return $this->quadro . $this->getRigo();
     }
 

@@ -14,6 +14,8 @@ $cafScelto = isset($formEntity->vistoCaf) ? $formEntity->vistoCaf : null;
 $cafCorrente = $cafScelto === null ? null : $cafScelto->nominativo . ' - ' . $cafScelto->codiceFiscale;
 $responsabileScelto = isset($formEntity->vistoResponsabileCaf) ? $formEntity->vistoResponsabileCaf : null;
 $responsabileCorrente = $responsabileScelto === null ? null : $responsabileScelto->nominativo . ' - ' . $responsabileScelto->codiceFiscale;
+$sostitutoScelto = isset($formEntity->sostituto) ? $formEntity->sostituto : null;
+$sostitutoCorrente = $sostitutoScelto === null ? null : $sostitutoScelto->nominativo . ' - ' . $sostitutoScelto->codiceFiscale;
 $intermediariScelte = [];
 foreach ($intermediari as $intermediario) {
     $intermediariScelte[$intermediario->id] = $intermediario->soggetto->nominativo . ' - ' . $intermediario->soggetto->codiceFiscale;
@@ -62,7 +64,18 @@ require Layout::percorso('header');
             <?= Campo::areaTesto('annotazioni', $campi['annotazioni'], $formEntity, $errors, ['colonna' => 'col-12', 'righe' => 3, 'attributi' => 'maxlength="500"']) ?>
         </div>
     </div>
-    <?php if ($dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::redditiPf): ?>
+    <?php if ($dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::modello730): ?>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header"><?= Html::e($sezioneConguaglio) ?></div>
+            <div class="card-body row g-3">
+                <?= Campo::autocompleta('sostituto', $campi['sostituto'], $formEntity, $errors, '/soggetto/cerca', $sostitutoCorrente, ['colonna' => 'col-md-8', 'aiuto' => $aiutoSostituto]) ?>
+                <?= Campo::spunta('senzaSostituto', $campi['senzaSostituto'], $formEntity, $errors, ['colonna' => 'col-md-4', 'aiuto' => $aiutoSenzaSostituto]) ?>
+                <?= Campo::selezione('dichiarazioneConiuge', $campi['dichiarazioneConiuge'], $formEntity, $errors, $dichiarazioniConiuge, ['colonna' => 'col-md-8', 'vuota' => $nessuno, 'aiuto' => $aiutoConiuge]) ?>
+                <?= Campo::data('dataConsegna', $campi['dataConsegna'], $formEntity, $errors, ['colonna' => 'col-md-4', 'aiuto' => $aiutoDataConsegna]) ?>
+            </div>
+        </div>
+    <?php endif; ?>
+    <?php if (in_array($dichiarazione->modello, [\Dichiarativi\Application\Enumerations\ModelloDichiarativo::redditiPf, \Dichiarativi\Application\Enumerations\ModelloDichiarativo::modello730], true)): ?>
         <div class="card shadow-sm mt-3">
             <div class="card-header"><?= Html::e($sezioneScelte) ?></div>
             <div class="card-body row g-3">

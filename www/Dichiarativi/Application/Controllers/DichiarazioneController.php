@@ -63,10 +63,14 @@ use Dichiarativi\Application\Services\Telematico\GeneratoreIva;
 use Dichiarativi\Application\Services\Stampa\PdfDichiarazione;
 use Dichiarativi\Application\Services\Telematico\GeneratoreTr;
 use Dichiarativi\Application\Services\Telematico\GeneratoreSostituti;
+use Dichiarativi\Application\Services\Modello730\Controlli730;
+use Dichiarativi\Application\Services\Modello730\Liquidazione730;
+use Dichiarativi\Application\Services\Modello730\Proposta730;
 use Dichiarativi\Application\Services\Sostituti\ControlliSostituti;
 use Dichiarativi\Application\Services\Sostituti\Proposta770;
 use Dichiarativi\Application\Services\Sostituti\PropostaCu;
 use Telonio\Application\HelperClasses\CodiceFiscale;
+use Dichiarativi\Application\Services\Telematico\Generatore730;
 use Dichiarativi\Application\Services\Telematico\GeneratoreIrap;
 use Dichiarativi\Application\Services\Telematico\GeneratoreRedditi;
 use SismaFramework\Core\HttpClasses\Request;
@@ -328,12 +332,14 @@ class DichiarazioneController extends DichiarativiController
         $this->vars['avvertenze'] = $controlli->getAvvertenze($quadri, $dichiarazione);
         $this->vars['versamenti'] = iterator_to_array((new VersamentoModel($this->dataMapper))->getGenerati($dichiarazione->soggetto, Dichiarazione::ORIGINE, $dichiarazione->getRiferimento()), false);
         $this->vars['credito'] = match (true) {
-            $dichiarazione->modello->isRedditi(), $dichiarazione->modello->isSostituti() => null,
+            $dichiarazione->modello->isRedditi(), $dichiarazione->modello->isSostituti(), $dichiarazione->modello === ModelloDichiarativo::modello730 => null,
             $dichiarazione->modello->isTrimestrale() => (new VersamentiTr($this->dataMapper))->getCredito($dichiarazione),
             default => (new VersamentiIva($this->dataMapper))->getCredito($dichiarazione),
         };
         $this->vars['riepilogoRedditi'] = match (true) {
             $dichiarazione->modello === ModelloDichiarativo::redditiPf => PropostaRedditi::getRiepilogo($quadri),
+            $dichiarazione->modello === ModelloDichiarativo::modello730 => Liquidazione730::getRiepilogo($quadri,
+                    $dichiarazione->dichiarazioneConiuge === null ? null : new QuadriDichiarazione($dichiarazione->dichiarazioneConiuge, $this->dataMapper), $dichiarazione->senzaSostituto),
             $dichiarazione->modello === ModelloDichiarativo::redditiEnc => PropostaRedditiEnc::getRiepilogo($quadri),
             $dichiarazione->modello->isRedditiSocieta() => PropostaRedditiSocieta::getRiepilogo($quadri),
             $dichiarazione->modello === ModelloDichiarativo::consolidato => PropostaConsolidato::getRiepilogo($quadri),
@@ -422,7 +428,7 @@ class DichiarazioneController extends DichiarativiController
         $this->vars['righe'] = $this->getRighe($quadri, $quadro, true);
         $this->vars['erroriCampi'] = $errori;
         $this->vars['inviati'] = $request->input['valori'] ?? null;
-        $this->vars['pageTitle'] = 'Quadro ' . $quadro . ' · ' . $dichiarazione->getDescrizione();
+        $this->vars['pageTitle'] = 'Quadro ' . $dichiarazione->modello->getSiglaQuadro($quadro) . ' · ' . $dichiarazione->getDescrizione();
         $this->impostaBricioleContribuente($dichiarazione->soggetto, $dichiarazione->anno, $this->vars['pageTitle']);
         return $this->render->generateView('dichiarazione/quadro', $this->vars);
     }
@@ -576,7 +582,7 @@ class DichiarazioneController extends DichiarativiController
         $form = new DichiarazioneForm($dichiarazione);
         if ($this->isInvioValido($request, $form)) {
             $dichiarazione = $form->resolveEntity();
-            foreach ([$dichiarazione->dichiarante, $dichiarazione->intermediario?->soggetto, $dichiarazione->vistoProfessionista, $dichiarazione->vistoCaf, $dichiarazione->vistoResponsabileCaf] as $collegato) {
+            foreach ([$dichiarazione->dichiarante, $dichiarazione->intermediario?->soggetto, $dichiarazione->vistoProfessionista, $dichiarazione->vistoCaf, $dichiarazione->vistoResponsabileCaf, $dichiarazione->sostituto, $dichiarazione->dichiarazioneConiuge?->soggetto] as $collegato) {
                 if (($collegato !== null) && ($collegato->studio->id !== $this->studio->id)) {
                     return $this->vaiAllaDichiarazione($dichiarazione);
                 }
@@ -604,6 +610,15 @@ class DichiarazioneController extends DichiarativiController
         }
         $this->vars['partitiDuePerMille'] = $partiti;
         $this->vars['intermediari'] = iterator_to_array((new IntermediarioModel($this->dataMapper))->getElenco($this->studio));
+        // modello 730: i 730 dello stesso anno degli altri contribuenti dello studio, per la dichiarazione congiunta
+        $this->vars['dichiarazioniConiuge'] = [];
+        if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+            foreach ((new DichiarazioneModel($this->dataMapper))->getByModello(ModelloDichiarativo::modello730) as $altra) {
+                if (($altra->studio->id === $this->studio->id) && ($altra->anno === $dichiarazione->anno) && ($altra->soggetto->id !== $dichiarazione->soggetto->id)) {
+                    $this->vars['dichiarazioniConiuge'][$altra->id] = $altra->soggetto->nominativo . ' - ' . $altra->soggetto->codiceFiscale;
+                }
+            }
+        }
         $this->vars['pageTitle'] = 'Frontespizio · ' . $dichiarazione->getDescrizione();
         $this->impostaBricioleContribuente($dichiarazione->soggetto, $dichiarazione->anno, $this->vars['pageTitle']);
         return $this->render->generateView('dichiarazione/form', $this->vars, $form->getResponseType());
@@ -622,6 +637,10 @@ class DichiarazioneController extends DichiarativiController
         $this->verificaCsrf($request);
         if ($dichiarazione->modello->isSostituti()) {
             $this->aggiungiMessaggio('Le ritenute si versano mese per mese dalla Contabilità (ritenute operate, codice tributo 1040): la dichiarazione non ha versamenti propri.', 'warning');
+            return $this->vaiAllaDichiarazione($dichiarazione);
+        }
+        if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+            $this->aggiungiMessaggio('Modello 730: il saldo e i rimborsi passano dal conguaglio del sostituto d\'imposta (prospetto di liquidazione 730-3).', 'warning');
             return $this->vaiAllaDichiarazione($dichiarazione);
         }
         if ($dichiarazione->modello === ModelloDichiarativo::redditiSp) {
@@ -696,7 +715,7 @@ class DichiarazioneController extends DichiarativiController
             $dichiarazione->stato = $stato;
             $this->dataMapper->save($dichiarazione);
             $messaggi = match (true) {
-                $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti() => [],
+                $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti(), $dichiarazione->modello === ModelloDichiarativo::modello730 => [],
                 $dichiarazione->modello->isRedditi() => (new VersamentiRedditi($this->dataMapper))->registraCrediti($dichiarazione, $quadri),
                 $dichiarazione->modello->isTrimestrale() => (new VersamentiTr($this->dataMapper))->registraCredito($dichiarazione, $quadri),
                 default => array_merge($servizio->registraCredito($dichiarazione, $quadri), $servizio->registraProrata($dichiarazione, $quadri)),
@@ -707,7 +726,7 @@ class DichiarazioneController extends DichiarativiController
             $dichiarazione->stato = $stato;
             $this->dataMapper->save($dichiarazione);
             $messaggi = match (true) {
-                $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti() => [],
+                $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti(), $dichiarazione->modello === ModelloDichiarativo::modello730 => [],
                 $dichiarazione->modello->isRedditi() => (new VersamentiRedditi($this->dataMapper))->annullaCrediti($dichiarazione),
                 $dichiarazione->modello->isTrimestrale() => (new VersamentiTr($this->dataMapper))->annullaCredito($dichiarazione),
                 default => $servizio->annullaCredito($dichiarazione),
@@ -730,7 +749,7 @@ class DichiarazioneController extends DichiarativiController
         $primaTransazione = $this->dataMapper->startTransaction();
         $esito = (new ArchivioVersamenti($this->dataMapper))->registra($soggetto, Dichiarazione::ORIGINE, $dichiarazione->getRiferimento(), []);
         $messaggi = match (true) {
-            $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti() => [],
+            $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti(), $dichiarazione->modello === ModelloDichiarativo::modello730 => [],
             $dichiarazione->modello->isRedditi() => (new VersamentiRedditi($this->dataMapper))->annullaCrediti($dichiarazione),
             $dichiarazione->modello->isTrimestrale() => (new VersamentiTr($this->dataMapper))->annullaCredito($dichiarazione),
             default => (new VersamentiIva($this->dataMapper))->annullaCredito($dichiarazione),
@@ -759,6 +778,7 @@ class DichiarazioneController extends DichiarativiController
         try {
             $this->vars['contenuto'] = match (true) {
                 $dichiarazione->modello === ModelloDichiarativo::irap => (new GeneratoreIrap($this->dataMapper))->genera($dichiarazione),
+                $dichiarazione->modello === ModelloDichiarativo::modello730 => (new Generatore730($this->dataMapper))->genera($dichiarazione),
                 $dichiarazione->modello->isRedditi() => (new GeneratoreRedditi($this->dataMapper))->genera($dichiarazione),
                 $dichiarazione->modello->isTrimestrale() => (new GeneratoreTr($this->dataMapper))->genera($dichiarazione),
                 $dichiarazione->modello->isSostituti() => (new GeneratoreSostituti($this->dataMapper))->genera($dichiarazione),
@@ -768,9 +788,10 @@ class DichiarazioneController extends DichiarativiController
             $this->aggiungiMessaggio('File non generato: ' . $errore->getMessage(), 'danger');
             return $this->vaiAllaDichiarazione($dichiarazione);
         }
-        $this->vars['tipoContenuto'] = $dichiarazione->modello === ModelloDichiarativo::irap ? 'application/xml; charset=UTF-8' : null;
+        $this->vars['tipoContenuto'] = in_array($dichiarazione->modello, [ModelloDichiarativo::irap, ModelloDichiarativo::modello730], true) ? 'application/xml; charset=UTF-8' : null;
         $this->vars['nomeFile'] = match (true) {
             $dichiarazione->modello === ModelloDichiarativo::irap => GeneratoreIrap::getNomeFile($dichiarazione),
+            $dichiarazione->modello === ModelloDichiarativo::modello730 => Generatore730::getNomeFile($dichiarazione),
             $dichiarazione->modello->isRedditi() => GeneratoreRedditi::getNomeFile($dichiarazione),
             $dichiarazione->modello->isTrimestrale() => GeneratoreTr::getNomeFile($dichiarazione),
             $dichiarazione->modello->isSostituti() => GeneratoreSostituti::getNomeFile($dichiarazione),
@@ -829,6 +850,8 @@ class DichiarazioneController extends DichiarativiController
             (new PropostaTr($this->dataMapper))->proponi($dichiarazione);
         } elseif ($dichiarazione->modello === ModelloDichiarativo::redditiPf) {
             (new PropostaRedditi($this->dataMapper))->proponi($dichiarazione);
+        } elseif ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+            (new Proposta730($this->dataMapper))->proponi($dichiarazione);
         } elseif ($dichiarazione->modello === ModelloDichiarativo::redditiEnc) {
             (new PropostaRedditiEnc($this->dataMapper))->proponi($dichiarazione);
         } elseif ($dichiarazione->modello->isRedditiSocieta()) {
@@ -858,7 +881,7 @@ class DichiarazioneController extends DichiarativiController
         $predefiniti = match (true) {
             // modello ISA: i quadri presenti nel modello dell'ISA
             $dichiarazione->modello === ModelloDichiarativo::isa => array_values(array_intersect($dichiarazione->modello->getQuadri(), array_unique(array_map(fn($campo) => $campo->quadro, $quadri->getCatalogo())))),
-            ($modulo === 1) || $dichiarazione->modello->isTrimestrale() || $dichiarazione->modello->isSostituti() => $dichiarazione->modello->getQuadri(),
+            ($modulo === 1) || $dichiarazione->modello->isTrimestrale() || $dichiarazione->modello->isSostituti() || ($dichiarazione->modello === ModelloDichiarativo::modello730) => $dichiarazione->modello->getQuadri(),
             $dichiarazione->modello->isRedditi() => [],
             default => array_diff($dichiarazione->modello->getQuadri(), PropostaIva::QUADRI_PRIMO_MODULO, ['VH']),
         };
@@ -1117,9 +1140,10 @@ class DichiarazioneController extends DichiarativiController
     /**
      * Controlli del modello della dichiarazione.
      */
-    private function getControlli(Dichiarazione $dichiarazione): ControlliIva|ControlliTr|ControlliRedditi|ControlliIsa|ControlliSostituti
+    private function getControlli(Dichiarazione $dichiarazione): ControlliIva|ControlliTr|ControlliRedditi|ControlliIsa|ControlliSostituti|Controlli730
     {
         return match (true) {
+            $dichiarazione->modello === ModelloDichiarativo::modello730 => new Controlli730(),
             $dichiarazione->modello->isSostituti() => new ControlliSostituti($this->dataMapper),
             $dichiarazione->modello === ModelloDichiarativo::isa => new ControlliIsa($this->dataMapper),
             $dichiarazione->modello->isRedditi() => new ControlliRedditi($this->dataMapper),

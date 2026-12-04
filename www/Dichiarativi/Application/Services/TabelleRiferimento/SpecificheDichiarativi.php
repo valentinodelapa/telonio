@@ -52,6 +52,24 @@ class SpecificheDichiarativi
             'AU' => 'Lavoro autonomo, provvigioni e redditi diversi',
             'LB' => 'Locazioni brevi',
         ],
+        // modello 730: titoli dei quadri del modello (codici "Q" e lettera del quadro)
+        '730' => [
+            'FA' => 'Familiari a carico',
+            'PL' => 'Prospetto di liquidazione (730-3)',
+            'QA' => 'Redditi dei terreni',
+            'QB' => 'Redditi dei fabbricati e altri dati',
+            'QC' => 'Redditi di lavoro dipendente e assimilati',
+            'QD' => 'Altri redditi (redditi di capitale, lavoro autonomo e redditi diversi)',
+            'QE' => 'Oneri e spese',
+            'QF' => 'Acconti, ritenute, eccedenze e altri dati',
+            'QG' => 'Crediti d\'imposta',
+            'QI' => 'Imposte da compensare',
+            'QK' => 'Comunicazione dell\'amministratore di condominio',
+            'QL' => 'Ulteriori dati',
+            'QM' => 'Redditi soggetti a tassazione separata e a imposta sostitutiva. Rivalutazione dei terreni',
+            'QT' => 'Plusvalenze di natura finanziaria',
+            'QW' => 'Investimenti e attività estere di natura finanziaria o patrimoniale',
+        ],
     ];
 
 /**
@@ -97,6 +115,9 @@ class SpecificheDichiarativi
         }
         if ($specifica['modello'] === 'IRA') {
             return $this->aggiornaSpecificheIrap($specifica);
+        }
+        if ($specifica['modello'] === '730') {
+            return $this->aggiornaSpecifiche730($specifica);
         }
         $pdf = tempnam(sys_get_temp_dir(), 'spec');
         try {
@@ -272,6 +293,91 @@ class SpecificheDichiarativi
             'senzaFormato' => array_map(fn(array $codice) => $codice[1] . ' (' . $codice[0] . ', non nello schema)', $lettore->getNonTrovati()),
             'quadri' => count($quadri),
         ];
+    }
+
+    /**
+     * Modello 730 (fornitura XML): scarica l'archivio degli schemi XSD
+     * (colonna "schema" di specifiche.csv, allegato A delle specifiche
+     * tecniche), li estrae in xsd-730-<anno> tra le sorgenti e legge i campi
+     * con la corrispondenza dei righi del modello di mappa-730-<anno>.csv
+     * (LettoreSpecifiche730); riscrive campi-, xml- e quadri-730-<anno>.csv.
+     *
+     * @param array{modello: string, anno: int, url: string, provvedimento: string, istruzioni: ?string, schema: ?string} $specifica
+     */
+    private function aggiornaSpecifiche730(array $specifica): array
+    {
+        if (($specifica['schema'] ?? null) === null) {
+            throw new \UnexpectedValueException('specifiche.csv: manca l\'indirizzo dell\'archivio degli schemi XSD del 730 (colonna schema)');
+        }
+        if (trim((string) shell_exec('command -v bsdtar')) === '') {
+            throw new \RuntimeException('bsdtar non disponibile: installare libarchive-tools (vedi Dockerfile)');
+        }
+        $nome = $specifica['modello'] . '-' . $specifica['anno'];
+        $mappa = $this->leggiMappa730('mappa-' . $nome . '.csv');
+        $temporanea = sys_get_temp_dir() . '/specifiche-730-' . bin2hex(random_bytes(4));
+        mkdir($temporanea);
+        try {
+            file_put_contents($temporanea . '/schemi.zip', $this->scarica($specifica['schema'], 'PK'));
+            exec(sprintf('bsdtar -xf %s -C %s 2>&1', escapeshellarg($temporanea . '/schemi.zip'), escapeshellarg($temporanea)), $uscita, $esito);
+            if ($esito !== 0) {
+                throw new \RuntimeException('Archivio degli schemi XSD non estratto: ' . implode(' ', $uscita));
+            }
+            $destinazione = $this->cartella . 'xsd-' . $nome;
+            if (is_dir($destinazione)) {
+                foreach (array_reverse(self::trova($destinazione, '/./', true)) as $elemento) {
+                    is_dir($elemento) ? @rmdir($elemento) : @unlink($elemento);
+                }
+            } else {
+                mkdir($destinazione);
+            }
+            foreach (self::trova($temporanea, '/\.xsd$/i') as $xsd) {
+                $relativo = preg_replace('#^resources/#', '', substr($xsd, strlen($temporanea) + 1));
+                if (is_dir(dirname($destinazione . '/' . $relativo)) === false) {
+                    mkdir(dirname($destinazione . '/' . $relativo), 0777, true);
+                }
+                copy($xsd, $destinazione . '/' . $relativo);
+            }
+        } finally {
+            foreach (array_reverse(self::trova($temporanea, '/./', true)) as $elemento) {
+                is_dir($elemento) ? @rmdir($elemento) : @unlink($elemento);
+            }
+            @rmdir($temporanea);
+        }
+        $lettore = new LettoreSpecifiche730();
+        $campi = $lettore->leggi(new SchemaXsd($destinazione), $mappa);
+        if (count($campi) < 500) {
+            throw new \UnexpectedValueException(sprintf('Schema 730 %d: trovati solo %d campi, schema o mappa cambiati?', $specifica['anno'], count($campi)));
+        }
+        $quadri = array_intersect_key(self::DENOMINAZIONI_QUADRI['730'], array_flip(array_unique(array_map(fn(string $codice) => substr($codice, 0, 2), array_keys($campi)))));
+        ksort($quadri);
+        $this->scriviCsv('campi-' . $nome . '.csv', TabelleDichiarativi::COLONNE_CAMPI, array_map(fn(string $codice, array $campo) => [$codice, $campo['formato'], $campo['descrizione']], array_keys($campi), $campi));
+        $this->scriviCsv('xml-' . $nome . '.csv', ['codice', 'percorso', 'moduli'], array_map(fn(string $codice, array $campo) => [$codice, $campo['percorso'], $campo['percorsoModuli']], array_keys($campi), $campi));
+        $this->scriviCsv('quadri-' . $nome . '.csv', TabelleDichiarativi::COLONNE_QUADRI, array_map(fn(string $quadro, string $denominazione) => [$quadro, $denominazione], array_keys($quadri), $quadri));
+        return [
+            'campi' => count($campi),
+            'senzaFormato' => array_map(fn(string $percorso) => $percorso . ' (senza rigo nella mappa)', $lettore->getNonMappati()),
+            'quadri' => count($quadri),
+        ];
+    }
+
+    /**
+     * @return list<array{gruppo: string, righi: string, colonne: string}>
+     */
+    private function leggiMappa730(string $nome): array
+    {
+        $file = @fopen($this->cartella . $nome, 'r') ?: throw new \RuntimeException('Corrispondenza dei righi del 730 non trovata: ' . $nome);
+        $intestazione = fgetcsv($file, separator: ';', escape: '');
+        if ($intestazione !== ['gruppo', 'righi', 'colonne']) {
+            throw new \UnexpectedValueException($nome . ': intestazione attesa "gruppo;righi;colonne"');
+        }
+        $mappa = [];
+        while (($riga = fgetcsv($file, separator: ';', escape: '')) !== false) {
+            if (count($riga) === 3) {
+                $mappa[] = array_combine($intestazione, $riga);
+            }
+        }
+        fclose($file);
+        return $mappa;
     }
 
     /**

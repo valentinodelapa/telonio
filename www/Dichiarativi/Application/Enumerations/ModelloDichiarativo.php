@@ -28,6 +28,7 @@ enum ModelloDichiarativo: string
     case certificazioneUnica = 'CUR';
     case modello770 = '770';
     case redditiEnc = 'ENC';
+    case modello730 = '730';
 
     public function getLabel(): string
     {
@@ -43,6 +44,7 @@ enum ModelloDichiarativo: string
             self::certificazioneUnica => "Certificazione Unica (sostituto d'imposta)",
             self::modello770 => "Dichiarazione dei sostituti d'imposta (770)",
             self::redditiEnc => 'Redditi Enti non commerciali ed equiparati',
+            self::modello730 => 'Modello 730 (assistenza fiscale)',
         };
     }
 
@@ -60,6 +62,7 @@ enum ModelloDichiarativo: string
             self::certificazioneUnica => 'CU',
             self::modello770 => '770',
             self::redditiEnc => 'Redditi ENC',
+            self::modello730 => '730',
         };
     }
 
@@ -69,7 +72,7 @@ enum ModelloDichiarativo: string
      */
     public function isGestito(): bool
     {
-        return in_array($this, [self::iva, self::ivaTr, self::redditiPf, self::redditiSp, self::redditiSc, self::consolidato, self::irap, self::certificazioneUnica, self::modello770, self::redditiEnc], true);
+        return in_array($this, [self::iva, self::ivaTr, self::redditiPf, self::redditiSp, self::redditiSc, self::consolidato, self::irap, self::certificazioneUnica, self::modello770, self::redditiEnc, self::modello730], true);
     }
 
     /**
@@ -147,7 +150,7 @@ enum ModelloDichiarativo: string
             self::iva => 'D',
             self::redditiPf, self::ivaTr, self::redditiSp, self::redditiSc, self::consolidato, self::redditiEnc => 'C',
             // fornitura XML: nessun record a struttura variabile
-            self::irap => '',
+            self::irap, self::modello730 => '',
             self::isa => 'Q',
             // CU: dati del percipiente nel record D, lavoro autonomo nel record H; 770: prospetti ST, SV, SX nel record D, SS nel record J
             self::certificazioneUnica => 'H',
@@ -174,7 +177,18 @@ enum ModelloDichiarativo: string
             // CU: 16 marzo, termine di consegna al percipiente e di invio (30 aprile per le sole certificazioni di lavoro autonomo abituale e provvigioni non occasionali, istruzioni CU 2026 par. 2.1); 770: 31 ottobre
             self::certificazioneUnica => '-03-16',
             self::modello770 => '-10-31',
+            // 730 presentato al CAF o al professionista abilitato: 30 settembre (istruzioni 730/2026, "Quando si presenta")
+            self::modello730 => '-09-30',
         });
+    }
+
+    /**
+     * Sigla del quadro come nel modello: nel 730 i quadri hanno la sola
+     * lettera (codici "QC": quadro C).
+     */
+    public function getSiglaQuadro(string $quadro): string
+    {
+        return ($this === self::modello730) && (strlen($quadro) === 2) && str_starts_with($quadro, 'Q') ? substr($quadro, 1) : $quadro;
     }
 
     /**
@@ -201,6 +215,8 @@ enum ModelloDichiarativo: string
             self::modello770 => ['ST', 'SV', 'SX', 'SS'],
             // terreni, fabbricati, impresa (RF, RG), partecipazioni, altri redditi, IRES, amministratori, prospetti, crediti, risultato
             self::redditiEnc => ['RA', 'RB', 'RC', 'RD', 'RE', 'RF', 'RG', 'RH', 'RL', 'RM', 'RN', 'RO', 'RQ', 'RS', 'RT', 'RU', 'RW', 'RX', 'RZ', 'AC', 'CE', 'CP', 'DI', 'FC', 'OP', 'PN', 'TR', 'VO'],
+            // familiari a carico e quadri del modello ("Q" e la lettera)
+            self::modello730 => ['FA', 'QA', 'QB', 'QC', 'QD', 'QE', 'QF', 'QG', 'QI', 'QK', 'QL', 'QM', 'QT', 'QW', 'PL'],
             self::redditiSc => ['RA', 'RB', 'RF', 'RH', 'RI', 'RJ', 'RK', 'RL', 'RM', 'RN', 'RO', 'RQ', 'RS', 'RT', 'RU', 'RV', 'RX', 'RZ', 'AC', 'CE', 'CP', 'DI', 'FC', 'GC', 'GN', 'NI', 'OP', 'PN', 'TN', 'TR'],
         };
     }

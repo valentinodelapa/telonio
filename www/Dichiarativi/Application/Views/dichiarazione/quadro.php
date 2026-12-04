@@ -7,7 +7,7 @@ $urlAnnulla = '/dichiarazione/show/dichiarazione/' . $dichiarazione->id . '/quad
 
 require Layout::percorso('header');
 ?>
-<h1 class="h4 mb-1"><?= Html::e($quadro . ' - ' . $denominazioneQuadro) ?></h1>
+<h1 class="h4 mb-1"><?= Html::e($dichiarazione->modello->getSiglaQuadro($quadro) . ' - ' . $denominazioneQuadro) ?></h1>
 <p class="text-body-secondary small"><?= Html::e($dichiarazione->getDescrizione()) ?> · <?= Html::e($soggetto->nominativo) ?> · <?= Html::e($etichettaModulo) ?>. <?= Html::e($aiutoQuadro) ?></p>
 <?php if (count($erroriCampi) > 0): ?>
     <div class="alert alert-danger small py-2"><ul class="mb-0"><?php foreach ($erroriCampi as $errore): ?><li><?= Html::e($errore) ?></li><?php endforeach; ?></ul></div>

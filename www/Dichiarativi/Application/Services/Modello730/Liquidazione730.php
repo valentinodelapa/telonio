@@ -1,0 +1,419 @@
+<?php
+
+namespace Dichiarativi\Application\Services\Modello730;
+
+use Dichiarativi\Application\Entities\Dichiarazione;
+use Dichiarativi\Application\Services\QuadriDichiarazione;
+use Dichiarativi\Application\Services\Redditi\VersamentiRedditi;
+use SismaFramework\Orm\HelperClasses\DataMapper;
+
+/**
+ * Prospetto di liquidazione (modello 730-3) dai risultati del Redditi PF
+ * calcolato con il motore di calcolo, secondo la circolare per la
+ * liquidazione e il controllo del mod. 730/2026 (Allegato C del
+ * provvedimento del 27 febbraio 2026), par. 19:
+ *
+ * - righi da 1 a 83: redditi, imposta lorda, detrazioni e crediti, imposta
+ *   netta, rigo differenza, eccedenze e acconti, addizionali e cedolare
+ *   secca dai righi RN, RV e LC del PF;
+ * - righi da 91 a 101 (par. 19.26): per ogni imposta l'importo a debito o a
+ *   credito; fino a 12 euro non si versa (colonna 6) e non si rimborsa
+ *   (colonna 2), oltre si trattiene (colonna 7) o è a credito (colonna 3).
+ *   Il credito va prima in compensazione con l'F24 fino all'importo del
+ *   quadro I (colonna 4), il resto è rimborsato dal sostituto (colonna 5);
+ *   acconti IRPEF e di cedolare secca 2026 (righi RN62 e LC2 del PF) e
+ *   acconto dell'addizionale comunale; codice della regione e codice
+ *   catastale del comune del domicilio fiscale nella colonna 1;
+ * - imposte sostitutive dei premi di risultato (rigo 98) e delle mance (rigo
+ *   311), da versare con l'F24 se a debito;
+ * - righi da 501 a 545: crediti da utilizzare in compensazione con l'F24.
+ *
+ * I righi del coniuge (da 111 a 121 nella stampa) sono quelli della sua
+ * dichiarazione 730, collegata a quella del dichiarante.
+ */
+final class Liquidazione730
+{
+
+    public const SOGLIA = 12;
+
+    /** Righi del 730-3 dai righi del Redditi PF: rigo => codici (con il segno "-" per quelli da sottrarre) */
+    private const RIGHI = [
+        1 => ['RA023011'], 2 => ['RA023012'], 3 => ['RB010013'], 4 => ['RC005006', 'RC009002'],
+        6 => ['RB010014', 'RB010015', 'RB010016', 'RL010007', 'RL010008'], 7 => ['RB010019'],
+        11 => ['RN001005'], 12 => ['RN002001'], 13 => ['RN003001'], 14 => ['RN004001'], 16 => ['RN005001'],
+        21 => ['RN006001'], 22 => ['RN006002'], 24 => ['RN006004'], 25 => ['RN007001'], 26 => ['RN007002'], 27 => ['RN007004'],
+        28 => ['RN013001', 'RN023001'], 29 => ['RN014001'], 31 => ['RN016001'], 34 => ['RN007005'], 37 => ['RN012003'],
+        38 => ['RN017002'], 39 => ['RN017001'],
+        41 => ['RN024001'], 42 => ['RN024002'], 43 => ['RN024003'], 44 => ['RN024004'], 45 => ['RN024005'], 46 => ['RN024006'], 47 => ['RN024007'],
+        48 => ['RN022001', 'RN025001'], 50 => ['RN026001'], 51 => ['RN027001'], 52 => ['RN028001'], 53 => ['RN029002'],
+        54 => ['RN030003'], 55 => ['RN030006'], 56 => ['RN030008'],
+        57 => ['RN032001', 'RN032002', 'RN032005', 'RN032008', 'RN032010', 'RN032011', 'RN032012', 'RN032015', 'RN032016', 'RN032017', 'RN032018', 'RN032019', 'RN032020', 'RN032021'],
+        58 => ['RN031002'], 59 => ['RN033004'], 60 => ['RN034001'], 61 => ['RN036002', '-RN037001'], 62 => ['RN038006'], 64 => ['RN041002'],
+        65 => ['RN044001'], 66 => ['RN044002'], 67 => ['RN044003'], 68 => ['RN043001'], 69 => ['RN043002'], 70 => ['RN043003'],
+        71 => ['RV001001'], 72 => ['RV002002'], 73 => ['RV003003'], 74 => ['RV004003', '-RV005001'], 75 => ['RV010002'], 76 => ['RV011006'],
+        77 => ['RV012003', '-RV013001'], 78 => ['RV017005'], 79 => ['RV017006'],
+        80 => ['LC001001'], 81 => ['LC001005'], 82 => ['LC001006', '-LC001007'], 83 => ['LC001008'],
+        137 => ['RN001001'], 147 => ['RN050002'], 148 => ['RN050001'],
+    ];
+
+    public function __construct(private DataMapper $dataMapper = new DataMapper())
+    {
+
+    }
+
+    public function proponi(Dichiarazione $dichiarazione, QuadriDichiarazione $redditi, QuadriDichiarazione $quadri): void
+    {
+        $pf = fn(string $codice) => $redditi->haCampo(ltrim($codice, '-')) ? $redditi->getImporto(ltrim($codice, '-'), 1) * (str_starts_with($codice, '-') ? -1 : 1) : 0;
+        $rigo = fn(int $numero, int $colonna = 1) => $quadri->getImporto(sprintf('PL%03d%03d', $numero, $colonna), 1);
+        // le colonne che lo schema non prevede per il rigo (es. l'imposta dovuta del rigo 310) non sono nel catalogo
+        $proponi = function (int $numero, int $colonna, int|string|null $valore) use ($quadri): void {
+            $codice = sprintf('PL%03d%03d', $numero, $colonna);
+            if ($quadri->haCampo($codice)) {
+                $quadri->proponi($codice, (($valore === 0) || ($valore === '')) ? null : $valore, 1);
+            }
+        };
+        foreach (self::RIGHI as $numero => $codici) {
+            $proponi($numero, 1, array_sum(array_map($pf, $codici)));
+        }
+        $proponi(6, 3, $pf('RB010014') + $pf('RL010007'));
+        $proponi(6, 4, $pf('RB010015'));
+        $proponi(6, 5, $pf('RB010016') + $pf('RL010008'));
+        // detrazioni della sezione III-C del quadro RP (rigo RN15) per voce: arredo, giovani coppie, IVA, il resto (pace contributiva e colonnine)
+        $arredo = (int) round(0.5 * ($redditi->getImporto('RP057003', 1) + $redditi->getImporto('RP057006', 1)));
+        $giovani = (int) round(0.5 * $redditi->getImporto('RP058003', 1));
+        $iva = (int) round(0.5 * $redditi->getImporto('RP059003', 1));
+        $proponi(30, 1, $arredo);
+        $proponi(32, 1, $giovani);
+        $proponi(33, 1, $iva);
+        $proponi(40, 1, max(0, $pf('RN015001') - $arredo - $giovani - $iva));
+        // redditi diversi dai precedenti: il reddito complessivo meno i redditi dei righi da 1 a 4 e dell'abitazione principale (rigo 7)
+        // redditi del quadro M con l'opzione per la tassazione ordinaria (rigo 8): reddito e casella dell'opzione per rigo del PF
+        $ordinaria = 0;
+        foreach ($redditi->getModuli() as $modulo) {
+            foreach (['RM001003' => 'RM001007', 'RM002003' => 'RM002005', 'RM003003' => 'RM003004', 'RM004001' => 'RM004002', 'RM005003' => 'RM005006', 'RM031003' => 'RM031007', 'RM037001' => 'RM037006'] as $reddito => $opzione) {
+                $ordinaria += $redditi->get($opzione, $modulo) !== null ? $redditi->getImporto($reddito, $modulo) : 0;
+            }
+        }
+        $proponi(8, 1, $ordinaria);
+        $proponi(5, 1, max(0, $rigo(11) - $rigo(1) - $rigo(2) - $rigo(3) - $rigo(4) - $rigo(7) - $ordinaria));
+        $this->proponiCreditoEstero($redditi, $quadri);
+        // acconto IRPEF 2026: reddito complessivo e rigo differenza ricalcolati (righi 138 e 139) nei casi particolari del rigo RN61
+        if ($redditi->get('RN061001', 1) !== null) {
+            $proponi(138, 1, $pf('RN061002'));
+            $proponi(139, 1, $pf('RN061004'));
+        }
+
+        // liquidazione delle imposte (par. 19.26)
+        $soggetto = $dichiarazione->soggetto;
+        $anno = $dichiarazione->anno;
+        $irpef = $rigo(60) - $rigo(61) - $rigo(62) + $rigo(64) - $rigo(69) + $rigo(70) - $rigo(66) + $rigo(67);
+        $regionale = $rigo(72) - $rigo(73) - $rigo(74);
+        $comunale = $rigo(75) - $rigo(76) - $rigo(77);
+        $cedolare = $pf('LC001012') - $pf('LC001013');
+        $crediti = [];
+        foreach ([91 => $irpef, 92 => $regionale, 93 => $comunale, 99 => $cedolare] as $numero => $importo) {
+            $this->esito($quadri, $numero, $importo);
+            if ($importo < -self::SOGLIA) {
+                $crediti[$numero] = -$importo;
+            }
+        }
+        $regione = VersamentiRedditi::getCodiceRegioneDomicilio($this->dataMapper, $soggetto, new \DateTimeImmutable($anno . '-01-01'));
+        $comune = VersamentiRedditi::getDomicilio($this->dataMapper, $soggetto, new \DateTimeImmutable($anno . '-01-01'));
+        $comuneAcconto = VersamentiRedditi::getDomicilio($this->dataMapper, $soggetto, new \DateTimeImmutable(($anno + 1) . '-01-01')) ?? $comune;
+        $proponi(92, 1, ($regionale !== 0) && ($regione !== null) ? (string) $regione : null);
+        $proponi(93, 1, $comunale !== 0 ? $comune?->codiceCatastale : null);
+        // acconti 2026 (non dovuti per la dichiarazione del deceduto)
+        $proponi(94, 7, $pf('RN062001'));
+        $proponi(95, 7, $pf('RN062002'));
+        // acconto dell'addizionale comunale 2026: rigo 78 meno rigo 79, dovuto oltre 12 euro (circolare, par. 19.26.11)
+        $accontoComunale = max(0, $rigo(78) - $rigo(79));
+        $accontoComunale = $accontoComunale > self::SOGLIA ? $accontoComunale : 0;
+        $proponi(97, 1, $accontoComunale > 0 ? $comuneAcconto?->codiceCatastale : null);
+        $proponi(97, 7, $accontoComunale);
+        $proponi(100, 7, $pf('LC002001'));
+        $proponi(101, 7, $pf('LC002002'));
+        // imposta sostitutiva dei premi di risultato (trattenuta dal sostituto) e delle mance (da versare con l'F24)
+        $premi = $pf('RX005001');
+        $proponi(98, $premi > self::SOGLIA ? 7 : 6, $premi);
+        $debitiSostitutive = $this->proponiSostitutive($redditi, $proponi);
+
+        // credito: compensazione con l'F24 fino all'importo del quadro I (tutto con la casella), il resto rimborsato dal sostituto
+        $compensazione = $quadri->get('QI001002', 1) !== null ? array_sum($crediti) : $quadri->getImporto('QI001001', 1);
+        $totaleF24 = 0;
+        foreach ($crediti as $numero => $credito) {
+            $f24 = min($credito, $compensazione);
+            $compensazione -= $f24;
+            $totaleF24 += $f24;
+            $proponi($numero, 4, $f24);
+            $proponi($numero, 5, $credito - $f24);
+            $proponi(match ($numero) {
+                91 => 501,
+                92 => 502,
+                93 => 503,
+                99 => 504,
+            }, 4, $f24);
+        }
+        $proponi(502, 3, ($quadri->getImporto('PL502004', 1) > 0) && ($regione !== null) ? (string) $regione : null);
+        $proponi(503, 3, $quadri->getImporto('PL503004', 1) > 0 ? $comune?->codiceCatastale : null);
+        $proponi(545, 4, $totaleF24 + $quadri->getImporto('PL507004', 1) + $quadri->getImporto('PL510004', 1) + $quadri->getImporto('PL513004', 1)
+                + $quadri->getImporto('PL516004', 1) + $quadri->getImporto('PL517004', 1) + $quadri->getImporto('PL520004', 1) + $quadri->getImporto('PL521004', 1)
+                + $quadri->getImporto('PL522004', 1) + $quadri->getImporto('PL523004', 1) + $quadri->getImporto('PL527004', 1));
+        $proponi(545, 6, $debitiSostitutive);
+        // senza sostituto: acconti compensati internamente con i crediti (righi da 141 a 143, par. 18.8.4)
+        $compensati = $dichiarazione->senzaSostituto ? self::getVersamentiSenzaSostituto($quadri)['compensati'] : [];
+        foreach ([141, 142, 143] as $numero) {
+            $proponi($numero, 1, $compensati[$numero] ?? 0);
+        }
+    }
+
+    /**
+     * Modello 730 dei dipendenti senza sostituto (circolare, par. 18.8): saldo
+     * contabile dei crediti (colonna 3 dei righi 91, 92, 93 e 99) meno i
+     * debiti di luglio (colonna 7 dei righi da 91 a 94 e da 96 a 100); se a
+     * debito, si imputa alle imposte nell'ordine addizionale comunale, acconto
+     * dell'addizionale comunale, addizionale regionale, IRPEF, primo acconto
+     * IRPEF, acconto della tassazione separata, imposta sostitutiva, cedolare
+     * secca e suo primo acconto (righi da 231 a 239 per l'F24); i secondi
+     * acconti (righi 95 e 101) si versano a novembre (righi 244 e 245); il
+     * resto degli acconti è compensato internamente con i crediti (righi da
+     * 141 a 143). Se a credito, oltre 12 euro lo rimborsa l'Agenzia (rigo
+     * 164).
+     *
+     * @return array{righi: array<int, int>, saldoF24: int, accontoF24: int, rimborsoAgenzia: int, compensati: array<int, int>}
+     */
+    public static function getVersamentiSenzaSostituto(QuadriDichiarazione $quadri): array
+    {
+        $q = fn(int $rigo, int $colonna) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
+        // crediti della colonna 3 meno la parte in compensazione con il quadro I (colonna 4)
+        $saldo = $q(91, 3) + $q(92, 3) + $q(93, 3) + $q(99, 3) - $q(91, 4) - $q(92, 4) - $q(93, 4) - $q(99, 4);
+        foreach ([91, 92, 93, 94, 96, 97, 98, 99, 100] as $rigo) {
+            $saldo -= $q($rigo, 7);
+        }
+        $residuo = $saldo < 0 ? -$saldo : 0;
+        $f24 = [];
+        foreach ([93, 97, 92, 91, 94, 96, 98, 99, 100] as $rigo) {
+            $f24[$rigo] = min($q($rigo, 7), $residuo);
+            $residuo -= $f24[$rigo];
+        }
+        $righi = [231 => $f24[91], 232 => $f24[92], 233 => $f24[93], 234 => $f24[94], 235 => $f24[96], 236 => $f24[97], 237 => $f24[98], 238 => $f24[99], 239 => $f24[100],
+            244 => $q(95, 7), 245 => $q(101, 7)];
+        return [
+            'righi' => $righi,
+            'saldoF24' => $saldo < 0 ? -$saldo : 0,
+            'accontoF24' => $q(95, 7) + $q(101, 7),
+            'rimborsoAgenzia' => $saldo > self::SOGLIA ? $saldo : 0,
+            'compensati' => [141 => $q(94, 7) - $f24[94], 142 => $q(97, 7) - $f24[97], 143 => $q(100, 7) - $f24[100]],
+        ];
+    }
+
+    /**
+     * Risultato della liquidazione (righi da 161 a 166 del 730-3, par.
+     * 19.26.1): per ogni contribuente il saldo contabile degli importi da
+     * trattenere (righi 91, 92, 93, 96, 97, 98 e 99 e prime rate di acconto
+     * dei righi 94 e 100) meno i crediti da rimborsare (colonna 5); nella
+     * congiunta il credito dell'uno paga prima il debito dell'altro. Le
+     * seconde rate di acconto (righi 95 e 101) si trattengono a novembre.
+     * Senza sostituto il debito si versa con l'F24 e il credito lo rimborsa
+     * l'Agenzia. Le imposte sostitutive a debito (rigo 545, colonna 6) si
+     * versano con l'F24.
+     *
+     * @return array{trattenuto: int, secondaRata: int, rimborsato: int, versareF24: int, accontoF24: int, rimborsoAgenzia: int, sostitutiveF24: int}
+     */
+    public static function getRisultato(QuadriDichiarazione $dichiarante, ?QuadriDichiarazione $coniuge = null, bool $senzaSostituto = false): array
+    {
+        if ($senzaSostituto) {
+            $versamenti = self::getVersamentiSenzaSostituto($dichiarante);
+            return ['trattenuto' => 0, 'secondaRata' => 0, 'rimborsato' => 0, 'versareF24' => $versamenti['saldoF24'], 'accontoF24' => $versamenti['accontoF24'],
+                'rimborsoAgenzia' => $versamenti['rimborsoAgenzia'], 'sostitutiveF24' => $dichiarante->getImporto('PL545006', 1)];
+        }
+        $saldo = 0;
+        $seconda = 0;
+        $sostitutive = 0;
+        foreach (array_filter([$dichiarante, $coniuge]) as $quadri) {
+            $q = fn(int $rigo, int $colonna) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
+            foreach ([91, 92, 93, 96, 97, 98, 99, 94, 100] as $rigo) {
+                $saldo += $q($rigo, 7);
+            }
+            foreach ([91, 92, 93, 99] as $rigo) {
+                $saldo -= $q($rigo, 5);
+            }
+            $seconda += $q(95, 7) + $q(101, 7);
+            $sostitutive += $q(545, 6);
+        }
+        return [
+            'trattenuto' => $saldo > 0 ? $saldo : 0,
+            'secondaRata' => $seconda,
+            'rimborsato' => $saldo < 0 ? -$saldo : 0,
+            'versareF24' => 0,
+            'accontoF24' => 0,
+            'rimborsoAgenzia' => 0,
+            'sostitutiveF24' => $sostitutive,
+        ];
+    }
+
+    /**
+     * Riepilogo per la scheda della dichiarazione (importi non nulli).
+     *
+     * @return array<string, int>
+     */
+    public static function getRiepilogo(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null, bool $senzaSostituto = false): array
+    {
+        $q = fn(int $rigo, int $colonna = 1) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
+        $esito = fn(int $rigo) => $q($rigo, 7) + $q($rigo, 6) - $q($rigo, 3) - $q($rigo, 2);
+        $risultato = self::getRisultato($quadri, $coniuge, $senzaSostituto);
+        $righi = [
+            'Reddito complessivo (730-3, rigo 11)' => $q(11),
+            'Imposta lorda (rigo 16)' => $q(16),
+            'Detrazioni e crediti (rigo 48)' => $q(48),
+            'Imposta netta (rigo 50)' => $q(50),
+            'Ritenute (rigo 59)' => $q(59),
+            'Differenza (rigo 60)' => $q(60),
+            'IRPEF a debito (+) o a credito (-) (rigo 91)' => $esito(91),
+            'Addizionale regionale (rigo 92)' => $esito(92),
+            'Addizionale comunale (rigo 93)' => $esito(93),
+            'Acconto IRPEF 2026, prima e seconda rata (righi 94 e 95)' => $q(94, 7) + $q(95, 7),
+            'Acconto addizionale comunale 2026 (rigo 97)' => $q(97, 7),
+            'Cedolare secca (rigo 99)' => $esito(99),
+            'Imposta sostitutiva premi di risultato (rigo 98)' => $q(98, 7),
+            ($coniuge === null ? '' : 'Con il coniuge: ') . 'trattenuto in busta paga, saldo e primo acconto (rigo 161)' => $risultato['trattenuto'],
+            ($coniuge === null ? '' : 'Con il coniuge: ') . 'trattenuto a novembre, secondo acconto (rigo 161)' => $risultato['secondaRata'],
+            ($coniuge === null ? '' : 'Con il coniuge: ') . 'rimborsato in busta paga (rigo 163)' => $risultato['rimborsato'],
+            'Da versare con l\'F24 a giugno, senza sostituto (rigo 162)' => $risultato['versareF24'],
+            'Da versare con l\'F24 a novembre, secondo acconto, senza sostituto (rigo 162)' => $risultato['accontoF24'],
+            'Rimborsato dall\'Agenzia delle Entrate, senza sostituto (rigo 164)' => $risultato['rimborsoAgenzia'],
+            'Imposte sostitutive da versare con l\'F24 (rigo 165)' => $risultato['sostitutiveF24'],
+        ];
+        return array_filter($righi, fn(int $importo) => $importo !== 0);
+    }
+
+    /**
+     * Credito per le imposte pagate all'estero (rigo 145 del 730-3): per
+     * anno di produzione del reddito il credito utilizzato (rigo RN29 del PF)
+     * e la sua ripartizione per Stato, in proporzione all'imposta estera
+     * entro il limite della quota di imposta lorda (colonna 11 dei righi CE);
+     * due Stati per rigo, gli altri anni e Stati nei moduli successivi.
+     */
+    private function proponiCreditoEstero(QuadriDichiarazione $redditi, QuadriDichiarazione $quadri): void
+    {
+        $totale = $redditi->getImporto('RN029002', 1);
+        $stati = [];
+        foreach ($redditi->getModuli() as $modulo) {
+            for ($rigo = 1; $rigo <= 3; $rigo++) {
+                $limite = $redditi->getImporto(sprintf('CE%03d011', $rigo), $modulo);
+                $stato = $redditi->get(sprintf('CE%03d001', $rigo), $modulo);
+                if (($limite > 0) && ($stato !== null)) {
+                    $anno = (int) $redditi->get(sprintf('CE%03d002', $rigo), $modulo);
+                    $chiave = $anno . '|' . str_pad($stato, 3, '0', STR_PAD_LEFT);
+                    $stati[$chiave] = ($stati[$chiave] ?? 0) + $limite;
+                }
+            }
+        }
+        $somma = array_sum($stati);
+        if (($totale <= 0) || ($somma <= 0)) {
+            return;
+        }
+        $perAnno = [];
+        $assegnato = 0;
+        $ultima = array_key_last($stati);
+        foreach ($stati as $chiave => $limite) {
+            [$anno, $stato] = explode('|', $chiave);
+            $credito = $chiave === $ultima ? $totale - $assegnato : (int) round($totale * $limite / $somma);
+            $assegnato += $credito;
+            $perAnno[$anno][$stato] = $credito;
+        }
+        $modulo = 1;
+        foreach ($perAnno as $anno => $crediti) {
+            foreach (array_chunk($crediti, 2, true) as $coppia) {
+                $quadri->proponi('PL145001', (string) $anno, $modulo);
+                $quadri->proponi('PL145002', array_sum($crediti), $modulo);
+                $colonna = 3;
+                foreach ($coppia as $stato => $credito) {
+                    $quadri->proponi(sprintf('PL145%03d', $colonna), (string) $stato, $modulo);
+                    $quadri->proponi(sprintf('PL145%03d', $colonna + 1), $credito ?: null, $modulo);
+                    $colonna += 2;
+                }
+                $modulo++;
+            }
+        }
+    }
+
+    /**
+     * Imposte sostitutive del 730-3 (righi da 301 a 323, circolare par.
+     * 19.27) dai righi RW, RT, RM e RX del PF: imposta dovuta, eccedenza
+     * della dichiarazione precedente al netto della parte compensata,
+     * acconti versati, debito e credito, eccedenza di versamento, credito
+     * in compensazione e rimborso; acconti 2026 di IVIE, IVAFE e imposta
+     * sulle cripto-attività come per l'IRPEF; debiti e crediti nei righi
+     * per l'F24 (da 507 a 529).
+     *
+     * @return int totale dei debiti da versare con l'F24
+     */
+    private function proponiSostitutive(QuadriDichiarazione $redditi, \Closure $proponi): int
+    {
+        $pf = fn(string $codice) => $redditi->haCampo($codice) ? $redditi->getImporto($codice, 1) : 0;
+        // rigo del 730-3 => [imposta dovuta, eccedenza precedente, compensata, acconti versati, rigo RX, rigo F24]
+        $imposte = [
+            301 => ['RW008001', 'RW008002', 'RW008003', 'RW008004', 'RX027', 507],
+            304 => ['RW007001', 'RW007002', 'RW007003', 'RW007004', 'RX025', 510],
+            307 => ['RW006001', 'RW006002', 'RW006003', 'RW006004', 'RX026', 513],
+            310 => [null, null, null, null, 'RX007', 516],
+            311 => [null, null, null, null, 'RX006', 517],
+            312 => [null, null, null, null, 'RX008', 518],
+            313 => [null, null, null, null, 'RX009', 519],
+            314 => [null, null, null, null, 'RX014', 520],
+            315 => [null, null, null, null, 'RX017', 521],
+            316 => [null, null, null, null, 'RX016', 522],
+            317 => ['RM037007', 'RM037002', 'RM037003', 'RM037004', 'RX018', 523],
+            320 => [null, null, null, null, 'RX019', 526],
+            321 => ['RT064001+RT074001', 'RT111001', 'RT111002', null, 'RX020', 527],
+            322 => ['RT090001', 'RT112001', null, null, 'RX021', 528],
+            323 => [null, null, null, null, 'RX011', 529],
+        ];
+        $debiti = 0;
+        foreach ($imposte as $rigo => [$dovuta, $eccedenza, $compensata, $acconti, $rx, $f24]) {
+            $somma = fn(?string $codici) => $codici === null ? 0 : array_sum(array_map($pf, explode('+', $codici)));
+            $debito = $pf($rx . '001');
+            $credito = $pf($rx . '002');
+            $proponi($rigo, 1, $somma($dovuta));
+            $proponi($rigo, 2, max(0, $somma($eccedenza) - $somma($compensata)));
+            $proponi($rigo, 3, $somma($acconti));
+            $proponi($rigo, 4, $debito);
+            $proponi($rigo, 5, $credito);
+            $proponi($rigo, 6, $pf($rx . '003'));
+            $proponi($rigo, 7, $pf($rx . '005'));
+            $proponi($rigo, 8, $pf($rx . '004'));
+            $proponi($f24, 4, $pf($rx . '005'));
+            $proponi($f24, 6, $debito);
+            $debiti += $debito;
+        }
+        // acconti 2026 di IVIE, IVAFE e imposta sulle cripto-attività (righi 302-303, 305-306, 308-309 e F24 508-509, 511-512, 514-515)
+        $dovute = \Dichiarativi\Application\Services\Redditi\PropostaEsteri::getImposteDovute($redditi);
+        foreach (['cripto' => [302, 508], 'ivie' => [305, 511], 'ivafe' => [308, 514]] as $tipo => [$rigo, $f24]) {
+            [$primo, $secondo] = VersamentiRedditi::acconti((float) $dovute[$tipo], false);
+            $proponi($rigo, 4, (int) $primo);
+            $proponi($rigo + 1, 4, (int) $secondo);
+            $proponi($f24, 6, (int) $primo);
+            $proponi($f24 + 1, 6, (int) $secondo);
+            $debiti += (int) $primo + (int) $secondo;
+        }
+        return $debiti;
+    }
+
+    /**
+     * Colonne 2, 3, 6 e 7 del rigo dell'imposta dal suo saldo (positivo a
+     * debito, negativo a credito).
+     */
+    private function esito(QuadriDichiarazione $quadri, int $numero, int $importo): void
+    {
+        $colonna = match (true) {
+            $importo > self::SOGLIA => 7,
+            $importo > 0 => 6,
+            $importo < -self::SOGLIA => 3,
+            $importo < 0 => 2,
+            default => null,
+        };
+        foreach ([2, 3, 6, 7] as $altra) {
+            $quadri->proponi(sprintf('PL%03d%03d', $numero, $altra), $altra === $colonna ? abs($importo) : null, 1);
+        }
+    }
+}

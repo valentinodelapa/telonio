@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:cm="urn:www.agenziaentrate.gov.it:specificheTecniche:common" xmlns:sc="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:common" xmlns:sce="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:sce" targetNamespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:sce" elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.0">
+	<xs:annotation>
+		<xs:documentation xml:lang="it"><![CDATA[
+			Versione 1.0 - 16/02/2026
+		]]></xs:documentation>
+	</xs:annotation>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:common" schemaLocation="../../common/fornitura_v4.xsd"/>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:common" schemaLocation="../../common/datiFiscali_v5.xsd"/>
+	<xs:complexType name="Scelte_Type">
+		<xs:sequence>
+			<xs:element name="Scelta5PerMille" type="sce:Scelta5PerMille_Type" minOccurs="0"/>
+			<xs:element name="Scelta8PerMille" type="sce:Scelta8PerMille_Type" minOccurs="0"/>
+			<xs:element name="Scelta2PerMille" type="sce:Scelta2PerMille_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Scelta5PerMille_Type">
+		<xs:sequence>
+			<xs:element name="SostegnoVolontariatoNonLucrative" type="sc:Firma_Type" minOccurs="0"/>
+			<xs:element name="RicercaScientifica" type="sc:Firma_Type" minOccurs="0"/>
+			<xs:element name="RicercaSanitaria" type="sc:Firma_Type" minOccurs="0"/>
+			<xs:element name="BeniCulturaliPaesaggistici" type="sc:Firma_Type" minOccurs="0"/>
+			<xs:element name="SostegnoSocialeComune" minOccurs="0">
+				<xs:complexType>
+					<xs:sequence>
+						<xs:element name="Firma" type="cm:DatoCB_Type"/>
+					</xs:sequence>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="SostegnoAssociazioniSportive" type="sc:Firma_Type" minOccurs="0"/>
+			<xs:element name="SostegnoEntiAreeProtette" type="sc:Firma_Type" minOccurs="0"/>
+			<xs:element name="SceltaNonEffetuata" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Anomalia" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="FlagAnomaliaCFbeneficiario" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Scelta8PerMille_Type">
+		<xs:sequence>
+			<xs:element name="Stato" type="sce:Stato_Type" minOccurs="0"/>
+			<xs:element name="ChiesaCattolica" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="UnioneChieseCristianeAvventiste7giorno" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="AssembleeDiDioInItalia" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="UnioneDelleChieseMetodisteValdesi" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="ChiesaEvangelicaLuteranaInItalia" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="UnioneComunitaEbraicheItaliane" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="SacraArcidiocesiOrtodossaEsarcato" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="ChiesaApostolicaItalia" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="UnioneCristianaEvangelicaBattista" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="UnioneBuddhistaItaliana" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="UnioneInduistaItaliana" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="IstitutoBuddistaIbisg" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="ChiesaInghilterraItalia" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="SceltaNonEffettuata" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Anomalia" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Scelta2PerMille_Type">
+		<xs:sequence>
+			<xs:element name="Codice" type="cm:DatoAN_Type" minOccurs="0"/>
+			<xs:element name="Firma" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="SceltaNonEffettuata" type="cm:DatoCB_Type" minOccurs="0"/>
+			<xs:element name="Anomalia" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoN1_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+		</xs:sequence>
+	</xs:complexType>
+	<xs:complexType name="Scelta2PerMilleAssCult_Type">
+		<xs:complexContent>
+			<xs:extension base="sc:Firma_Type">
+				<xs:sequence>
+					<xs:element name="SceltaNonEffettuata" type="cm:DatoCB_Type" minOccurs="0"/>
+					<xs:element name="Anomalia" minOccurs="0">
+						<xs:simpleType>
+							<xs:restriction base="cm:DatoN1_Type">
+								<xs:enumeration value="1"/>
+								<xs:enumeration value="2"/>
+								<xs:enumeration value="4"/>
+								<xs:enumeration value="5"/>
+							</xs:restriction>
+						</xs:simpleType>
+					</xs:element>
+				</xs:sequence>
+			</xs:extension>
+		</xs:complexContent>
+	</xs:complexType>
+	<xs:complexType name="Stato_Type">
+		<xs:sequence>
+			<xs:element name="Codice" minOccurs="0">
+				<xs:simpleType>
+					<xs:restriction base="cm:DatoAN_Type">
+						<xs:enumeration value="1"/>
+						<xs:enumeration value="2"/>
+						<xs:enumeration value="3"/>
+						<xs:enumeration value="4"/>
+						<xs:enumeration value="5"/>
+						<xs:enumeration value="6"/>
+					</xs:restriction>
+				</xs:simpleType>
+			</xs:element>
+			<xs:element name="Firma" type="cm:DatoCB_Type" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
+</xs:schema>

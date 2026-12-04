@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:cm="urn:www.agenziaentrate.gov.it:specificheTecniche:common" xmlns:m730="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:730" targetNamespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:730" elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.0">
+	<xs:annotation>
+		<xs:documentation xml:lang="it"><![CDATA[
+			Versione 1.0 - 16/02/2026
+		]]></xs:documentation>
+	</xs:annotation>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:common" schemaLocation="../../common/fornitura_v4.xsd"/>
+	<xs:include schemaLocation="documento730_2026_v1.xsd"/>
+	<xs:element name="Fornitura730-4">
+		<xs:complexType>
+			<xs:sequence>
+				<xs:element name="Intestazione">
+					<xs:complexType>
+						<xs:sequence>
+							<xs:element name="CodiceFornitura" type="cm:DatoAN_Type" fixed="M7326"/>
+							<xs:element name="TipoFornitore" type="cm:DatoNP_Type" fixed="13"/>
+							<xs:element name="Protocollo">
+								<xs:simpleType>
+									<xs:restriction base="cm:DatoAN_Type">
+										<xs:length value="17"/>
+									</xs:restriction>
+								</xs:simpleType>
+							</xs:element>
+							<xs:element name="Annullamento" type="cm:DatoCB_Type" minOccurs="0"/>
+							<xs:element name="TotaleDocumenti" type="cm:DatoNP_Type" minOccurs="0"/>
+							<xs:element name="SpazioServizioTelematico" minOccurs="0">
+								<xs:simpleType>
+									<xs:restriction base="cm:DatoAN_Type"/>
+								</xs:simpleType>
+							</xs:element>
+						</xs:sequence>
+					</xs:complexType>
+				</xs:element>
+				<xs:element name="Documento_730-4" maxOccurs="unbounded">
+					<xs:complexType>
+						<xs:complexContent>
+							<xs:extension base="m730:Documento_730-4">
+								<xs:sequence>
+									<xs:element name="DatiServizioTelematico" minOccurs="0">
+										<xs:simpleType>
+											<xs:restriction base="cm:DatoAN_Type">
+												<xs:maxLength value="23"/>
+											</xs:restriction>
+										</xs:simpleType>
+									</xs:element>
+								</xs:sequence>
+							</xs:extension>
+						</xs:complexContent>
+					</xs:complexType>
+				</xs:element>
+			</xs:sequence>
+		</xs:complexType>
+	</xs:element>
+</xs:schema>

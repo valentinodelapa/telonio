@@ -21,7 +21,10 @@ autonomo, le provvigioni e i redditi diversi, dalle ritenute operate
 registrate in Contabilità e dai versamenti in Deleghe. Dalla 0.19 gestisce
 anche il modello **Redditi Enti non commerciali 2026** e l'IRAP degli
 enti (quadro IE), con l'attività commerciale separata dai conti della
-contabilità dell'ente.
+contabilità dell'ente. Dalla 0.23 gestisce anche il **modello 730/2026**
+presentato al professionista abilitato, calcolato con il motore del
+modello Redditi PF, con il prospetto di liquidazione 730-3, il 730-4 per il
+sostituto e il file XML.
 
 Il contribuente è il soggetto dell'Anagrafica; partita IVA, natura
 giuridica, codice ATECO, regime e periodicità IVA si leggono dai dati
@@ -1522,6 +1525,114 @@ XSD (verificato nei test).
   e acconti 3812 e 3813 (100 per cento, 40/60 o 50/50 per i soggetti ISA;
   nessun acconto fino a 20,66 euro, 51,65 per le società di persone).
 
+## Modello 730
+
+Il 730/2026 (redditi 2025) presentato al professionista abilitato che
+presta l'assistenza fiscale e appone il visto di conformità. Si crea dalla
+scheda del contribuente per le persone fisiche senza partita IVA (i
+redditi d'impresa e di lavoro autonomo abituale vanno nel Redditi PF).
+
+### Catalogo dei campi e schema (`TabelleRiferimento\LettoreSpecifiche730`)
+
+Le specifiche tecniche del 730 (fornitura XML "73026", allegato A del
+provvedimento del 27 febbraio 2026) non danno un codice ai campi né la
+corrispondenza degli elementi con i righi del modello. Il catalogo si
+ricava dallo schema XSD ufficiale (sorgente `xsd-730-2026`) con la
+corrispondenza `Database/sorgenti/mappa-730-2026.csv`, costruita sul
+modello in PDF: per ogni gruppo dello schema sotto `DatiContabili`
+(`*` vale per `PrimoModulo` e per i moduli successivi) i righi del modello
+(uno per occorrenza dei gruppi ripetuti; `E57+2` per la seconda occorrenza
+sullo stesso rigo dalla colonna 3) e le colonne, in ordine o per nome
+(`Reddito=3`); il gruppo più specifico vale per ogni dato.
+
+I codici seguono il modello: `Q`, la lettera del quadro, il rigo e la
+colonna (rigo C14 colonna 5 = `QC014005`; colonne con la lettera come
+`08A`), `FA` per i familiari a carico come nel Redditi PF, `PL` e il numero
+del rigo per il prospetto di liquidazione 730-3 (`PL060001` = rigo 60,
+"Differenza"; la colonna 1 è sempre della persona della dichiarazione).
+Le caselle senza rigo hanno il rigo 0 (`QC000001` casi particolari,
+`QE000001` rateazione, `QE000002` riordino delle detrazioni).
+`xml-730-2026.csv` ha per ogni codice il percorso XML nel primo modulo e
+quello nei moduli successivi. `sisma specifiche-dichiarativi
+--modello=730` scarica gli schemi e rigenera le sorgenti; il prospetto
+rideterminato del 730 integrativo e le annotazioni non sono nel catalogo.
+
+### Proposta con il motore del Redditi PF (`Modello730\Proposta730`)
+
+Nei casi in cui si può usare il 730 i due modelli hanno le stesse regole e
+righi quasi uguali (il quadro E ricalca il quadro RP, A e B i quadri RA e
+RB, C il quadro RC). La proposta:
+
+1. porta i valori inseriti a mano nel 730 in una dichiarazione Redditi PF
+   dello stesso contribuente e anno, in memoria e mai salvata, come valori
+   manuali (`Modello730\Corrispondenze730::versoRedditi`);
+2. completa quella dichiarazione con la proposta del Redditi PF dagli
+   archivi (immobili e contratti, Certificazioni Uniche, familiari,
+   interventi edilizi...) e ne calcola imposte e risultato;
+3. propone i campi del 730 da quelli del PF con la corrispondenza
+   `Database/sorgenti/corrispondenze-730-2026.csv`: righi del 730, righi
+   del PF e colonne (`#valore` per un valore fisso, come il tipo di reddito
+   del rigo D4 che corrisponde al rigo RL5; `a+b` per una somma). I righi
+   compilati del PF occupano in ordine quelli del 730 e passano ai moduli
+   successivi (22 terreni per modulo nel PF, 6 nel 730). Più righe dello
+   stesso rigo del 730 con colonne diverse lo compilano insieme (rigo F3
+   dalle eccedenze di RN36, LC1, RV4 e RV12), con colonne in comune
+   occupano righi nuovi (rigo D4 dai righi RL5, RL6...);
+4. compila il rigo F1 con gli acconti per rata (deleghe con i codici
+   tributo 4033, 4034, 3843, 1840, 1841 e acconti trattenuti con il 730
+   dell'anno prima) e il prospetto di liquidazione.
+
+Avvisa se il PF ha quadri che il 730 non accoglie (impresa, lavoro
+autonomo abituale, partecipazioni).
+
+### Prospetto di liquidazione 730-3 (`Modello730\Liquidazione730`)
+
+Dai righi RN, RV, LC e RX del PF, con le regole della circolare per la
+liquidazione e il controllo del mod. 730/2026 (allegato C, par. 19):
+
+- righi da 1 a 83: redditi, imposta lorda, detrazioni e crediti (il rigo
+  RN15 diviso tra arredo, giovani coppie, IVA e pace contributiva),
+  imposta netta, rigo differenza, eccedenze e acconti, trattamento
+  integrativo e somma che non concorre al reddito, addizionali, cedolare;
+- righi da 91 a 101 (par. 19.26): per ogni imposta il saldo a debito o a
+  credito; fino a 12 euro non si versa (colonna 6) e non si rimborsa
+  (colonna 2); oltre si trattiene (colonna 7) o è a credito (colonna 3),
+  in compensazione con l'F24 fino all'importo del quadro I (colonna 4,
+  tutto con la casella del rigo I1) e il resto rimborsato (colonna 5);
+  codice della regione e catastale del comune del domicilio fiscale;
+  acconti IRPEF, di addizionale comunale e di cedolare 2026; imposta
+  sostitutiva dei premi di risultato (rigo 98, trattenuta dal sostituto);
+- righi da 301 a 323: imposte sostitutive da versare con l'F24 (mance,
+  IVIE, IVAFE e cripto-attività con gli acconti 2026, redditi di capitale
+  di fonte estera, plusvalenze e le altre dei quadri M e T) dai righi RW,
+  RT, RM e RX del PF;
+- righi da 501 a 545: crediti per l'F24;
+- risultato (righi da 161 a 166, nella scheda): trattenuto in busta paga
+  (saldo e primo acconto, secondo acconto a novembre) o rimborsato; senza
+  sostituto, da versare con l'F24 o rimborsato dall'Agenzia; nella
+  congiunta il credito dell'uno riduce il debito dell'altro.
+
+Con la congiunta e i righi differenza di segno opposto l'acconto IRPEF si
+calcola sulla somma (par. 19.26.9): la proposta lo segnala da verificare.
+
+### Frontespizio, congiunta, controlli e file (`Telematico\Generatore730`)
+
+Nel frontespizio: sostituto d'imposta che effettua il conguaglio
+(dall'Anagrafica, con la sede) o casella dei dipendenti senza sostituto,
+730 del coniuge nella dichiarazione congiunta (sulla dichiarazione del
+dichiarante: ognuno ha i propri quadri e il proprio 730-3), data di
+consegna del 730, professionista del visto, scelte dell'otto, cinque e due
+per mille. I controlli chiedono questi dati e le colonne obbligatorie dei
+righi dei terreni e dei fabbricati.
+
+Il file XML (`73026`, valido rispetto allo schema ufficiale) ha il
+dichiarante e, nella congiunta, il coniuge (`DichiarazioneCon`), il
+sostituto, il professionista come soggetto che presta l'assistenza (che è
+anche il fornitore), il 730-4 per il sostituto con gli importi da
+trattenere e da rimborsare dei righi da 91 a 101 (senza, con la casella
+di assenza, se non ce ne sono o senza sostituto) e gli esiti contabili del
+conguaglio. Il 730 del coniuge non si trasmette da solo.
+
 ## Certificazione Unica e modello 770
 
 Per le aziende sostituti d'imposta (ritenute d'acconto operate nell'anno,
@@ -1603,6 +1714,23 @@ Le ritenute si versano mese per mese dalla Contabilità: le due
 dichiarazioni non hanno versamenti né crediti propri.
 
 ## Fixture
+
+- **modelli 730/2026** (`Modello730Demo2025Fixture`), con il visto e la
+  trasmissione del dott. Marini (studio in sede operativa, domicilio del
+  730-4): Luca Marino, due rapporti a tempo determinato consecutivi con
+  due Certificazioni Uniche (rigo C14 con 8.773 euro di redditi, 265
+  giorni, somma che non concorre al reddito di 493 euro), senza sostituto;
+  Marco Ferrara, dipendente di Alfa Consulting (sostituto per il
+  conguaglio), e la moglie Giulia Rizzo, pensionata, con la dichiarazione
+  congiunta e le spese sanitarie di Marco inserite a mano nel rigo E1;
+  Elena Bruno, dipendente di Alfa Consulting con metà di un terreno
+  (quadro A), abitazione principale e appartamento locato con la cedolare
+  secca (quadro B), relazione occasionale (rigo D5), figlio a carico, bonus
+  edilizi, mobili e risparmio energetico, spese di istruzione e contributi
+  inseriti a mano (quadro E), conto in Svizzera con gli interessi a
+  tassazione ordinaria e il credito per l'imposta estera (righi M31 e G4),
+  azioni statunitensi con i dividendi e una plusvalenza (righi M31, T11 e
+  T12), IVAFE (quadro W);
 
 - **Alfa Consulting S.r.l.** (mensile): esercizio 2025 con prestazioni al
   22% e alla PA in scissione dei pagamenti, acquisto di macchine d'ufficio
@@ -1817,6 +1945,13 @@ dei moduli devono essere dello stesso studio.
 
 ## Fonti
 
+- modello 730/2026 e istruzioni (aggiornate al 28 maggio 2026), specifiche
+  tecniche e schemi XSD (allegato A, versione 1.1) e circolare per la
+  liquidazione e il controllo (allegato C, aggiornata al 12 maggio 2026)
+  del provvedimento del 27 febbraio 2026:
+  <https://www.agenziaentrate.gov.it/portale/730-2026/modello-e-istruzioni-professionisti>,
+  <https://www.agenziaentrate.gov.it/portale/specifiche-tecniche-2026-professionisti>;
+
 - circolari 328/E del 24 dicembre 1997, par. 6.4, e 44/E del 14 maggio 2002,
   par. 3, sulle imprese agricole miste; FAQ 62 dell'Agenzia delle Entrate del 19
   luglio 2019 sulle autofatture degli acquisti dagli esonerati;
@@ -1865,6 +2000,13 @@ dei moduli devono essere dello stesso studio.
   (indirizzi in `Database/sorgenti/modelli.csv`).
 
 ## Da completare
+
+- **modello 730**: posizioni di stampa del 730-3 e di alcune caselle dei
+  quadri (oggi nell'elenco finale della stampa); acconto della congiunta
+  con i righi differenza di segno opposto (solo segnalato); assistenza
+  fiscale del CAF (numero di iscrizione all'albo), 730 integrativo e
+  rettificativo, dati del rappresentante oltre a quelli anagrafici;
+  verifica del file con la procedura di controllo dell'Agenzia;
 
 - **stampa sul modello ufficiale**: posizioni dei campi oggi nell'elenco
   finale (righi con strutture particolari, soprattutto nei quadri RS, RU e

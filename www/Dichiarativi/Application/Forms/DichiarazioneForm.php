@@ -60,7 +60,11 @@ class DichiarazioneForm extends BaseForm
                 ->addFilterFieldMode('finalitaStato', FilterType::isInteger, [], true)
                 ->addFilterFieldMode('cinquePerMille', FilterType::isEnumeration, [], true)
                 ->addFilterFieldMode('beneficiarioCinquePerMille', FilterType::isMaxLimitString, [11], true)
-                ->addFilterFieldMode('duePerMille', FilterType::isMaxLimitString, [3], true);
+                ->addFilterFieldMode('duePerMille', FilterType::isMaxLimitString, [3], true)
+                ->addFilterFieldMode('sostituto', FilterType::isEntity, [], true)
+                ->addFilterFieldMode('senzaSostituto', FilterType::isBoolean)
+                ->addFilterFieldMode('dichiarazioneConiuge', FilterType::isEntity, [], true)
+                ->addFilterFieldMode('dataConsegna', FilterType::isDate, [], true);
     }
 
     #[\Override]
@@ -99,6 +103,20 @@ class DichiarazioneForm extends BaseForm
         }
         if (($dati->vistoCaf !== null) && ((preg_match('/^\d{11}$/', $dati->vistoCaf->codiceFiscale) !== 1) || ($dati->vistoResponsabileCaf === null) || ($dati->vistoResponsabileCaf->isPersonaFisica() === false))) {
             $this->formFilterError->vistoResponsabileCafCustomMessage = 'Indicare il CAF (codice fiscale numerico) e il responsabile dell\'assistenza fiscale (persona fisica).';
+            return false;
+        }
+        // modello 730: sostituto che effettua il conguaglio o dipendente senza sostituto; congiunta con il 730 del coniuge dello stesso anno
+        if (($dati->sostituto !== null) && $dati->senzaSostituto) {
+            $this->formFilterError->senzaSostitutoCustomMessage = 'Con il sostituto d\'imposta che effettua il conguaglio la casella "senza sostituto" non va barrata.';
+            return false;
+        }
+        $coniuge = $dati->dichiarazioneConiuge;
+        if (($coniuge !== null) && (($coniuge->modello !== $this->entity->modello) || ($coniuge->anno !== $this->entity->anno) || ($coniuge->soggetto->id === $this->entity->soggetto->id))) {
+            $this->formFilterError->dichiarazioneConiugeCustomMessage = 'Il 730 del coniuge deve essere dello stesso anno e di un altro contribuente.';
+            return false;
+        }
+        if (($coniuge !== null) && ($dati->senzaSostituto || ($dati->sostituto === null))) {
+            $this->formFilterError->dichiarazioneConiugeCustomMessage = 'La dichiarazione congiunta richiede il sostituto d\'imposta del dichiarante che effettua il conguaglio.';
             return false;
         }
         if (($dati->finalitaStato !== null) && (($dati->ottoPerMille !== OttoPerMille::stato) || (isset(OttoPerMille::getFinalitaStato()[(int) $dati->finalitaStato]) === false))) {

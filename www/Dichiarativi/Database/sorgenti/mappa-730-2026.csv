@@ -1,0 +1,374 @@
+gruppo;righi;colonne
+Familiari/*/Coniuge;FA1;Tipo=1 CodiceFiscale=5 Mesi=6
+Familiari/*/PrimoFiglio;FA2;Tipo=1 CodiceFiscale=5 Mesi=6 PercDetraz=A07 PercDetrazCon=B07 Affidamento=8 MesiDetraz21Anni=10
+Familiari/*/Familiari[];FA3,FA4,FA5;Tipo=1 CodiceFiscale=5 Mesi=6 PercDetraz=A07 PercDetrazCon=B07 Affidamento=8 MesiDetraz21Anni=10
+Familiari/*/FigliAffidoPread;FA7;1
+QuadroA/*/Terreno[];A1,A2,A3,A4,A5,A6;1 2 3 4 5 6 7 8 9 10 11
+QuadroB/*/FabbricatoOrd[];B1,B2,B3,B4,B5;Rendita=1 Utilizzo=2 GiorniPossesso=3 PercPossesso=4 CodiceCanone=5 CanoneLocazione=6 CasiParticolari=7 CasellaContinuazione=8 CodiceComune=9 OpzioneCedolare=11 CasellaCasiPartImu=12 AltriDati=13
+QuadroB/*/FabbricatoAgev;B11;NumeroRigoRiferimento=1 NumModuloRiferimento=2 DatiContratto/DataRegContratto=3 DatiContratto/SerieContratto=4 DatiContratto/NumeroContratto=5 DatiContratto/Sottonumero=05A DatiContratto/CodiceUfficio=6 DatiContratto/IdentificativoContratto=7 CasellaInf30Giorni=8 AnnoDichiarazioneIciImu=9
+QuadroB/*/DatiCin;B12;1 2 3
+QuadroC/*/CasellaCasiParticolari;C0;1
+QuadroC/*/StatoEstero;C0;2
+QuadroC/*/LavoroDipendente[];C1,C2,C3;1 2 3 4
+QuadroC/*/PremiRisultato;C4;TipoLimite=1 ImportoTassazOrdinaria=2 ImportoImpostaSostitutiva=3 RitenuteImpostaSostitutiva=4 Benefit=5 BenefitTassOrdinaria=6 TassazOrdinaria=7 TassazSostitutiva=8 AssenzaRequisiti=9
+QuadroC/*/PeriodoLavoro;C5;1 2
+QuadroC/*/AltriRedditiAssLavDip[];C6,C7,C8;1 2 3
+QuadroC/*/RitenuteLavoroDipendente;C9;RitIrpef=1 RitRita=2
+QuadroC/*/RitenuteLavoroDipendente/RitAddRegionale;C10;1
+QuadroC/*/RitenuteLavoroDipendente/RitAccAddComunale;C11;1
+QuadroC/*/RitenuteLavoroDipendente/RitSaldoAddComunale;C12;1
+QuadroC/*/RitenuteLavoroDipendente/RitAccAddComAnnoPres;C13;1
+QuadroC/*/RiduzionePressioneFiscale;C14;1 2 3 4 5 6 7 8 9 10
+QuadroC/*/CompartoSicurezza;C15;1 2 3
+QuadroC/*/Mance;C16;RedditoSettoreTuristico=1 ImportoTassazOrdinaria=2 ImportoImpostaSostitutiva=3 RitenuteImpostaSostitutiva=4 TassazOrdinaria=5 TassazSostitutiva=6 AssenzaRequisiti=7
+QuadroC/*/ErogazioniNatura;C17;1 2
+QuadroC/*/WelfareAziendale;C18;1
+QuadroD/*/RedditiDiCapitale/Utili;D1;Tipo_Reddito=1 RedditiRitenute/ImportoRedditi=2 RedditiRitenute/ImportoRitenute=4
+QuadroD/*/RedditiDiCapitale/AltriRedditiDiCapitale;D2;TipoReddito=1 RedditiRitenute/ImportoRedditi=2 RedditiRitenute/ImportoRitenute=4
+QuadroD/*/RedditiDiCapitale/LavoroAutonomo;D3;AltriDati=4 TipoReddito=1 RedditiRitenute/ImportoRedditi=2 RedditiRitenute/ImportoRitenute=3
+QuadroD/*/RedditiDiCapitale/RedditiDiversi;D4;CedolareSecca=2 TipoReddito=3 RedditiRitenuteSpese/ImportoRedditi=4 RedditiRitenuteSpese/ImportoRitenute=6 RedditiRitenuteSpese/ImportoSpese=5 CodiceCin=7
+QuadroD/*/RedditiDiCapitale/RedditiDiversiDetraz;D5;AltriDati=5 Tipo_Reddito=1 RedditiRitenuteSpese/ImportoRedditi=2 RedditiRitenuteSpese/ImportoRitenute=4 RedditiRitenuteSpese/ImportoSpese=3
+QuadroE/*/SpeseDetrazioni/CasellaRateazione;E0;1
+QuadroE/*/SpeseDetrazioni/RiordinoNonAutomatizzato;E0;2
+QuadroE/*/SpeseDetrazioni/SpeseDeterminatePatologie;E1;1
+QuadroE/*/SpeseDetrazioni/SpeseSanitarie;E1;2
+QuadroE/*/SpeseDetrazioni/SpeseFamNonACarico;E2;1
+QuadroE/*/SpeseDetrazioni/SpeseSanitarieDisabili;E3;1
+QuadroE/*/SpeseDetrazioni/VeicoliDisabili;E4;1 2
+QuadroE/*/SpeseDetrazioni/AcquistoCaniGuida;E5;1 2
+QuadroE/*/SpeseDetrazioni/SpeseRateizzate;E6;1 2
+QuadroE/*/SpeseDetrazioni/MutuiAbPrincipale;E7;1 2
+QuadroE/*/SpeseDetrazioni/AltreSpese[];E8,E9,E10;1 2
+QuadroE/*/SpeseDetrazioni/SpeseLeasing;E14;1 2 3 4
+QuadroE/*/SpeseDeduzioni/ContributiPrevAss;E21;1
+QuadroE/*/SpeseDeduzioni/AssegnoConiuge;E22;1 2
+QuadroE/*/SpeseDeduzioni/ContributiColf;E23;1
+QuadroE/*/SpeseDeduzioni/ErogazioniIstituzioniReligiose;E24;1
+QuadroE/*/SpeseDeduzioni/SpesePortatoriHandicap;E25;1
+QuadroE/*/SpeseDeduzioni/AltriOneri;E26;1 2
+QuadroE/*/SpeseDeduzioni/DeducibilitaOrdinaria;E27;1 2
+QuadroE/*/SpeseDeduzioni/LavoratoriPrimaOccupazione;E28;1 2
+QuadroE/*/SpeseDeduzioni/FondiInSquilibrioFinanziario;E29;1 2
+QuadroE/*/SpeseDeduzioni/FamiliariACarico;E30;1 2
+QuadroE/*/SpeseDeduzioni/AcquistoCostruzioneAbitLocazione;E32;1 2 3
+QuadroE/*/SpeseDeduzioni/RestituzioneSomme;E33;1 2
+QuadroE/*/SpeseDeduzioni/ErogazioniOnlus;E36;1 2 3 4 5
+QuadroE/*/InterventoRecuperoPatrimonioEdilizio[];E41,E42,E43;Anno=1 Periodo=2 CodiceFiscale=3 CasellaInterventiParticolari=4 CodiceSituazioniParticolari=5 MaggiorazioneSisma=6 Percentuale=7 Rate10=8 Opzione2023=08A Spesa=9 NOrdineImmobile=10
+QuadroE/*/DatiCatastaliRecuperoPatrimonioEdilizio/DatiCatastaliRecuperoPatrimonioEdilizio[];E51,E52;NOrdImmobile=1 Condominio=2 DatiCatastali/CodiceComune=3 DatiCatastali/TerreniUrbano=4 DatiCatastali/SezioneUrbanaComuneCatastale=5 DatiCatastali/Foglio=6 DatiCatastali/Particella/Numeratore=7 DatiCatastali/Particella/Denominatore=07A DatiCatastali/Subalterno=8
+QuadroE/*/DatiCatastaliRecuperoPatrimonioEdilizio/DatiRegistrazioneAccatastamentoRecuperoPatrimonio_Edilizio;E53;NOrdImmobile=1 Condominio=2 EstremiRegistrazioneContratto/DataRegContratto=3 EstremiRegistrazioneContratto/SerieContratto=4 EstremiRegistrazioneContratto/NumeroContratto=5 EstremiRegistrazioneContratto/Sottonumero=05A EstremiRegistrazioneContratto/CodiceUfficio=6 EstremiRegistrazioneContratto/IdentificativoContratto=7 DomandaAccatastamento/Data=8 DomandaAccatastamento/Numero=9 DomandaAccatastamento/ProvinciaUfficio=10
+QuadroE/*/SpesePaceContrRicarica;E56;Codice=1 Anno=2 Importo=3 Percentuale=4 Rata=5 Opzione2023=05A
+QuadroE/*/SpeseArredo[];E57,E57+2;1 2
+QuadroE/*/SpeseArredoGiovani;E58;1 2
+QuadroE/*/IvaAcquistoAbitazione;E59;1 2
+QuadroE/*/InterventoRisparmioEnergetico[];E61,E62;TipoIntervento=1 Anno=2 CasiParticolari=4 RideterminazioneRate=5 Percentuale=6 NumeroRata=7 Opzione2023=07A Spesa=8 MaggiorazioneSisma=9
+QuadroE/*/CanoniLocazione/InquiliniAbitazionePrincipale;E71;Tipologia=1 GiorniPercentuale/Giorni=2 GiorniPercentuale/Percentuale=3 Canone=4
+QuadroE/*/CanoniLocazione/DipendentiTrasferiti;E72;1 2
+QuadroE/*/DatiAltreDetrazioni/SpeseCaniGuida;E81;1
+QuadroE/*/DatiAltreDetrazioni/AltreDetrazioni;E83;1 2
+QuadroF/*/AccontiIrpef;F1;1 2 3 5 6
+QuadroF/*/AltreRitenute;F2;1 2 3 4 5 6 7 8
+QuadroF/*/Eccedenze;F3;1 2 5 6 7 8 9 10 11 12 13 14
+QuadroF/*/EccedenzeOltreAnno;F4;1 2 3 4 5 6 7 8 9
+QuadroF/*/RitenuteAccontiSospesi;F5;1 2 3 4 5 6 7
+QuadroF/*/MisuraAcconti;F6;1 2 3 4 5 6 7 8 9 10 11 12 13 14 15
+QuadroF/*/EsenzioneAddComunale;F7;1 2 3 4
+QuadroF/*/LocazioniBrevi;F8;1
+QuadroF/*/Dati730Integrativo/Rimborso;F9;1 2 3 4
+QuadroF/*/Dati730Integrativo/Credito;F10;1 2 3 4 5 6
+QuadroF/*/Dati730Integrativo/CreditoImpostaSostitutiva;F10;5 6
+QuadroF/*/AccontiAltriDati/ImportiSostituto;F11;1 2
+QuadroF/*/ImportiSostituto;F11;1 2
+QuadroF/*/AccontiAltriDati/EccedenzaVersSaldo;F14;1 2
+QuadroF/*/EccedenzaVersSaldo;F14;1 2
+QuadroF/*/AccontiAltriDati/ImportoEsenteIap;F15;1
+QuadroG/*/CreditiImpostaFabbricati/ResiduoFabbricati;G1;1 2 3
+QuadroG/*/CreditiImpostaFabbricati/CanoniLocazioneNonPercepiti;G2;1
+QuadroG/*/CreditiImpostaFondiPensione;G3;AnnoAnticipazione=1 Reintegro=2 SommaReintegrata=3 CreditoAnno=5 ResiduoPrecedenteDichiarazione=4 DiCuiCompensatoF24=6
+QuadroG/*/CreditiImpostaRedditiEsteri;G4;1 2 3 4 5 6 7 8 9
+QuadroG/*/CreditoPrimaCasaSismaAbruzzo;G5;1 2 3 4
+QuadroG/*/CreditoAltriSismaAbruzzo;G6;Impresa_Professione=1 CodiceFiscale=2 NumeroRata=3 TotaleCredito=5 Rateazione=4
+QuadroG/*/CreditoPrimaCasaU36;G8;1 2
+QuadroG/*/CreditoErogazioniCultura;G9;1 2 3 4
+QuadroG/*/CreditiZoneMontane;G10;1 2 3
+QuadroG/*/AltriCreditiImposta;G15;1 2 3 4 5 6
+QuadroI/UtilizzoF24;I1;1 2
+QuadroI/UtilizzoF24Sost;I2;1 2
+QuadroK/*/DatiCondominio;K1;1 2
+QuadroK/*/DatiCatastali;K2;CodiceComune=1 TerreniUrbano=2 SezioneUrbanaComuneCatastale=4 Foglio=5 Particella/Numeratore=6 Particella/Denominatore=06A Subalterno=7
+QuadroK/*/DomandaAccatastamento;K3;1 2 3
+QuadroK/*/DatiFornitore[];K4,K5,K6,K7,K8,K9;1 2 3 4 5 6 7 8 9
+QuadroL/*/RedditoCampione;L1;1 2
+QuadroL/*/RedditoCampioneFranchi;L2;1 2
+QuadroW/*/Investimento[];W1,W2,W3,W4,W5;1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21
+QuadroW/*/EccedenzeIvafe;W6;2 3 4
+QuadroW/*/EccedenzeIvie;W7;2 3 4
+QuadroW/*/EccedenzeCripto;W8;2 3 4
+QuadroM/*/RedditiTassazioneSeparata/IndennitaAnticipazioni;M1;Tipo=1 Anno=2 Reddito=3 RedditoTotale=4 Ritenute=5 RitenuteTotali=6 TassazioneOrdinaria=7
+QuadroM/*/RedditiTassazioneSeparata/IndennitaPlusvalenze;M2;Tipo=1 Anno=2 Reddito=3 Ritenute=4 TassazioneOrdinaria=5
+QuadroM/*/RedditiTassazioneSeparata/RimborsiOneriDetrazione;M3;Tipo=1 Anno=2 Reddito=3 TassazioneOrdinaria=4
+QuadroM/*/RedditiTassazioneSeparata/RimborsiOneriDedotti;M4;Reddito=1 TassazioneOrdinaria=2
+QuadroM/*/RedditiTassazioneSeparata/RedditiErede;M5;Tipo=1 Anno=2 Reddito=3 Quota=4 Ritenute=5 TassazioneOrdinaria=6
+QuadroM/*/RedditiTassazioneSeparata/EmolumentiArretrati;M6;Reddito=1 TrattenutoSostituto=2
+QuadroM/*/RedditiTassazioneSeparata/IndennitaCessazione;M7;Anno=1 Reddito=2 RedditoTotale=3
+QuadroM/*/RedditiImpostaSostitutiva/RedditiCapitale;M31;Tipo=1 CodiceStatoEstero=2 Reddito=3 Aliquota=4 CreditoIvca=5 ProventiParticolari=6 TassazioneOrdinaria=7
+QuadroM/*/RedditiImpostaSostitutiva/ProventiObbligazioni;M32;1 2
+QuadroM/*/RedditiImpostaSostitutiva/ProventiDepositiInGaranzia;M33;1
+QuadroM/*/RedditiImpostaSostitutiva/StockOptions;M34;1 2 3
+QuadroM/*/RedditiImpostaSostitutiva/ProventiNoleggio;M35;1 2
+QuadroM/*/RedditiImpostaSostitutiva/RedditiBeniSequestrati;M36;1
+QuadroM/*/RedditiImpostaSostitutiva/LezioniPrivate;M37;1 2 3 4 5 6
+QuadroM/*/RedditiImpostaSostitutiva/Frontalieri;M38;1 2 3
+QuadroM/*/PensionatiEsteri;M51;OpzioneSost=1 Anno=2 CodiceComune=3 AssenzaResidenza=4 NoAssenzaResidenza=5 RevocaSost=6
+QuadroM/*/PensionatiEsteri/StatoAltraCitt1;M52;1
+QuadroM/*/PensionatiEsteri/StatoAltraCitt2;M52;2
+QuadroM/*/PensionatiEsteri/StatoUltimaRes1;M53;1
+QuadroM/*/PensionatiEsteri/StatoUltimaRes2;M53;2
+QuadroM/*/PensionatiEsteri/StatoNonRicompreso1;M53;3
+QuadroM/*/PensionatiEsteri/StatoNonRicompreso2;M53;4
+QuadroM/*/PensionatiEsteri/StatoErogante;M54;1
+QuadroM/*/PensionatiEsteri/RedditiEsteroPens;M54;2
+QuadroM/*/PensionatiEsteri/RedditiEstero;M54;3
+QuadroM/*/PremiAssicurazioni;M71;Anno=1 Reddito=2 Ritenute=3
+QuadroM/*/RivalutazioneTerreni[];M76,M77;1 2 3 4 5 6
+QuadroM/*/RedditiPignoramento;M81;Quadro=1 Rigo=01A Modello=2 RitenuteTassOrd=3 AltreRitenute=4
+QuadroT/*/PlusvalenzeImposta20;T1;TotaleCorrispettivi=1 TotaleCosti=2
+QuadroT/*/PlusvalenzeImposta20/DatiPlusvalenza;T2;CostoRideterminato=1 CostoAffrancato=2 Corrispettivo=3 Costo=4
+QuadroT/*/DatiPlusvalenza20;T2;CostoRideterminato=1 CostoAffrancato=2 Corrispettivo=3 Costo=4
+QuadroT/*/PlusvalenzeImposta20/EccedenzaMinusAnniPrec;T3;1
+QuadroT/*/PlusvalenzeImposta20/EccedenzaMinusCertDiCui;T4;1
+QuadroT/*/PlusvalenzeImposta20/EccedenzaMinusCertificate;T4;2
+QuadroT/*/PlusvalenzeImposta20/EccedenzaImpostaSost;T5;1
+QuadroT/*/PlusvalenzeImposta20/PlusvalenzeCessione;T6;1
+QuadroT/*/PlusvalenzeImposta26;T11;TotaleCorrispettivi=1 TotaleCosti=2
+QuadroT/*/PlusvalenzeImposta26/DatiPlusvalenza;T12;CostoRideterminato=1 CostoAffrancato=2 Corrispettivo=3 Costo=4
+QuadroT/*/DatiPlusvalenza26;T12;CostoRideterminato=1 CostoAffrancato=2 Corrispettivo=3 Costo=4
+QuadroT/*/PlusvalenzeImposta26/EccedenzaMinusAnniPrec;T13;1
+QuadroT/*/PlusvalenzeImposta26/EccedenzaMinusCertDiCui;T14;1
+QuadroT/*/PlusvalenzeImposta26/EccedenzaMinusCertificate;T14;2
+QuadroT/*/PlusvalenzeImposta26/EccedenzaImpostaSost;T15;1
+QuadroT/*/PlusvalenzeImposta26/PlusvalenzeCessione;T16;1
+QuadroT/*/PlusvalenzePartecAnte2009;T21;TotaleCorrispettivi=1 TotaleCosti=2
+QuadroT/*/PlusvalenzePartecAnte2009/DatiPlusvalenza;T22;Corrispettivo=1 Costo=2
+QuadroT/*/DatiPartecAnte2009;T22;Corrispettivo=1 Costo=2
+QuadroT/*/PlusvalenzePartecAnte2009/EccedenzaMinusAnniPrec;T23;1
+QuadroT/*/PlusvalenzePartecAnte2009/ImpostaSostVersata;T23;2
+QuadroT/*/PlusPartecGen2009Dic2017;T24;TotaleCorrispettivi=1 TotaleCosti=2
+QuadroT/*/PlusPartecGen2009Dic2017/DatiPlusvalenza;T25;Corrispettivo=1 Costo=2
+QuadroT/*/DatiPartecGen2009Dic2017;T25;Corrispettivo=1 Costo=2
+QuadroT/*/PlusPartecGen2009Dic2017/EccedenzaMinusAnniPrec;T26;1
+QuadroT/*/PlusPartecGen2009Dic2017/ImpostaSostVersata;T26;2
+QuadroT/*/PlusPartecGen2018Dic2018;T27;TotaleCorrispettivi=1 TotaleCosti=2
+QuadroT/*/PlusPartecGen2018Dic2018/DatiPlusvalenza;T28;Corrispettivo=1 Costo=2
+QuadroT/*/DatiPartecGen2018Dic2018;T28;Corrispettivo=1 Costo=2
+QuadroT/*/PlusPartecGen2018Dic2018/EccedenzaMinusAnniPrec;T29;1
+QuadroT/*/PlusPartecGen2018Dic2018/ImpostaSostVersata;T29;2
+QuadroT/*/PlusPartecQualifRegimePrivileg;T30;1
+QuadroT/*/PlusPartecRegimePrivilegiato;T31;TotaleCorrispettivi=1 TotaleCosti=2
+QuadroT/*/PlusPartecRegimePrivilegiato/DatiPlusvalenza;T32;Corrispettivo=1 Costo=2
+QuadroT/*/DatiPartecRegimePrivilegiato;T32;Corrispettivo=1 Costo=2
+QuadroT/*/PlusPartecRegimePrivilegiato/TotaleCorrispettiviOicr;T33;1
+QuadroT/*/PlusPartecRegimePrivilegiato/TotaleCostiOicr;T33;2
+QuadroT/*/PlusPartecRegimePrivilegiato/EccedenzaMinusAnniPrec;T34;1
+QuadroT/*/PlusPartecRegimePrivilegiato/ImpostaSostVersata;T35;1
+QuadroT/*/PlusvalenzeCripto;T41;TotaleCorrispettivi=1 TotaleCosti=2 TotaleCorrispettivi2025=3 TotaleCosti2025=4
+QuadroT/*/PlusvalenzeCripto/DatiPlusvalenza;T42;Corrispettivo=1 Costo=2 Corrispettivo2025=3 Costo2025=4
+QuadroT/*/DatiPlusvalenzeCripto;T42;Corrispettivo=1 Costo=2 Corrispettivo2025=3 Costo2025=4
+QuadroT/*/PlusvalenzeCripto/EccedenzaMinusAnniPrec;T43;1
+QuadroT/*/PlusvalenzeCripto/EccedenzaMinusCertDiCui;T44;1
+QuadroT/*/PlusvalenzeCripto/EccedenzaMinusCertificate;T44;2
+QuadroT/*/PlusvalenzeCripto/EccedenzaImpostaSost;T45;1
+QuadroT/*/MinusvalenzaSezI;T101;1 2 3 4
+QuadroT/*/MinusvalenzaSezII;T102;1 2 3 4
+QuadroT/*/MinusvalenzaSezIII;T103;1 2 3 4
+QuadroT/*/MinusvalenzaSezIV;T104;1 2 3 4
+QuadroT/*/MinusvalenzaSezV;T105;1 2 3 4
+QuadroT/*/ImpostaCreditoSezIeII;T111;1 2
+QuadroT/*/ImpostaCreditoSezV;T112;1
+QuadroT/*/PartecipazioniRivalutate[];T116,T117;1 2 3 4 5 6
+QuadroT/*/ValutazioneCripto[];T118,T119;1 2 3 4
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/Dominicali;PL1;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/Agrari;PL2;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/Fabbricati;PL3;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/LavDip;PL4;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/AltriRedditi;PL5;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/ImponibileCedolare;PL6;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/ImponibileCedolareOrdinario;PL6;3
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/ImponibileCedolareAgevolato;PL6;4
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/ImponibileCedolare26;PL6;5
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/AbitazionePrincipalePertinenze;PL7;1
+ProspettoLiquidazione/*/Prospetto/RiepilogoRedditi/TassazioneSeparata;PL8;1
+ProspettoLiquidazione/*/Prospetto/ImpostaLorda/RedditoComplessivo;PL11;1
+ProspettoLiquidazione/*/Prospetto/ImpostaLorda/DeduzioneAbitazPrincipale;PL12;1
+ProspettoLiquidazione/*/Prospetto/ImpostaLorda/OneriDeducibili;PL13;1
+ProspettoLiquidazione/*/Prospetto/ImpostaLorda/RedditoImponibile;PL14;1
+ProspettoLiquidazione/*/Prospetto/ImpostaLorda/CompensiAttSport;PL15;1
+ProspettoLiquidazione/*/Prospetto/ImpostaLorda/ImportoImpostaLorda;PL16;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneConiuge;PL21;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneFigli;PL22;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneFamiliari;PL24;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneLavDip;PL25;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazionePens;PL26;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneAltriRedditi;PL27;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneOneri;PL28;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneRistrutturazione;PL29;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioniArredoImmobili;PL30;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneRisparmioEnergetico;PL31;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneArredoGiovaniCoppie;PL32;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneIvaAcquistoAbitaz;PL33;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/UlterioreDetrazione;PL34;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneLocEAgricoliGiovani;PL37;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/AltreDetrazioni;PL38;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazioneCompartoSicurezza;PL39;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/DetrazionePaceContrRicarica;PL40;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoPrimaCasa;PL41;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoOccupazione;PL42;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoFondiPensione;PL43;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoMediazioni;PL44;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoNegoziazione;PL45;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoPrimaCasaU36;PL46;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/CreditoContributoUnificato;PL47;1
+ProspettoLiquidazione/*/Prospetto/DetrazioniCrediti/TotaleDetrazioniCrediti;PL48;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/ImportoImpostaNetta;PL50;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredAltriSisma;PL51;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredAbitazSisma;PL52;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredImpEstere;PL53;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredErogCultura;PL54;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredErogScuola;PL55;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredVideosorveglianza;PL56;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/AltriCrediti;PL57;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredDetrazIncapienti;PL58;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/Ritenute;PL59;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/Differenza;PL60;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/EccedenzaIrpef;PL61;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/AccontiVersati;PL62;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/CredRimborsatiSost;PL64;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/SommaSpettante;PL65;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/SommaRiconosciuta;PL66;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/RestituzioneSomma;PL67;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/TrattamentoIntSpettante;PL68;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/TrattamentoIntRiconosciuto;PL69;1
+ProspettoLiquidazione/*/Prospetto/ImpostaNetta/RestituzioneTrattamentoInt;PL70;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/Imponibile;PL71;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/AddRegDovuta;PL72;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/AddRegCertif;PL73;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/EccedenzaAddReg;PL74;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/AddComDovuta;PL75;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/AddComCertif;PL76;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/EccedenzaAddCom;PL77;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/AccontoAddCom;PL78;1
+ProspettoLiquidazione/*/Prospetto/Addizionali/AccontoAddComCertif;PL79;1
+ProspettoLiquidazione/*/Prospetto/CedolareSecca;PL80;1
+ProspettoLiquidazione/*/Prospetto/CedolareSecca/CedolareDifferenza;PL81;1
+ProspettoLiquidazione/*/Prospetto/CedolareSecca/EccedenzaCedolareSecca;PL82;1
+ProspettoLiquidazione/*/Prospetto/CedolareSecca/AccontoCedolare;PL83;1
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/EsitoIrpef;PL91;Credito/NonRimborsabile=2 Credito/Credito=3 Credito/CreditoF24=4 Credito/CreditoRimborso=5 Debito/NonVersare=6 Debito/ImportoDaTrattenere=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/EsitoAddRegionale;PL92;CodAddReg=1 Credito/NonRimborsabile=2 Credito/Credito=3 Credito/CreditoF24=4 Credito/CreditoRimborso=5 Debito/NonVersare=6 Debito/ImportoDaTrattenere=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/EsitoAddComunale;PL93;CodiceAddCom=1 Credito/NonRimborsabile=2 Credito/Credito=3 Credito/CreditoF24=4 Credito/CreditoRimborso=5 Debito/NonVersare=6 Debito/ImportoDaTrattenere=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/PrimaRataAccIrpef;PL94;7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/SecondaRataAccIrpef;PL95;7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/AccontoTassSep;PL96;NonVersare=6 ImportoDaTrattenere=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/AccontoAddComunale;PL97;CodiceAddComAcconto=1 AccontoAddCom=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/ImpostaSostitutiva;PL98;NonVersare=6 ImportoDaTrattenere=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/EsitoCedolareSecca;PL99;Credito/NonRimborsabile=2 Credito/Credito=3 Credito/CreditoF24=4 Credito/CreditoRimborso=5 Debito/NonVersare=6 Debito/ImportoDaTrattenere=7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/PrimaRataAccCedolare;PL100;7
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposte/SecondaRataAccCedolare;PL101;7
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoErogazioneCultura;PL130;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoPrimaCasa;PL131;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoSisma;PL133;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoFondiPensione;PL134;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/TotSpeseSanitarieRateizzate;PL136;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/RedditoAgevolazioniFiscali;PL137;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/RedditoComplessivoAcconto;PL138;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/RigoDifferenzaAcconto;PL139;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/AccontiCompensatiIntern/PrimaRataIrpef;PL141;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/AccontiCompensatiIntern/AddizionaleComunale;PL142;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/AccontiCompensatiIntern/PrimaRataCedolare;PL143;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/RedditiFondiariNonImponibili;PL147;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/RedditoAbitazionePrincipalePertinenze;PL148;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoDeduzioneSommeRestituite;PL149;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/EccedenzeQuadroT;PL150;1 2 3 4 5
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoOnlus;PL153;ResiduoTreAnniPrec=1 ResiduoDueAnniPrec=2 ResiduoAnnoPrec=3 ResiduoAnno=4
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoPrimaCasaU36;PL156;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoErogazioniSportive;PL157;1
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoBonificaAmbientale;PL157;3
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoOccupazione;PL157;5
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoErogazioniScuola;PL157;7
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoVideosorveglianza;PL157;9
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoSanificazione;PL157;11
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoDepuratori;PL157;13
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoSocialBonus;PL157;15
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoAttivitaFisica;PL157;17
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoEnergia;PL157;19
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoITS;PL157;21
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoITSAltaDis;PL157;23
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoMediazioni;PL157;25
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoNegoziazione;PL157;27
+ProspettoLiquidazione/*/Prospetto/AltriDati/ResiduoCreditoContributoUnif;PL157;29
+ProspettoLiquidazione/*/Prospetto/AltriDati/CreditoSociaBonus;PL158;RataAnnoPrec=1 RataAnno=2
+ProspettoLiquidazione/*/Prospetto/AltriDati/CreditoBonificaAmbientale;PL159;RataAnnoPrec=1 RataAnno=2
+ProspettoLiquidazione/*/Prospetto/AltriDati/CreditoErogazioneCultura;PL160;RataAnnoPrec=1 RataAnno=2
+ProspettoLiquidazione/*/Prospetto/CredImpEstero;PL145;Anno=1 TotCredito=2
+ProspettoLiquidazione/*/Prospetto/CredImpEstero/CreditoStato[];PL145+0,PL145+2;Stato=3 Credito=4
+ProspettoLiquidazione/*/CredImpEstero;PL145;Anno=1 TotCredito=2
+ProspettoLiquidazione/*/CredImpEstero/CreditoStato[];PL145+0,PL145+2;Stato=3 Credito=4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoCripto;PL301;ImpostaDovuta=1 EccedenzaPrecDic=2 AccontiVersati=3 ImpostaDebito=4 ImpostaCredito=5 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/PrimaRataAccCripto;PL302;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/SecondaRataAccCripto;PL303;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoIvie;PL304;ImpostaDovuta=1 EccedenzaPrecDic=2 AccontiVersati=3 ImpostaDebito=4 ImpostaCredito=5 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/PrimaRataAccIvie;PL305;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/SecondaRataAccIvie;PL306;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoIvafe;PL307;ImpostaDovuta=1 EccedenzaPrecDic=2 AccontiVersati=3 ImpostaDebito=4 ImpostaCredito=5 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/PrimaRataAccIvafe;PL308;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/SecondaRataAccIvafe;PL309;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoCapitaleFonteEstera;PL310;ImpostaDebito=4 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoMance;PL311;ImpostaDebito=4 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoObbligazioni;PL312;ImpostaDebito=4 EccedenzaVers=6 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoDepositiGaranzia;PL313;ImpostaDebito=4 EccedenzaVers=6 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoStockOptions;PL314;ImpostaDebito=4 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoNoleggioImbarcazioni;PL315;ImpostaDebito=4 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoBeniSequestrati;PL316;ImpostaDebito=4 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoLezioniPrivate;PL317;ImpostaDovuta=1 EccedenzaPrecDic=2 AccontiVersati=3 ImpostaDebito=4 ImpostaCredito=5 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/PrimaRataAccLezioni;PL318;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/SecondaAccRataLezioni;PL319;4
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoPensionatiEsteri;PL320;ImpostaDebito=4 EccedenzaVers=6 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoPlusvalenze;PL321;ImpostaDovuta=1 EccedenzaPrecDic=2 ImpostaDebito=4 ImpostaCredito=5 EccedenzaVers=6 CreditoComp=7 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoPlusvalenzeCripto;PL322;ImpostaDovuta=1 EccedenzaPrecDic=2 ImpostaDebito=4 ImpostaCredito=5 EccedenzaVers=6 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/LiquidazioneImposteSost/EsitoFrontalieri;PL323;ImpostaDebito=4 EccedenzaVers=6 Rimborso=8
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredIrpef;PL501;4
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredIrpefDipNoSostituto;PL501;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CodAddReg;PL502;3
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredAddReg;PL502;4
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredAddRegDipNoSostituto;PL502;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CodiceAddCom;PL503;3
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredAddCom;PL503;4
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredAddComDipNoSostituto;PL503;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredCedolare;PL504;4
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredCedolareDipNoSostituto;PL504;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredTassSeparDipNoSostituto;PL505;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/CredImpostaSostDipNoSostituto;PL506;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Cripto;PL507;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Cripto/PrimaRataAcconto;PL508;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Cripto/SecondaRataAcconto;PL509;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Ivie;PL510;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Ivie/PrimaRataAcconto;PL511;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Ivie/SecondaRataAcconto;PL512;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Ivafe;PL513;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Ivafe/PrimaRataAcconto;PL514;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Ivafe/SecondaRataAcconto;PL515;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24FonteEstera;PL516;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Mance;PL517;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DebitoObbligazioni;PL518;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DebitoDepositiGaranzia;PL519;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24StockOptions;PL520;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24NoleggioImb;PL521;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24BeniSeq;PL522;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24LezioniPrivate;PL523;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24LezioniPrivate/PrimaRataAcconto;PL524;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24LezioniPrivate/SecondaRataAcconto;PL525;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DebitoPensionatiEsteri;PL526;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DatiF24Plusvalenze;PL527;Credito=4 Debito=6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DebitoPlusvalenzeCripto;PL528;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/DebitoFrontalieri;PL529;6
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/TotaleCredito;PL545;4
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/TotaleDipNoSostituto;PL545;5
+ProspettoLiquidazione/*/Prospetto/DatiCreditiF24/TotaleDebito;PL545;6

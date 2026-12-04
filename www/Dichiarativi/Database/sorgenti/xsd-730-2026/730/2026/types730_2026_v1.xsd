@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:cm="urn:www.agenziaentrate.gov.it:specificheTecniche:common" xmlns:m730="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:730" targetNamespace="urn:www.agenziaentrate.gov.it:specificheTecniche:sco:730" elementFormDefault="qualified" attributeFormDefault="unqualified" version="1.1">
+	<xs:annotation>
+		<xs:documentation xml:lang="it"><![CDATA[
+			Versione 1.1 - 07/04/2026
+				- Aggiornamento Codice_Altre_Spese_Type con rimozione del codice 20
+
+			Versione 1.0 - 16/02/2026
+		]]></xs:documentation>
+	</xs:annotation>
+	<xs:import namespace="urn:www.agenziaentrate.gov.it:specificheTecniche:common" schemaLocation="../../common/typesDati_v4.xsd"/>
+	<xs:simpleType name="Stato_Civile_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Utilizzo_Fabbricato_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:minLength value="1"/>
+			<xs:maxLength value="2"/>
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+			<xs:enumeration value="11"/>
+			<xs:enumeration value="12"/>
+			<xs:enumeration value="14"/>
+			<xs:enumeration value="15"/>
+			<xs:enumeration value="16"/>
+			<xs:enumeration value="17"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Titolo_Terreno_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="10"/>
+			<xs:enumeration value="11"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Casi_Particolari_Terreni_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="6"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Anno_Recupero_Patrimonio_Edilizio_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="2016"/>
+			<xs:enumeration value="2017"/>
+			<xs:enumeration value="2018"/>
+			<xs:enumeration value="2019"/>
+			<xs:enumeration value="2020"/>
+			<xs:enumeration value="2021"/>
+			<xs:enumeration value="2022"/>
+			<xs:enumeration value="2023"/>
+			<xs:enumeration value="2024"/>
+			<xs:enumeration value="2025"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Terreni_Urbano_Type">
+		<xs:restriction base="cm:DatoAN_Type">
+			<xs:enumeration value="T"/>
+			<xs:enumeration value="U"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Serie_Registrazione_Contratto_Type">
+		<xs:restriction base="cm:DatoAN_Type">
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="3A"/>
+			<xs:enumeration value="3B"/>
+			<xs:enumeration value="3P"/>
+			<xs:enumeration value="1T"/>
+			<xs:enumeration value="3T"/>
+			<xs:enumeration value="3X"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Anno_Risparmio_Energetico_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="2008"/>
+			<xs:enumeration value="2016"/>
+			<xs:enumeration value="2017"/>
+			<xs:enumeration value="2018"/>
+			<xs:enumeration value="2019"/>
+			<xs:enumeration value="2020"/>
+			<xs:enumeration value="2021"/>
+			<xs:enumeration value="2022"/>
+			<xs:enumeration value="2023"/>
+			<xs:enumeration value="2024"/>
+			<xs:enumeration value="2025"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Rate_Risparmio_Energetico_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Numero_Rata_Risparmio_Energetico_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Tipo_Inquilino_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="4"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Rate10_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Canone_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Casi_Particolari_Fabbricato_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Altri_Oneri_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="12"/>
+			<xs:enumeration value="13"/>
+			<xs:enumeration value="21"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Spese_Rateizzate_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Altre_Spese_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+			<xs:enumeration value="11"/>
+			<xs:enumeration value="12"/>
+			<xs:enumeration value="13"/>
+			<xs:enumeration value="14"/>
+			<xs:enumeration value="15"/>
+			<xs:enumeration value="16"/>
+			<xs:enumeration value="17"/>
+			<xs:enumeration value="18"/>
+			<xs:enumeration value="21"/>
+			<xs:enumeration value="22"/>
+			<xs:enumeration value="24"/>
+			<xs:enumeration value="25"/>
+			<xs:enumeration value="26"/>
+			<xs:enumeration value="27"/>
+			<xs:enumeration value="28"/>
+			<xs:enumeration value="29"/>
+			<xs:enumeration value="30"/>
+			<xs:enumeration value="31"/>
+			<xs:enumeration value="32"/>
+			<xs:enumeration value="33"/>
+			<xs:enumeration value="35"/>
+			<xs:enumeration value="36"/>
+			<xs:enumeration value="38"/>
+			<xs:enumeration value="39"/>
+			<xs:enumeration value="40"/>
+			<xs:enumeration value="43"/>
+			<xs:enumeration value="44"/>
+			<xs:enumeration value="45"/>
+			<xs:enumeration value="46"/>
+			<xs:enumeration value="47"/>
+			<xs:enumeration value="51"/>
+			<xs:enumeration value="52"/>
+			<xs:enumeration value="53"/>
+			<xs:enumeration value="54"/>
+			<xs:enumeration value="55"/>
+			<xs:enumeration value="56"/>
+			<xs:enumeration value="61"/>
+			<xs:enumeration value="62"/>
+			<xs:enumeration value="71"/>
+			<xs:enumeration value="76"/>
+			<xs:enumeration value="81"/>
+			<xs:enumeration value="98"/>
+			<xs:enumeration value="99"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Spese_Rateizzate_Anni_Precedenti_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Altre_Detrazioni_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Indeterminato_Determinato_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Tipo_Reddito_Da1a4_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Tipo_Reddito_Da1a3_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Codice_Evento_Eccezionale_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="99"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Anno_Anticipazione_Fondo_Pensione_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:length value="4"/>
+			<xs:enumeration value="2007"/>
+			<xs:enumeration value="2008"/>
+			<xs:enumeration value="2009"/>
+			<xs:enumeration value="2010"/>
+			<xs:enumeration value="2011"/>
+			<xs:enumeration value="2012"/>
+			<xs:enumeration value="2013"/>
+			<xs:enumeration value="2014"/>
+			<xs:enumeration value="2015"/>
+			<xs:enumeration value="2016"/>
+			<xs:enumeration value="2017"/>
+			<xs:enumeration value="2018"/>
+			<xs:enumeration value="2019"/>
+			<xs:enumeration value="2020"/>
+			<xs:enumeration value="2021"/>
+			<xs:enumeration value="2022"/>
+			<xs:enumeration value="2023"/>
+			<xs:enumeration value="2024"/>
+			<xs:enumeration value="2025"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Reintegro_Totale_Parziale_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Tipo_Reddito_Da1a8_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:maxLength value="2"/>
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Integrativo_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Rettificativo_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Fabbricato_Agev_Numero_Rigo_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Tipologia_Soggetto_Ass_Fisc_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Mesi_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+			<xs:enumeration value="11"/>
+			<xs:enumeration value="12"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Periodo_Spese_Ristrutturazione_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+			<xs:enumeration value="11"/>
+			<xs:enumeration value="12"/>
+			<xs:enumeration value="13"/>
+			<xs:enumeration value="15"/>
+			<xs:enumeration value="16"/>
+			<xs:enumeration value="17"/>
+			<xs:enumeration value="18"/>
+			<xs:enumeration value="19"/>
+			<xs:enumeration value="20"/>
+			<xs:enumeration value="21"/>
+			<xs:enumeration value="22"/>
+			<xs:enumeration value="23"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Tipo_Intervento_Type">
+		<xs:restriction base="cm:DatoNP_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+			<xs:enumeration value="4"/>
+			<xs:enumeration value="5"/>
+			<xs:enumeration value="6"/>
+			<xs:enumeration value="7"/>
+			<xs:enumeration value="8"/>
+			<xs:enumeration value="9"/>
+			<xs:enumeration value="10"/>
+			<xs:enumeration value="11"/>
+			<xs:enumeration value="12"/>
+			<xs:enumeration value="13"/>
+			<xs:enumeration value="14"/>
+			<xs:enumeration value="15"/>
+			<xs:enumeration value="16"/>
+			<xs:enumeration value="30"/>
+			<xs:enumeration value="31"/>
+			<xs:enumeration value="32"/>
+			<xs:enumeration value="33"/>
+		</xs:restriction>
+	</xs:simpleType>
+	<xs:simpleType name="Casi_Particolari_Risp_Ener_Type">
+		<xs:restriction base="cm:DatoN1_Type">
+			<xs:enumeration value="1"/>
+			<xs:enumeration value="2"/>
+			<xs:enumeration value="3"/>
+		</xs:restriction>
+	</xs:simpleType>
+</xs:schema>

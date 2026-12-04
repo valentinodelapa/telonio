@@ -106,6 +106,34 @@ class SchemaXsd
     }
 
     /**
+     * Tipo dei dati comuni ("DatoNP_Type", "DatoN1_Type"...) da cui deriva
+     * l'elemento, risalendo le restrizioni dei tipi semplici con nome o
+     * anonimi; il nome del tipo dell'elemento se non deriva da un tipo con
+     * nome.
+     */
+    public function getTipoBase(\DOMElement $elemento): string
+    {
+        $dichiarazione = $this->getDichiarazione($elemento);
+        $nome = self::getNomeTipo($dichiarazione);
+        $tipo = $this->getTipo($dichiarazione);
+        for ($passi = 0; ($tipo !== null) && ($tipo->localName === 'simpleType') && (preg_match('/^Dato\w+_Type$/', $nome) !== 1) && ($passi < 10); $passi++) {
+            $restrizione = null;
+            foreach ($tipo->childNodes as $figlio) {
+                if (($figlio instanceof \DOMElement) && ($figlio->localName === 'restriction')) {
+                    $restrizione = $figlio;
+                }
+            }
+            $base = $restrizione?->getAttribute('base') ?? '';
+            if ($base === '') {
+                break;
+            }
+            $nome = str_contains($base, ':') ? explode(':', $base, 2)[1] : $base;
+            $tipo = $this->tipi[self::risolvi($restrizione, $base)] ?? null;
+        }
+        return $nome;
+    }
+
+    /**
      * Dichiarazione effettiva dell'elemento (risolve "ref").
      */
     public function getDichiarazione(\DOMElement $elemento): \DOMElement
@@ -156,14 +184,14 @@ class SchemaXsd
      * Foglie (elementi senza figli) sotto l'elemento, in ordine: percorso
      * dei nomi (con "[]" sui gruppi ripetibili) e nome del tipo.
      *
-     * @return list<array{percorso: string, tipo: string}>
+     * @return list<array{percorso: string, tipo: string, base: string}>
      */
     public function getFoglie(\DOMElement $elemento, string $percorso = ''): array
     {
         $dichiarazione = $this->getDichiarazione($elemento);
         $figli = $this->getFigli($this->getTipo($dichiarazione));
         if (count($figli) === 0) {
-            return [['percorso' => $percorso, 'tipo' => self::getNomeTipo($dichiarazione)]];
+            return [['percorso' => $percorso, 'tipo' => self::getNomeTipo($dichiarazione), 'base' => $this->getTipoBase($dichiarazione)]];
         }
         $foglie = [];
         foreach ($figli as ['dichiarazione' => $figlio, 'ripetibile' => $ripetibile]) {

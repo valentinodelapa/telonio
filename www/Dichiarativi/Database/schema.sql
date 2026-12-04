@@ -101,6 +101,10 @@ CREATE TABLE IF NOT EXISTS `dichiarazione` (
   `cinque_per_mille` VARCHAR(2) NULL COMMENT 'Redditi: finalità del cinque per mille',
   `beneficiario_cinque_per_mille` VARCHAR(11) NULL COMMENT 'Codice fiscale del beneficiario del cinque per mille',
   `due_per_mille` VARCHAR(3) NULL COMMENT 'Redditi: codice del partito politico del due per mille',
+  `sostituto_id` INT UNSIGNED NULL COMMENT 'Modello 730: sostituto d''imposta che effettua il conguaglio',
+  `senza_sostituto` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Modello 730: dipendenti senza sostituto (saldo con F24, rimborso dall''Agenzia)',
+  `dichiarazione_coniuge_id` INT UNSIGNED NULL COMMENT 'Modello 730: 730 del coniuge nella dichiarazione congiunta (sulla dichiarazione del dichiarante)',
+  `data_consegna` DATE NULL COMMENT 'Modello 730: consegna del 730 a chi presta l''assistenza fiscale',
   `data_inserimento` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_dichiarazione` (`soggetto_id`, `modello`, `anno`, `trimestre`, `isa`),
@@ -113,7 +117,9 @@ CREATE TABLE IF NOT EXISTS `dichiarazione` (
   CONSTRAINT `fk_dichiarazione_intermediario` FOREIGN KEY (`intermediario_id`) REFERENCES `intermediario` (`id`),
   CONSTRAINT `fk_dichiarazione_visto` FOREIGN KEY (`visto_professionista_id`) REFERENCES `soggetto` (`id`),
   CONSTRAINT `fk_dichiarazione_visto_caf` FOREIGN KEY (`visto_caf_id`) REFERENCES `soggetto` (`id`),
-  CONSTRAINT `fk_dichiarazione_visto_responsabile` FOREIGN KEY (`visto_responsabile_caf_id`) REFERENCES `soggetto` (`id`)
+  CONSTRAINT `fk_dichiarazione_visto_responsabile` FOREIGN KEY (`visto_responsabile_caf_id`) REFERENCES `soggetto` (`id`),
+  CONSTRAINT `fk_dichiarazione_sostituto` FOREIGN KEY (`sostituto_id`) REFERENCES `soggetto` (`id`),
+  CONSTRAINT `fk_dichiarazione_coniuge` FOREIGN KEY (`dichiarazione_coniuge_id`) REFERENCES `dichiarazione` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 COMMENT='Dichiarazioni per contribuente, modello e anno d''imposta';
 
