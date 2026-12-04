@@ -121,7 +121,38 @@ class Modello730Demo2025Fixture extends BaseFixture
         $quadri->salva();
         (new Proposta730($this->dataMapper))->proponi($dichiarazioneFerrara);
         $this->bruno($studio, $marini, $alfa);
+        $this->colomboGalli($studio, $marini);
         $this->addEntity($dichiarazioneFerrara);
+    }
+
+    /**
+     * 730 congiunto senza sostituto con i domicili fiscali in regioni
+     * diverse: due rapporti di lavoro nell'anno per ciascun coniuge, imposte
+     * a debito da versare con l'F24, addizionali del coniuge nei righi da
+     * 241 a 243 del 730-3.
+     */
+    private function colomboGalli(Studio $studio, Soggetto $marini): void
+    {
+        $colombo = $this->persona($studio, 'C088', 'COLOMBO', 'ANDREA', Sesso::maschio, '1983-02-17', 'L219', 'Corso Vittorio Emanuele II', '45', '10125', 'L219',
+                'Due datori di lavoro nell\'anno, 730 congiunto senza sostituto con la moglie (domicilio a Milano)');
+        $galli = $this->persona($studio, 'C089', 'GALLI', 'SARA', Sesso::femmina, '1987-09-08', 'F205', 'Via Padova', '72', '20127', 'F205',
+                'Due datori di lavoro nell\'anno, 730 congiunto senza sostituto con il marito (domicilio a Torino)');
+        foreach ([
+            [$colombo, '04567890126', 'OFFICINE TORINESI S.R.L.', '2023-03-01', '2025-06-30', 14000.0, 181, 1200.0, 190.0, 100.0],
+            [$colombo, '05678900126', 'MECCANICA SUBALPINA S.P.A.', '2025-07-01', '2025-12-31', 16000.0, 184, 1400.0, 220.0, 110.0],
+            [$galli, '06789010151', 'STUDIO GRAFICO NAVIGLI S.R.L.', '2024-01-08', '2025-05-31', 12000.0, 151, 900.0, 140.0, 70.0],
+            [$galli, '07890120152', 'LIBRERIE LOMBARDE S.R.L.', '2025-06-01', '2025-12-31', 14000.0, 214, 1100.0, 170.0, 80.0],
+        ] as [$persona, $codiceFiscale, $denominazione, $inizio, $cessazione, $reddito, $giorni, $irpef, $regionale, $comunale]) {
+            $this->certificazione($studio, $persona, $codiceFiscale, $denominazione, $inizio, $cessazione, [Punti::INDETERMINATO => $reddito, Punti::GIORNI_LAVORO => $giorni,
+                Punti::RITENUTE_IRPEF => $irpef, Punti::ADDIZIONALE_REGIONALE => $regionale, Punti::SALDO_COMUNALE => $comunale, Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,
+                Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => $reddito, Punti::GIORNI_RIDUZIONE => $giorni, Punti::CODICE_SOMMA_ESENTE => 2]);
+        }
+        $dichiarazioneGalli = $this->dichiarazione($studio, $galli, $marini, null, false);
+        (new Proposta730($this->dataMapper))->proponi($dichiarazioneGalli);
+        $dichiarazioneColombo = $this->dichiarazione($studio, $colombo, $marini, null, true);
+        $dichiarazioneColombo->dichiarazioneConiuge = $dichiarazioneGalli;
+        $this->dataMapper->save($dichiarazioneColombo);
+        (new Proposta730($this->dataMapper))->proponi($dichiarazioneColombo);
     }
 
     private function bruno(Studio $studio, Soggetto $marini, Soggetto $alfa): void
@@ -207,11 +238,12 @@ class Modello730Demo2025Fixture extends BaseFixture
         $dichiarazione->cinquePerMille = CinquePerMille::ricercaScientifica;
         $dichiarazione->ottoPerMille = OttoPerMille::valdesi;
         $this->dataMapper->save($dichiarazione);
-        // oneri inseriti a mano: spese di istruzione (rigo E8, codice 12) e contributi previdenziali (rigo E21)
+        // oneri inseriti a mano: spese di istruzione (rigo E8, codice 12) e contributi previdenziali (rigo E21); saldo e primo acconto in 5 rate (rigo F6)
         $quadri = new QuadriDichiarazione($dichiarazione, $this->dataMapper);
         $quadri->imposta('QE008001', 12, 1);
         $quadri->imposta('QE008002', 900, 1);
         $quadri->imposta('QE021001', 600, 1);
+        $quadri->imposta('QF006007', 5, 1);
         $quadri->salva();
         (new Proposta730($this->dataMapper))->proponi($dichiarazione);
     }

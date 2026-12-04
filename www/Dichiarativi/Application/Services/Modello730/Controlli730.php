@@ -48,6 +48,10 @@ class Controlli730
         if ($dipendente && ($quadri->get('QC014001', 1) === null)) {
             $errori[] = 'C14: manca il codice del trattamento integrativo (colonna 1, punto 390 della Certificazione Unica), obbligatorio con i redditi di lavoro dipendente.';
         }
+        $rate = $quadri->get('QF006007', 1);
+        if (($rate !== null) && (((int) $rate < 2) || ((int) $rate > 7))) {
+            $errori[] = 'F6: il numero delle rate del saldo e del primo acconto (colonna 7) va da 2 a 7.';
+        }
         foreach ($quadri->getModuli() as $modulo) {
             $etichetta = $modulo > 1 ? 'Mod. ' . $modulo . ', ' : '';
             foreach (self::OBBLIGATORI as $quadro => ['righi' => $righi, 'colonne' => $colonne]) {

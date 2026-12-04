@@ -122,16 +122,19 @@ final class Liquidazione730
         $comuneAcconto = VersamentiRedditi::getDomicilio($this->dataMapper, $soggetto, new \DateTimeImmutable(($anno + 1) . '-01-01')) ?? $comune;
         $proponi(92, 1, ($regionale !== 0) && ($regione !== null) ? (string) $regione : null);
         $proponi(93, 1, $comunale !== 0 ? $comune?->codiceCatastale : null);
-        // acconti 2026 (non dovuti per la dichiarazione del deceduto)
-        $proponi(94, 7, $pf('RN062001'));
-        $proponi(95, 7, $pf('RN062002'));
-        // acconto dell'addizionale comunale 2026: rigo 78 meno rigo 79, dovuto oltre 12 euro (circolare, par. 19.26.11)
+        // acconti IRPEF 2026 dal rigo differenza (nella congiunta li ricalcola la proposta con il coniuge: proponiAcconti)
+        self::proponiAcconti($quadri);
+        // acconto dell'addizionale comunale 2026: rigo 78 meno rigo 79, dovuto oltre 12 euro (circolare, par. 19.26.11), ridotto con il rigo F6
         $accontoComunale = max(0, $rigo(78) - $rigo(79));
-        $accontoComunale = $accontoComunale > self::SOGLIA ? $accontoComunale : 0;
+        $accontoComunale = self::riduci($quadri, 3, $accontoComunale > self::SOGLIA ? $accontoComunale : 0);
         $proponi(97, 1, $accontoComunale > 0 ? $comuneAcconto?->codiceCatastale : null);
         $proponi(97, 7, $accontoComunale);
-        $proponi(100, 7, $pf('LC002001'));
-        $proponi(101, 7, $pf('LC002002'));
+        // acconto della cedolare secca 2026 (rigo LC2 del PF), ridotto con il rigo F6 colonne 5 e 6
+        $cedolareAcconto = $pf('LC002001') + $pf('LC002002');
+        $ridotto = self::riduci($quadri, 5, $cedolareAcconto);
+        [$primaCedolare, $secondaCedolare] = $ridotto === $cedolareAcconto ? [$pf('LC002001'), $pf('LC002002')] : self::rate($ridotto);
+        $proponi(100, 7, $primaCedolare);
+        $proponi(101, 7, $secondaCedolare);
         // imposta sostitutiva dei premi di risultato (trattenuta dal sostituto) e delle mance (da versare con l'F24)
         $premi = $pf('RX005001');
         $proponi(98, $premi > self::SOGLIA ? 7 : 6, $premi);
@@ -159,10 +162,74 @@ final class Liquidazione730
                 + $quadri->getImporto('PL516004', 1) + $quadri->getImporto('PL517004', 1) + $quadri->getImporto('PL520004', 1) + $quadri->getImporto('PL521004', 1)
                 + $quadri->getImporto('PL522004', 1) + $quadri->getImporto('PL523004', 1) + $quadri->getImporto('PL527004', 1));
         $proponi(545, 6, $debitiSostitutive);
-        // senza sostituto: acconti compensati internamente con i crediti (righi da 141 a 143, par. 18.8.4)
-        $compensati = $dichiarazione->senzaSostituto ? self::getVersamentiSenzaSostituto($quadri)['compensati'] : [];
-        foreach ([141, 142, 143] as $numero) {
-            $proponi($numero, 1, $compensati[$numero] ?? 0);
+        // senza sostituto: acconti compensati internamente con i crediti (righi da 141 a 143, par. 18.8.4; nella congiunta li ricalcola la proposta)
+        self::proponiCompensati($quadri, null, $dichiarazione->senzaSostituto);
+    }
+
+    /**
+     * Acconti IRPEF 2026 (righi 94 e 95, circolare par. 19.26.9): dovuti dal
+     * rigo differenza (rigo 60) di almeno 52 euro, ridotti con le scelte del
+     * rigo F6 (casella per non versarli, importo inferiore); in un'unica
+     * rata a novembre sotto 257,52 euro, altrimenti 40 e 60 per cento. Nella
+     * congiunta, con un rigo differenza positivo e l'altro negativo o zero, si
+     * calcolano sulla somma dei due e vanno a chi ha il rigo positivo.
+     */
+    public static function proponiAcconti(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null): void
+    {
+        $proprio = $quadri->getImporto('PL060001', 1);
+        $altro = $coniuge?->getImporto('PL060001', 1);
+        $base = $proprio;
+        if (($altro !== null) && (($proprio > 0) !== ($altro > 0))) {
+            $base = $proprio > 0 ? $proprio + $altro : 0;
+        }
+        [$prima, $seconda] = self::rate(self::riduci($quadri, 1, $base >= 52 ? $base : 0));
+        $quadri->proponi('PL094007', $prima ?: null, 1);
+        $quadri->proponi('PL095007', $seconda ?: null, 1);
+    }
+
+    /**
+     * Acconto ridotto con il rigo F6 (colonna della casella per non
+     * versarlo: 1 IRPEF, 3 addizionale comunale, 5 cedolare secca; colonna
+     * successiva l'importo inferiore da versare).
+     */
+    private static function riduci(QuadriDichiarazione $quadri, int $colonna, int $acconto): int
+    {
+        if ($quadri->get(sprintf('QF006%03d', $colonna), 1) !== null) {
+            return 0;
+        }
+        $inferiore = $quadri->get(sprintf('QF006%03d', $colonna + 1), 1);
+        return $inferiore === null ? $acconto : min($acconto, (int) $inferiore);
+    }
+
+    /**
+     * Rate dell'acconto: unica a novembre sotto 257,52 euro, altrimenti 40 e
+     * 60 per cento.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private static function rate(int $acconto): array
+    {
+        if ($acconto <= 0) {
+            return [0, 0];
+        }
+        if ($acconto < 257.52) {
+            return [0, $acconto];
+        }
+        $prima = (int) round($acconto * 0.4);
+        return [$prima, $acconto - $prima];
+    }
+
+    /**
+     * Righi da 141 a 143 del 730 senza sostituto (acconti compensati
+     * internamente), della dichiarazione e, nella congiunta, del coniuge.
+     */
+    public static function proponiCompensati(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge, bool $senzaSostituto): void
+    {
+        $versamenti = $senzaSostituto ? self::getVersamentiSenzaSostituto($quadri, $coniuge) : null;
+        foreach (['dichiarante' => $quadri, 'coniuge' => $coniuge] as $chi => $q) {
+            foreach ([141, 142, 143] as $numero) {
+                $q?->proponi(sprintf('PL%03d001', $numero), ($versamenti['compensati'][$chi][$numero] ?? 0) ?: null, 1);
+            }
         }
     }
 
@@ -179,30 +246,63 @@ final class Liquidazione730
      * 141 a 143). Se a credito, oltre 12 euro lo rimborsa l'Agenzia (rigo
      * 164).
      *
-     * @return array{righi: array<int, int>, saldoF24: int, accontoF24: int, rimborsoAgenzia: int, compensati: array<int, int>}
+     * Nella congiunta (par. 18.8.1-18.8.3) il saldo contabile è quello
+     * complessivo: il credito dell'uno riduce il debito dell'altro, il debito
+     * di ciascuno è imputato alle sue imposte e i righi sono sommati, salvo le
+     * addizionali con il domicilio fiscale diverso (righi da 241 a 243).
+     *
+     * @return array{righi: array<int, int>, saldoF24: int, accontoF24: int, rimborsoAgenzia: int, compensati: array{dichiarante: array<int, int>, coniuge: array<int, int>}}
      */
-    public static function getVersamentiSenzaSostituto(QuadriDichiarazione $quadri): array
+    public static function getVersamentiSenzaSostituto(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null): array
     {
-        $q = fn(int $rigo, int $colonna) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
-        // crediti della colonna 3 meno la parte in compensazione con il quadro I (colonna 4)
-        $saldo = $q(91, 3) + $q(92, 3) + $q(93, 3) + $q(99, 3) - $q(91, 4) - $q(92, 4) - $q(93, 4) - $q(99, 4);
-        foreach ([91, 92, 93, 94, 96, 97, 98, 99, 100] as $rigo) {
-            $saldo -= $q($rigo, 7);
+        $saldo = function (QuadriDichiarazione $q): int {
+            $c = fn(int $rigo, int $colonna) => $q->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
+            // crediti della colonna 3 meno la parte in compensazione con il quadro I (colonna 4)
+            $saldo = $c(91, 3) + $c(92, 3) + $c(93, 3) + $c(99, 3) - $c(91, 4) - $c(92, 4) - $c(93, 4) - $c(99, 4);
+            foreach ([91, 92, 93, 94, 96, 97, 98, 99, 100] as $rigo) {
+                $saldo -= $c($rigo, 7);
+            }
+            return $saldo;
+        };
+        $saldoDic = $saldo($quadri);
+        $saldoCon = $coniuge === null ? 0 : $saldo($coniuge);
+        $complessivo = $saldoDic + $saldoCon;
+        // importo da versare per ciascuno (par. 18.8.1): il credito dell'uno riduce il debito dell'altro
+        $totDic = max(0, -$saldoDic);
+        $totCon = max(0, -$saldoCon);
+        if (($saldoDic < 0) && ($saldoCon > 0)) {
+            [$totDic, $totCon] = [max(0, $totDic - $saldoCon), 0];
+        } elseif (($saldoCon < 0) && ($saldoDic > 0)) {
+            [$totDic, $totCon] = [0, max(0, $totCon - $saldoDic)];
         }
-        $residuo = $saldo < 0 ? -$saldo : 0;
-        $f24 = [];
-        foreach ([93, 97, 92, 91, 94, 96, 98, 99, 100] as $rigo) {
-            $f24[$rigo] = min($q($rigo, 7), $residuo);
-            $residuo -= $f24[$rigo];
+        if ($complessivo >= 0) {
+            [$totDic, $totCon] = [0, 0];
         }
-        $righi = [231 => $f24[91], 232 => $f24[92], 233 => $f24[93], 234 => $f24[94], 235 => $f24[96], 236 => $f24[97], 237 => $f24[98], 238 => $f24[99], 239 => $f24[100],
-            244 => $q(95, 7), 245 => $q(101, 7)];
+        $imputa = function (?QuadriDichiarazione $q, int $totale): array {
+            $f24 = array_fill_keys([93, 97, 92, 91, 94, 96, 98, 99, 100], 0);
+            foreach (array_keys($f24) as $rigo) {
+                $f24[$rigo] = $q === null ? 0 : min($q->getImporto(sprintf('PL%03d007', $rigo), 1), $totale);
+                $totale -= $f24[$rigo];
+            }
+            return $f24;
+        };
+        $dic = $imputa($quadri, $totDic);
+        $con = $imputa($coniuge, $totCon);
+        $c = fn(?QuadriDichiarazione $q, int $rigo) => $q === null ? 0 : $q->getImporto(sprintf('PL%03d007', $rigo), 1);
+        $codice = fn(?QuadriDichiarazione $q, int $rigo) => $q?->get(sprintf('PL%03d001', $rigo), 1);
+        // addizionali del coniuge nei righi 241-243 se il domicilio è diverso da quello del dichiarante
+        $diverso = fn(int $rigo) => ($coniuge !== null) && ($con[$rigo] > 0) && ($dic[$rigo] > 0) && ($codice($quadri, $rigo) !== $codice($coniuge, $rigo));
+        $righi = [231 => $dic[91] + $con[91], 232 => $dic[92] + ($diverso(92) ? 0 : $con[92]), 233 => $dic[93] + ($diverso(93) ? 0 : $con[93]), 234 => $dic[94] + $con[94],
+            235 => $dic[96] + $con[96], 236 => $dic[97] + ($diverso(97) ? 0 : $con[97]), 237 => $dic[98] + $con[98], 238 => $dic[99] + $con[99], 239 => $dic[100] + $con[100],
+            241 => $diverso(92) ? $con[92] : 0, 242 => $diverso(93) ? $con[93] : 0, 243 => $diverso(97) ? $con[97] : 0,
+            244 => $c($quadri, 95) + $c($coniuge, 95), 245 => $c($quadri, 101) + $c($coniuge, 101)];
+        $compensati = fn(?QuadriDichiarazione $q, array $f24) => [141 => $c($q, 94) - $f24[94], 142 => $c($q, 97) - $f24[97], 143 => $c($q, 100) - $f24[100]];
         return [
             'righi' => $righi,
-            'saldoF24' => $saldo < 0 ? -$saldo : 0,
-            'accontoF24' => $q(95, 7) + $q(101, 7),
-            'rimborsoAgenzia' => $saldo > self::SOGLIA ? $saldo : 0,
-            'compensati' => [141 => $q(94, 7) - $f24[94], 142 => $q(97, 7) - $f24[97], 143 => $q(100, 7) - $f24[100]],
+            'saldoF24' => $complessivo < 0 ? -$complessivo : 0,
+            'accontoF24' => $righi[244] + $righi[245],
+            'rimborsoAgenzia' => $complessivo > self::SOGLIA ? $complessivo : 0,
+            'compensati' => ['dichiarante' => $compensati($quadri, $dic), 'coniuge' => $compensati($coniuge, $con)],
         ];
     }
 
@@ -222,9 +322,9 @@ final class Liquidazione730
     public static function getRisultato(QuadriDichiarazione $dichiarante, ?QuadriDichiarazione $coniuge = null, bool $senzaSostituto = false): array
     {
         if ($senzaSostituto) {
-            $versamenti = self::getVersamentiSenzaSostituto($dichiarante);
+            $versamenti = self::getVersamentiSenzaSostituto($dichiarante, $coniuge);
             return ['trattenuto' => 0, 'secondaRata' => 0, 'rimborsato' => 0, 'versareF24' => $versamenti['saldoF24'], 'accontoF24' => $versamenti['accontoF24'],
-                'rimborsoAgenzia' => $versamenti['rimborsoAgenzia'], 'sostitutiveF24' => $dichiarante->getImporto('PL545006', 1)];
+                'rimborsoAgenzia' => $versamenti['rimborsoAgenzia'], 'sostitutiveF24' => $dichiarante->getImporto('PL545006', 1) + (int) $coniuge?->getImporto('PL545006', 1)];
         }
         $saldo = 0;
         $seconda = 0;
@@ -249,6 +349,21 @@ final class Liquidazione730
             'rimborsoAgenzia' => 0,
             'sostitutiveF24' => $sostitutive,
         ];
+    }
+
+    /**
+     * Rateazione del saldo e del primo acconto (rigo F6, colonna 7, da 2 a
+     * 7 rate): nel conguaglio del sostituto o nei versamenti con l'F24 senza
+     * sostituto; nella congiunta quella del dichiarante. Senza importi da
+     * trattenere o versare non c'è rateazione.
+     */
+    public static function getNumeroRate(QuadriDichiarazione $dichiarante, array $risultato): ?int
+    {
+        $rate = $dichiarante->getImporto('QF006007', 1);
+        if (($rate < 2) || ($rate > 7) || ($risultato['trattenuto'] + $risultato['versareF24'] === 0)) {
+            return null;
+        }
+        return $rate;
     }
 
     /**

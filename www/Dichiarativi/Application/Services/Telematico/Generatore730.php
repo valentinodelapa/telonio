@@ -137,6 +137,7 @@ class Generatore730
                 'Documento_730-4' => $documento730_4,
                 'EsitiContabili' => [
                     'Conguaglio' => [
+                        'NumeroRate' => self::importo((int) Liquidazione730::getNumeroRate($quadri, $risultato)),
                         'ImportoTrattenutoSaldo' => self::importo($risultato['trattenuto']),
                         'ImportoTrattenutoAcconto' => self::importo($risultato['secondaRata']),
                         'ImportoDaVersareF24Saldo' => self::importo($risultato['versareF24']),
@@ -144,7 +145,7 @@ class Generatore730
                         'ImportoRimborsato' => self::importo($risultato['rimborsato']),
                         'ImportoRimborsatoAgenzia' => self::importo($risultato['rimborsoAgenzia']),
                     ],
-                    'VersamentiF24' => $dichiarazione->senzaSostituto ? self::getVersamentiF24($quadri) : null,
+                    'VersamentiF24' => $dichiarazione->senzaSostituto ? self::getVersamentiF24($quadri, $quadriConiuge) : null,
                     // imposte sostitutive da versare con l'F24 o rimborsate (righi 165 e 166 del 730-3)
                     'ConguaglioSostitutive' => self::getSostitutive($quadri, $quadriConiuge),
                 ],
@@ -339,10 +340,12 @@ class Generatore730
      *
      * @return array<string, ?string>
      */
-    private static function getVersamentiF24(QuadriDichiarazione $quadri): array
+    private static function getVersamentiF24(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null): array
     {
-        $righi = Liquidazione730::getVersamentiSenzaSostituto($quadri)['righi'];
-        $codice = fn(int $rigo) => $quadri->get(sprintf('PL%03d001', $rigo), 1);
+        $righi = Liquidazione730::getVersamentiSenzaSostituto($quadri, $coniuge)['righi'];
+        // codice della regione e del comune del dichiarante o, se il solo debito è del coniuge, del coniuge
+        $codice = fn(int $rigo) => $quadri->get(sprintf('PL%03d001', $rigo), 1) ?? $coniuge?->get(sprintf('PL%03d001', $rigo), 1);
+        $codiceConiuge = fn(int $rigo) => $coniuge?->get(sprintf('PL%03d001', $rigo), 1);
         return [
             'F24DebitoIrpef' => self::importo($righi[231]),
             'F24DebitoCodRegione' => $righi[232] > 0 ? $codice(92) : null,
@@ -356,6 +359,12 @@ class Generatore730
             'F24DebitoImpostaSost' => self::importo($righi[237]),
             'F24DebitoCedolare' => self::importo($righi[238]),
             'F24DebitoPrimaRataAccCedolare' => self::importo($righi[239]),
+            'F24DebitoCodRegioneConiuge' => $righi[241] > 0 ? $codiceConiuge(92) : null,
+            'F24DebitoAddRegConiuge' => self::importo($righi[241]),
+            'F24DebitoCodComuneConiuge' => $righi[242] > 0 ? $codiceConiuge(93) : null,
+            'F24DebitoAddComConiuge' => self::importo($righi[242]),
+            'F24DebitoCodComuneAccontoConiuge' => $righi[243] > 0 ? $codiceConiuge(97) : null,
+            'F24DebitoAccontoAddComConiuge' => self::importo($righi[243]),
             'F24DebitoSecondaRataAccIrpef' => self::importo($righi[244]),
             'F24DebitoSecondaRataAccCedolare' => self::importo($righi[245]),
         ];
@@ -457,7 +466,7 @@ class Generatore730
             ]],
             // conguaglio di luglio (agosto e settembre per i pensionati): saldo e primi acconti meno i rimborsi, nella congiunta per i due coniugi
             'DatiContabili730-4' => ['Ordinario_730-4' => ['ImportiTrattenere' => $trattenere, 'ImportiRimborsare' => $rimborsare,
-                'Conguaglio' => ['ImportoRimborsare' => self::importo($risultato['rimborsato']), 'ImportoTrattenere' => self::importo($risultato['trattenuto'])]]],
+                'Conguaglio' => ['NumeroRate' => self::importo((int) Liquidazione730::getNumeroRate($quadri, $risultato)), 'ImportoRimborsare' => self::importo($risultato['rimborsato']), 'ImportoTrattenere' => self::importo($risultato['trattenuto'])]]],
         ];
     }
 

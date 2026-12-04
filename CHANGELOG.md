@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.47.0-alpha] - 2026-12-04 - Congiunta Completa e Rateazione nel Modello 730
+
+Versioni dei moduli: `Dichiarativi` 0.24.0; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Dichiarativi` 0.24.0 — modello 730: congiunta completa e rateazione
+
+- **Acconto IRPEF dal rigo differenza** (circolare, par. 19.26.9): calcolato sul rigo 60 del 730-3 (almeno 52 euro), ridotto o azzerato con il rigo F6, in un'unica rata a novembre sotto 257,52 euro, altrimenti 40 e 60 per cento. Nella dichiarazione congiunta con i righi differenza di segno opposto l'acconto si calcola sulla somma ed è a carico del coniuge con il rigo positivo (prima era solo segnalato).
+- **Dichiarazione congiunta senza sostituto** (par. 18.8.1-18.8.3): saldo contabile complessivo dei coniugi, debito di ciascuno imputato alle sue imposte, acconti compensati internamente (righi da 141 a 143) anche del coniuge; addizionali del coniuge con il domicilio fiscale in un'altra regione o in un altro comune nei righi da 241 a 243 dell'F24 e nei versamenti del file. Il frontespizio accetta la congiunta con la casella dei dipendenti senza sostituto.
+- **Rateazione del saldo e del primo acconto** (rigo F6, colonna 7, da 2 a 7 rate): numero di rate nel 730-4 per il sostituto e negli esiti contabili del file, nel riepilogo della scheda; controllo del numero di rate.
+- **Dati demo**: Andrea Colombo e Sara Galli, due rapporti di lavoro nell'anno ciascuno, congiunta senza sostituto con i domicili in regioni diverse; Elena Bruno con il saldo in 5 rate.
+
+### ⚠️ Limiti Noti
+
+- **730**: restano senza un caso di prova verificato con la procedura dell'Agenzia i righi più rari (tassazione separata, frontalieri, pensionati esteri, rivalutazione di terreni e partecipazioni, quadro K). Non gestiti: assistenza fiscale del CAF o di un'associazione professionale, 730 integrativo e rettificativo ("73C26"), dati del rappresentante oltre a quelli anagrafici; stampa del 730-3 e di alcune caselle dei quadri nell'elenco finale.
+
 ## [0.46.0-alpha] - 2026-12-04 - Modello 730
 
 Versioni dei moduli: `Dichiarativi` 0.23.0; gli altri invariati.

@@ -1612,15 +1612,30 @@ liquidazione e il controllo del mod. 730/2026 (allegato C, par. 19):
   sostituto, da versare con l'F24 o rimborsato dall'Agenzia; nella
   congiunta il credito dell'uno riduce il debito dell'altro.
 
-Con la congiunta e i righi differenza di segno opposto l'acconto IRPEF si
-calcola sulla somma (par. 19.26.9): la proposta lo segnala da verificare.
+Acconto IRPEF (par. 19.26.9) sul rigo differenza (rigo 60) se almeno 52
+euro, ridotto o azzerato con il rigo F6; sotto 257,52 euro in un'unica
+rata a novembre, altrimenti 40 e 60 per cento. Nella congiunta con i righi
+differenza di segno opposto l'acconto si calcola sulla somma ed è a carico
+del coniuge con il rigo positivo.
+
+Saldo e primo acconto in rate (rigo F6, colonna 7, da 2 a 7): il numero
+di rate va nel 730-4 per il sostituto e negli esiti contabili (o nei
+versamenti con l'F24 senza sostituto); senza importi da trattenere o
+versare non c'è rateazione.
+
+Congiunta senza sostituto (par. 18.8.1-18.8.3): saldo contabile
+complessivo dei due coniugi, il credito dell'uno riduce il debito
+dell'altro, debito di ciascuno imputato alle sue imposte; righi dell'F24
+sommati, salvo le addizionali del coniuge con il domicilio fiscale in
+un'altra regione o un altro comune (righi da 241 a 243).
 
 ### Frontespizio, congiunta, controlli e file (`Telematico\Generatore730`)
 
 Nel frontespizio: sostituto d'imposta che effettua il conguaglio
 (dall'Anagrafica, con la sede) o casella dei dipendenti senza sostituto,
 730 del coniuge nella dichiarazione congiunta (sulla dichiarazione del
-dichiarante: ognuno ha i propri quadri e il proprio 730-3), data di
+dichiarante: ognuno ha i propri quadri e il proprio 730-3; con il
+sostituto del dichiarante o senza sostituto), data di
 consegna del 730, professionista del visto, scelte dell'otto, cinque e due
 per mille. I controlli chiedono questi dati e le colonne obbligatorie dei
 righi dei terreni e dei fabbricati.
@@ -1730,7 +1745,10 @@ dichiarazioni non hanno versamenti né crediti propri.
   inseriti a mano (quadro E), conto in Svizzera con gli interessi a
   tassazione ordinaria e il credito per l'imposta estera (righi M31 e G4),
   azioni statunitensi con i dividendi e una plusvalenza (righi M31, T11 e
-  T12), IVAFE (quadro W);
+  T12), IVAFE (quadro W), saldo e primo acconto in 5 rate (rigo F6);
+  Andrea Colombo (Torino) e la moglie Sara Galli (Milano), due rapporti di
+  lavoro nell'anno ciascuno, dichiarazione congiunta senza sostituto con
+  le addizionali di Sara nei righi da 241 a 243;
 
 - **Alfa Consulting S.r.l.** (mensile): esercizio 2025 con prestazioni al
   22% e alla PA in scissione dei pagamenti, acquisto di macchine d'ufficio
@@ -2002,8 +2020,7 @@ dei moduli devono essere dello stesso studio.
 ## Da completare
 
 - **modello 730**: posizioni di stampa del 730-3 e di alcune caselle dei
-  quadri (oggi nell'elenco finale della stampa); acconto della congiunta
-  con i righi differenza di segno opposto (solo segnalato); assistenza
+  quadri (oggi nell'elenco finale della stampa); assistenza
   fiscale del CAF (numero di iscrizione all'albo), 730 integrativo e
   rettificativo, dati del rappresentante oltre a quelli anagrafici;
   verifica del file con la procedura di controllo dell'Agenzia;

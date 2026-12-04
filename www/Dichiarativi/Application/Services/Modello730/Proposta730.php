@@ -4,6 +4,7 @@ namespace Dichiarativi\Application\Services\Modello730;
 
 use Dichiarativi\Application\Entities\Dichiarazione;
 use Dichiarativi\Application\Enumerations\ModelloDichiarativo;
+use Dichiarativi\Application\Models\DichiarazioneModel;
 use Dichiarativi\Application\Services\QuadriDichiarazione;
 use Dichiarativi\Application\Services\Redditi\CertificazioniLavoro;
 use Dichiarativi\Application\Services\Redditi\PropostaRedditi;
@@ -100,14 +101,17 @@ class Proposta730
         $this->proponiAcconti($quadri, $dichiarazione, CertificazioniLavoro::carica($this->dataMapper, $dichiarazione->soggetto, $dichiarazione->anno));
         (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
 
-        // congiunta con un rigo differenza positivo e l'altro negativo: l'acconto si calcola sulla somma (circolare per la liquidazione, par. 19.26.9.1.3)
-        if ($dichiarazione->dichiarazioneConiuge !== null) {
-            $differenzaConiuge = (new QuadriDichiarazione($dichiarazione->dichiarazioneConiuge, $this->dataMapper))->getImporto('PL060001', 1);
-            $differenza = $quadri->getImporto('PL060001', 1);
-            if ((($differenza > 0) && ($differenzaConiuge < 0)) || (($differenza < 0) && ($differenzaConiuge > 0))) {
-                $avvisi[] = sprintf('Dichiarazione congiunta: rigo differenza %d per il dichiarante e %d per il coniuge; l\'acconto IRPEF 2026 si calcola sulla somma (%d) e va a chi ha il rigo positivo: verificare i righi 94 e 95 del 730-3 dei due contribuenti.',
-                        $differenza, $differenzaConiuge, $differenza + $differenzaConiuge);
-            }
+        // congiunta: acconti IRPEF sulla somma dei righi differenza di segno opposto (circolare, par. 19.26.9) e, senza sostituto, saldo complessivo
+        // con gli acconti compensati internamente (par. 18.8): si ricalcolano per i due coniugi, anche nella dichiarazione dell'altro
+        $altro = $this->getAltraDichiarazione($dichiarazione);
+        $quadriAltro = null;
+        if ($altro !== null) {
+            $quadriAltro = new QuadriDichiarazione($altro, $this->dataMapper);
+            Liquidazione730::proponiAcconti($quadri, $quadriAltro);
+            Liquidazione730::proponiAcconti($quadriAltro, $quadri);
+            $dichiarante = $dichiarazione->dichiarazioneConiuge !== null ? $dichiarazione : $altro;
+            [$quadriDichiarante, $quadriConiuge] = $dichiarante === $dichiarazione ? [$quadri, $quadriAltro] : [$quadriAltro, $quadri];
+            Liquidazione730::proponiCompensati($quadriDichiarante, $quadriConiuge, $dichiarante->senzaSostituto);
         }
         $esclusi = [];
         foreach ($redditi->getModuli() as $modulo) {
@@ -120,11 +124,32 @@ class Proposta730
         $avvisi = array_values(array_unique($avvisi));
         if ($salva) {
             $quadri->salva();
+            $quadriAltro?->salva();
             $dichiarazione->dataElaborazione = new SismaDateTime();
             $dichiarazione->avvisi = count($avvisi) > 0 ? implode("\n", $avvisi) : null;
             $this->dataMapper->save($dichiarazione);
         }
         return $avvisi;
+    }
+
+    /**
+     * L'altra dichiarazione della congiunta: quella del coniuge per il
+     * dichiarante, quella del dichiarante per il coniuge.
+     */
+    private function getAltraDichiarazione(Dichiarazione $dichiarazione): ?Dichiarazione
+    {
+        if ($dichiarazione->dichiarazioneConiuge !== null) {
+            return $dichiarazione->dichiarazioneConiuge;
+        }
+        if (isset($dichiarazione->id) === false) {
+            return null;
+        }
+        foreach ((new DichiarazioneModel($this->dataMapper))->getByModello(ModelloDichiarativo::modello730) as $altra) {
+            if ($altra->dichiarazioneConiuge?->id === $dichiarazione->id) {
+                return $altra;
+            }
+        }
+        return null;
     }
 
     /**

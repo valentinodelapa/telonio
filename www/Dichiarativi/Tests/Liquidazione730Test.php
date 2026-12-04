@@ -59,10 +59,16 @@ class Liquidazione730Test extends DichiarativiTestCase
         $this->assertSame(['600', null], [$q('PL091007'), $q('PL091006')]);
         $this->assertSame(['10', null], [$q('PL092006'), $q('PL092007')]);
         $this->assertSame(['50', '50', null], [$q('PL093003'), $q('PL093005'), $q('PL093004')]);
-        $this->assertSame(['240', '360', '20'], [$q('PL094007'), $q('PL095007'), $q('PL097007')]);
-        // saldo e primo acconto trattenuti: 600 + 240 + 20 - 50; seconda rata a novembre
+        // acconto IRPEF sul rigo 60 (circolare, par. 19.26.9): 40 e 60 per cento
+        $this->assertSame(['360', '540', '20'], [$q('PL094007'), $q('PL095007'), $q('PL097007')]);
+        // saldo e primo acconto trattenuti: 600 + 360 + 20 - 50; seconda rata a novembre
         $risultato = Liquidazione730::getRisultato($quadri);
-        $this->assertSame([810, 360, 0], [$risultato['trattenuto'], $risultato['secondaRata'], $risultato['rimborsato']]);
+        $this->assertSame([930, 540, 0], [$risultato['trattenuto'], $risultato['secondaRata'], $risultato['rimborsato']]);
+        // saldo e primo acconto in rate (rigo F6, colonna 7)
+        $this->assertNull(Liquidazione730::getNumeroRate($quadri, $risultato));
+        $quadri->imposta('QF006007', 4);
+        $this->assertSame(4, Liquidazione730::getNumeroRate($quadri, $risultato));
+        $this->assertNull(Liquidazione730::getNumeroRate($quadri, ['trattenuto' => 0, 'versareF24' => 0]));
     }
 
     public function testCreditoInCompensazioneConIlQuadroI(): void
@@ -88,24 +94,64 @@ class Liquidazione730Test extends DichiarativiTestCase
 
     public function testSenzaSostitutoCompensazioneInterna(): void
     {
-        // credito IRPEF 244, addizionale regionale 108 e primo acconto 240 a debito: 104 con l'F24 per la regionale, acconto compensato (circolare, par. 18.8)
-        [$dichiarazione, $redditi, $quadri] = $this->crea(['RN034001' => -244, 'RV002002' => 108, 'RN062001' => 240, 'RN062002' => 359]);
+        // differenza 600 e acconti versati 844: credito IRPEF 244, addizionale regionale 108 e primo acconto 240 a debito;
+        // 104 con l'F24 per la regionale, primo acconto compensato, secondo a novembre (circolare, par. 18.8)
+        [$dichiarazione, $redditi, $quadri] = $this->crea(['RN034001' => 600, 'RN038006' => 844, 'RV002002' => 108]);
         $dichiarazione->senzaSostituto = true;
         (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
         $versamenti = Liquidazione730::getVersamentiSenzaSostituto($quadri);
-        $this->assertSame([104, 359, 0], [$versamenti['saldoF24'], $versamenti['accontoF24'], $versamenti['rimborsoAgenzia']]);
-        $this->assertSame([0, 104, 0, 359], [$versamenti['righi'][231], $versamenti['righi'][232], $versamenti['righi'][234], $versamenti['righi'][244]]);
+        $this->assertSame([104, 360, 0], [$versamenti['saldoF24'], $versamenti['accontoF24'], $versamenti['rimborsoAgenzia']]);
+        $this->assertSame([0, 104, 0, 360], [$versamenti['righi'][231], $versamenti['righi'][232], $versamenti['righi'][234], $versamenti['righi'][244]]);
         $this->assertSame('240', $quadri->get('PL141001', 1));
     }
 
     public function testCongiunta(): void
     {
         // dichiarante a credito 850, coniuge a debito 650 (esempio della circolare, par. 19.26.1, senza il quadro I): rimborsati 200
-        [$dichiarazione, $redditi, $quadri] = $this->crea(['RN034001' => -1000, 'RV002002' => 100, 'RV010002' => 50]);
-        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
-        [$coniuge, $redditiConiuge, $quadriConiuge] = $this->crea(['RN034001' => 600, 'RV002002' => 30, 'RV010002' => 20]);
-        (new Liquidazione730($this->dataMapper))->proponi($coniuge, $redditiConiuge, $quadriConiuge);
+        [$quadri, $quadriConiuge] = $this->creaCongiunta(['RN034001' => -1000, 'RV002002' => 100, 'RV010002' => 50], ['RN034001' => 600, 'RV002002' => 30, 'RV010002' => 20]);
+        // righi 60 di segno opposto con somma negativa: nessun acconto (par. 19.26.9)
+        $this->assertSame([null, null], [$quadriConiuge->get('PL094007', 1), $quadriConiuge->get('PL095007', 1)]);
         $risultato = Liquidazione730::getRisultato($quadri, $quadriConiuge);
         $this->assertSame([0, 200], [$risultato['trattenuto'], $risultato['rimborsato']]);
+    }
+
+    public function testCongiuntaAccontoSullaSommaDeiRighi60(): void
+    {
+        // righi 60 di -200 e 600: acconto sulla somma (400) a carico del coniuge con il rigo positivo
+        [$quadri, $quadriConiuge] = $this->creaCongiunta(['RN034001' => -200], ['RN034001' => 600]);
+        $this->assertSame([null, null], [$quadri->get('PL094007', 1), $quadri->get('PL095007', 1)]);
+        $this->assertSame(['160', '240'], [$quadriConiuge->get('PL094007', 1), $quadriConiuge->get('PL095007', 1)]);
+        $risultato = Liquidazione730::getRisultato($quadri, $quadriConiuge);
+        // 600 + 160 - 200
+        $this->assertSame([560, 240, 0], [$risultato['trattenuto'], $risultato['secondaRata'], $risultato['rimborsato']]);
+    }
+
+    public function testCongiuntaSenzaSostitutoConDomiciliDiversi(): void
+    {
+        // dichiarante: credito IRPEF 30 e regionale 50 (saldo -20); coniuge: regionale 80; F24 complessivo 100 (par. 18.8.1)
+        [$quadri, $quadriConiuge] = $this->creaCongiunta(['RN034001' => -30, 'RV002002' => 50], ['RV002002' => 80]);
+        $quadri->imposta('PL092001', '10');
+        $quadriConiuge->imposta('PL092001', '10');
+        $versamenti = Liquidazione730::getVersamentiSenzaSostituto($quadri, $quadriConiuge);
+        $this->assertSame([100, 100, 0], [$versamenti['saldoF24'], $versamenti['righi'][232], $versamenti['righi'][241]]);
+        // regione del domicilio del coniuge diversa: la sua addizionale nel rigo 241
+        $quadriConiuge->imposta('PL092001', '12');
+        $versamenti = Liquidazione730::getVersamentiSenzaSostituto($quadri, $quadriConiuge);
+        $this->assertSame([100, 20, 80], [$versamenti['saldoF24'], $versamenti['righi'][232], $versamenti['righi'][241]]);
+        $this->assertSame(100, Liquidazione730::getRisultato($quadri, $quadriConiuge, true)['versareF24']);
+    }
+
+    /**
+     * @return array{0: QuadriDichiarazione, 1: QuadriDichiarazione}
+     */
+    private function creaCongiunta(array $redditi, array $redditiConiuge): array
+    {
+        [$dichiarazione, $pf, $quadri] = $this->crea($redditi);
+        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $pf, $quadri);
+        [$coniuge, $pfConiuge, $quadriConiuge] = $this->crea($redditiConiuge);
+        (new Liquidazione730($this->dataMapper))->proponi($coniuge, $pfConiuge, $quadriConiuge);
+        Liquidazione730::proponiAcconti($quadri, $quadriConiuge);
+        Liquidazione730::proponiAcconti($quadriConiuge, $quadri);
+        return [$quadri, $quadriConiuge];
     }
 }

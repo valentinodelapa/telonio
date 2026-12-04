@@ -115,8 +115,8 @@ class DichiarazioneForm extends BaseForm
             $this->formFilterError->dichiarazioneConiugeCustomMessage = 'Il 730 del coniuge deve essere dello stesso anno e di un altro contribuente.';
             return false;
         }
-        if (($coniuge !== null) && ($dati->senzaSostituto || ($dati->sostituto === null))) {
-            $this->formFilterError->dichiarazioneConiugeCustomMessage = 'La dichiarazione congiunta richiede il sostituto d\'imposta del dichiarante che effettua il conguaglio.';
+        if (($coniuge !== null) && ($dati->senzaSostituto === false) && ($dati->sostituto === null)) {
+            $this->formFilterError->dichiarazioneConiugeCustomMessage = 'Nella dichiarazione congiunta indicare il sostituto d\'imposta del dichiarante che effettua il conguaglio o la casella dei dipendenti senza sostituto.';
             return false;
         }
         if (($dati->finalitaStato !== null) && (($dati->ottoPerMille !== OttoPerMille::stato) || (isset(OttoPerMille::getFinalitaStato()[(int) $dati->finalitaStato]) === false))) {
