@@ -8,6 +8,10 @@ use Anagrafica\Application\Entities\Immobile;
 use Anagrafica\Application\Entities\Indirizzo;
 use Anagrafica\Application\Entities\InterventoEdilizio;
 use Anagrafica\Application\Entities\Possesso;
+use Anagrafica\Application\Entities\Recapito;
+use Anagrafica\Application\Enumerations\NaturaGiuridica;
+use Anagrafica\Application\Enumerations\PeriodicitaIva;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use Anagrafica\Application\Entities\Soggetto;
 use Anagrafica\Application\Enumerations\CategoriaCatastale;
 use Anagrafica\Application\Enumerations\CausaleClassamento;
@@ -33,9 +37,11 @@ use Dichiarativi\Application\Enumerations\CinquePerMille;
 use Dichiarativi\Application\Enumerations\CodiceInvestimentoEstero;
 use Dichiarativi\Application\Enumerations\ModelloDichiarativo;
 use Dichiarativi\Application\Enumerations\OttoPerMille;
+use Dichiarativi\Application\Enumerations\StatoDichiarazione;
 use Dichiarativi\Application\HelperClasses\AziendaDemo;
 use Dichiarativi\Application\Services\Frontespizio;
 use Dichiarativi\Application\Services\Modello730\Proposta730;
+use Dichiarativi\Application\Services\Modello730\Versioni730;
 use Dichiarativi\Application\Services\QuadriDichiarazione;
 use Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica as Punti;
 use SismaFramework\Core\BaseClasses\BaseFixture;
@@ -125,7 +131,144 @@ class Modello730Demo2025Fixture extends BaseFixture
         $this->fontana($studio, $marini);
         $this->keller($studio, $marini);
         $this->bernasconi($studio, $marini);
+        $this->versioni($studio, $marini, $alfa);
+        $this->assistenza($studio, $marini, $alfa);
         $this->addEntity($dichiarazioneFerrara);
+    }
+
+    /**
+     * Versioni successive di 730 presentati:
+     *
+     * - Sara De Luca, dipendente di Alfa Consulting: dopo il 730 (credito
+     *   IRPEF in parte compensato con l'F24) porta altre spese sanitarie e
+     *   presenta il 730 integrativo con il codice 1; ha già usato 60 euro
+     *   del credito con l'F24 (rigo F10) e il sostituto le rimborsa la
+     *   differenza (righi da 171 a 178, 730-4 integrativo);
+     * - Paolo Greco, senza sostituto: il professionista ha riconosciuto per
+     *   errore la detrazione di un'erogazione liberale non documentata e
+     *   trasmette il 730 rettificativo con il codice 2 (visto infedele);
+     * - Anna Costa, dipendente di Alfa Consulting: errori del professionista
+     *   su spese sanitarie ed erogazioni liberali, la contribuente non
+     *   presenta una nuova dichiarazione e il professionista trasmette la
+     *   comunicazione dei dati rettificati (fornitura 73C26).
+     */
+    private function versioni(Studio $studio, Soggetto $marini, Soggetto $alfa): void
+    {
+        $versioni = new Versioni730($this->dataMapper);
+        $deLuca = $this->persona($studio, 'C093', 'DE LUCA', 'SARA', Sesso::femmina, '1984-02-12', 'F205', 'Via Padova', '25', '20127', 'F205',
+                'Dipendente di Alfa Consulting, 730 presentato e 730 integrativo per altre spese sanitarie');
+        $this->certificazione($studio, $deLuca, $alfa->codiceFiscale, 'ALFA CONSULTING S.R.L.', '2019-09-01', null, [Punti::INDETERMINATO => 28000.0, Punti::GIORNI_LAVORO => 365,
+            Punti::RITENUTE_IRPEF => 3800.0, Punti::ADDIZIONALE_REGIONALE => 450.0, Punti::ACCONTO_COMUNALE => 50.0, Punti::SALDO_COMUNALE => 130.0, Punti::ACCONTO_COMUNALE_SUCCESSIVO => 55.0,
+            Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2, Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => 28000.0, Punti::GIORNI_RIDUZIONE => 365, Punti::CODICE_SOMMA_ESENTE => 2]);
+        $originale = $this->presentata($this->dichiarazione($studio, $deLuca, $marini, $alfa, false), ['QE001002' => 1200, 'QI001001' => 100]);
+        $integrativo = $versioni->crea($originale, 'integrativo');
+        $integrativo->dataConsegna = new SismaDate('2026-10-15');
+        $this->dataMapper->save($integrativo);
+        $this->imposta($integrativo, ['QE001002' => 3200, 'QF010001' => 60]);
+
+        $greco = $this->persona($studio, 'C094', 'GRECO', 'PAOLO', Sesso::maschio, '1970-07-08', 'H501', 'Via Nizza', '50', '10125', 'L219',
+                'Rapporto di lavoro cessato a ottobre, 730 senza sostituto e 730 rettificativo del professionista (visto infedele)');
+        $this->certificazione($studio, $greco, '04567890126', 'OFFICINE TORINESI S.R.L.', '2018-03-01', '2025-10-31', [Punti::INDETERMINATO => 20000.0, Punti::GIORNI_LAVORO => 304,
+            Punti::RITENUTE_IRPEF => 3500.0, Punti::ADDIZIONALE_REGIONALE => 300.0, Punti::SALDO_COMUNALE => 100.0, Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,
+            Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => 20000.0, Punti::GIORNI_RIDUZIONE => 304, Punti::CODICE_SOMMA_ESENTE => 2]);
+        $originale = $this->presentata($this->dichiarazione($studio, $greco, $marini, null, true), ['QE008001' => 61, 'QE008002' => 1000]);
+        $rettificativo = $versioni->crea($originale, 'rettificativo');
+        $rettificativo->codiceRettificativo = 2;
+        $this->dataMapper->save($rettificativo);
+        $this->imposta($rettificativo, ['QE008001' => null, 'QE008002' => null]);
+
+        $costa = $this->persona($studio, 'C095', 'COSTA', 'ANNA', Sesso::femmina, '1990-09-30', 'D969', 'Via XX Settembre', '10', '16121', 'D969',
+                'Dipendente di Alfa Consulting, 730 presentato e comunicazione dei dati rettificati del professionista');
+        $this->certificazione($studio, $costa, $alfa->codiceFiscale, 'ALFA CONSULTING S.R.L.', '2021-04-01', null, [Punti::INDETERMINATO => 24000.0, Punti::GIORNI_LAVORO => 365,
+            Punti::RITENUTE_IRPEF => 4300.0, Punti::ADDIZIONALE_REGIONALE => 380.0, Punti::ACCONTO_COMUNALE => 40.0, Punti::SALDO_COMUNALE => 110.0,
+            Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2, Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => 24000.0, Punti::GIORNI_RIDUZIONE => 365, Punti::CODICE_SOMMA_ESENTE => 2]);
+        $originale = $this->presentata($this->dichiarazione($studio, $costa, $marini, $alfa, false), ['QE001002' => 900, 'QE008001' => 61, 'QE008002' => 500]);
+        $comunicazione = $versioni->crea($originale, 'comunicazione');
+        $this->imposta($comunicazione, ['QE001002' => 700, 'QE008001' => null, 'QE008002' => null]);
+    }
+
+    /**
+     * Assistenza fiscale prestata da un CAF e da un'associazione
+     * professionale:
+     *
+     * - Matteo Ricci, dipendente di Alfa Consulting, presenta il 730 al CAF
+     *   Dipendenti Lombardia (sede centrale, responsabile dell'assistenza
+     *   fiscale Laura Ferri), che lo trasmette;
+     * - Chiara Moretti, senza sostituto, presenta il 730 allo Studio
+     *   Associato Marini e Partner; il dott. Marini firma il 730-3 con il
+     *   visto e lo studio associato trasmette.
+     */
+    private function assistenza(Studio $studio, Soggetto $marini, Soggetto $alfa): void
+    {
+        $demo = new AziendaDemo($this->dataMapper);
+        $caf = $demo->creaSocieta($studio, 'F003', '09778800152', 'CAF Dipendenti Lombardia S.r.l.', NaturaGiuridica::societaResponsabilitaLimitata, '69.20.01',
+                PeriodicitaIva::mensile, 'F205', 'Corso Buenos Aires 40', '20124');
+        $caf->clienteStudio = false;
+        $this->dataMapper->save($caf);
+        $this->recapito($caf, 'assistenza730@cafdipendentilombardia.example');
+        $responsabile = $this->persona($studio, 'F004', 'FERRI', 'LAURA', Sesso::femmina, '1972-01-18', 'F205', 'Corso Buenos Aires', '40', '20124', 'F205',
+                'Responsabile dell\'assistenza fiscale del CAF Dipendenti Lombardia');
+        $responsabile->clienteStudio = false;
+        $this->dataMapper->save($responsabile);
+        $ricci = $this->persona($studio, 'C096', 'RICCI', 'MATTEO', Sesso::maschio, '1992-06-03', 'F205', 'Via Ripamonti', '88', '20141', 'F205',
+                'Dipendente di Alfa Consulting, 730 presentato al CAF Dipendenti Lombardia');
+        $this->certificazione($studio, $ricci, $alfa->codiceFiscale, 'ALFA CONSULTING S.R.L.', '2022-03-01', null, [Punti::INDETERMINATO => 26000.0, Punti::GIORNI_LAVORO => 365,
+            Punti::RITENUTE_IRPEF => 4500.0, Punti::ADDIZIONALE_REGIONALE => 400.0, Punti::ACCONTO_COMUNALE => 45.0, Punti::SALDO_COMUNALE => 120.0,
+            Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2, Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => 26000.0, Punti::GIORNI_RIDUZIONE => 365, Punti::CODICE_SOMMA_ESENTE => 2]);
+        $dichiarazione = $this->dichiarazione($studio, $ricci, $marini, $alfa, false);
+        $dichiarazione->vistoProfessionista = null;
+        $dichiarazione->vistoCaf = $caf;
+        $dichiarazione->vistoResponsabileCaf = $responsabile;
+        $dichiarazione->numeroAlboCaf = '123';
+        $this->dataMapper->save($dichiarazione);
+        $this->imposta($dichiarazione, ['QE001002' => 800]);
+
+        $associazione = $demo->creaSocieta($studio, 'F005', '09667700141', 'Studio Associato Marini e Partner', NaturaGiuridica::studioAssociato, '69.20.11',
+                PeriodicitaIva::mensile, 'F205', 'Via Larga 12', '20122');
+        $associazione->clienteStudio = false;
+        $this->dataMapper->save($associazione);
+        $this->recapito($associazione, 'studio@marinipartner.example');
+        $moretti = $this->persona($studio, 'C097', 'MORETTI', 'CHIARA', Sesso::femmina, '1988-12-21', 'F205', 'Via Tortona', '15', '20144', 'F205',
+                'Rapporto di lavoro cessato, 730 senza sostituto presentato allo studio associato');
+        $this->certificazione($studio, $moretti, '06789010151', 'STUDIO GRAFICO NAVIGLI S.R.L.', '2021-02-01', '2025-09-30', [Punti::INDETERMINATO => 18000.0, Punti::GIORNI_LAVORO => 273,
+            Punti::RITENUTE_IRPEF => 2900.0, Punti::ADDIZIONALE_REGIONALE => 250.0, Punti::SALDO_COMUNALE => 90.0, Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,
+            Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => 18000.0, Punti::GIORNI_RIDUZIONE => 273, Punti::CODICE_SOMMA_ESENTE => 2]);
+        $dichiarazione = $this->dichiarazione($studio, $moretti, $marini, null, true);
+        $dichiarazione->associazioneProfessionale = $associazione;
+        $this->dataMapper->save($dichiarazione);
+        (new Proposta730($this->dataMapper))->proponi($dichiarazione);
+    }
+
+    private function recapito(Soggetto $soggetto, string $email): void
+    {
+        $recapito = new Recapito($this->dataMapper);
+        $recapito->soggetto = $soggetto;
+        $recapito->tipoRecapito = TipoRecapito::email;
+        $recapito->valore = $email;
+        $recapito->principale = true;
+        $this->dataMapper->save($recapito);
+    }
+
+    /**
+     * 730 con i valori inseriti a mano, proposto e segnato come presentato.
+     */
+    private function presentata(Dichiarazione $dichiarazione, array $valori): Dichiarazione
+    {
+        $this->imposta($dichiarazione, $valori);
+        $dichiarazione->stato = StatoDichiarazione::presentata;
+        $dichiarazione->dataPresentazione = new SismaDate('2026-06-20');
+        $this->dataMapper->save($dichiarazione);
+        return $dichiarazione;
+    }
+
+    private function imposta(Dichiarazione $dichiarazione, array $valori): void
+    {
+        $quadri = new QuadriDichiarazione($dichiarazione, $this->dataMapper);
+        foreach ($valori as $codice => $valore) {
+            $quadri->imposta($codice, $valore, 1);
+        }
+        $quadri->salva();
+        (new Proposta730($this->dataMapper))->proponi($dichiarazione);
     }
 
     /**

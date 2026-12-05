@@ -179,7 +179,31 @@ require Layout::percorso('header');
         </div>
         <?php endif; ?>
 
-        <?php if ($redditi && !$modello730 && !in_array($dichiarazione->modello, [\Dichiarativi\Application\Enumerations\ModelloDichiarativo::consolidato, \Dichiarativi\Application\Enumerations\ModelloDichiarativo::irap], true)): ?>
+        <?php if ($modello730 && (($dichiarazione->dichiarazioneOriginale !== null) || (count($versioni730) > 0) || $creaVersioni730)): ?>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header bg-white fw-semibold"><?= Html::e($titoloVersioni730) ?></div>
+            <ul class="list-group list-group-flush small">
+                <?php if ($dichiarazione->dichiarazioneOriginale !== null): ?>
+                    <li class="list-group-item"><?= Html::e($originale730) ?>: <a href="/dichiarazione/show/dichiarazione/<?= Html::e($dichiarazione->dichiarazioneOriginale->id) ?>"><?= Html::e($dichiarazione->dichiarazioneOriginale->getDescrizione()) ?></a> · <?= Html::e($dichiarazione->dichiarazioneOriginale->stato->getLabel()) ?></li>
+                <?php endif; ?>
+                <?php foreach ($versioni730 as $versione): ?>
+                    <li class="list-group-item"><a href="/dichiarazione/show/dichiarazione/<?= Html::e($versione->id) ?>"><?= Html::e($versione->getDescrizione()) ?></a> · <?= Html::e($versione->stato->getLabel()) ?></li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($creaVersioni730): ?>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    <?php foreach (['integrativo' => $creaIntegrativo730, 'rettificativo' => $creaRettificativo730, 'comunicazione' => $creaComunicazione730] as $tipoVersione => $etichettaVersione): ?>
+                        <form method="post" action="/dichiarazione/crea-versione/dichiarazione/<?= Html::e($id) ?>/tipo/<?= Html::e($tipoVersione) ?>"><?= $campoCsrf ?><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-files me-1"></i><?= Html::e($etichettaVersione) ?></button></form>
+                    <?php endforeach; ?>
+                </div>
+                <div class="small text-body-secondary mt-2"><?= Html::e($aiutoVersioni730) ?></div>
+            </div>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if ($redditi && !$modello730 &&!in_array($dichiarazione->modello, [\Dichiarativi\Application\Enumerations\ModelloDichiarativo::consolidato, \Dichiarativi\Application\Enumerations\ModelloDichiarativo::irap], true)): ?>
         <div class="card shadow-sm mt-3">
             <div class="card-header bg-white fw-semibold"><?= Html::e($titoloModelliIsa) ?></div>
             <ul class="list-group list-group-flush small">

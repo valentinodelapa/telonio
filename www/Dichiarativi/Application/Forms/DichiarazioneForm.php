@@ -26,7 +26,7 @@ class DichiarazioneForm extends BaseForm
     #[\Override]
     protected function injectRequest(): void
     {
-        foreach (['beneficiarioCinquePerMille', 'duePerMille'] as $campo) {
+        foreach (['beneficiarioCinquePerMille', 'duePerMille', 'numeroAlboCaf', 'societaServiziCaf', 'sedePerifericaCaf'] as $campo) {
             if (isset($this->request->input[$campo]) && is_string($this->request->input[$campo])) {
                 $this->addRequest($campo, mb_strtoupper(trim($this->request->input[$campo])));
             }
@@ -64,7 +64,14 @@ class DichiarazioneForm extends BaseForm
                 ->addFilterFieldMode('sostituto', FilterType::isEntity, [], true)
                 ->addFilterFieldMode('senzaSostituto', FilterType::isBoolean)
                 ->addFilterFieldMode('dichiarazioneConiuge', FilterType::isEntity, [], true)
-                ->addFilterFieldMode('dataConsegna', FilterType::isDate, [], true);
+                ->addFilterFieldMode('dataConsegna', FilterType::isDate, [], true)
+                ->addFilterFieldMode('codiceIntegrativo', FilterType::isInteger, [], true)
+                ->addFilterFieldMode('codiceRettificativo', FilterType::isInteger, [], true)
+                ->addFilterFieldMode('comunicazioneRettificati', FilterType::isBoolean)
+                ->addFilterFieldMode('associazioneProfessionale', FilterType::isEntity, [], true)
+                ->addFilterFieldMode('numeroAlboCaf', FilterType::isMaxLimitString, [5], true)
+                ->addFilterFieldMode('societaServiziCaf', FilterType::isMaxLimitString, [11], true)
+                ->addFilterFieldMode('sedePerifericaCaf', FilterType::isMaxLimitString, [5], true);
     }
 
     #[\Override]
@@ -117,6 +124,32 @@ class DichiarazioneForm extends BaseForm
         }
         if (($coniuge !== null) && ($dati->senzaSostituto === false) && ($dati->sostituto === null)) {
             $this->formFilterError->dichiarazioneConiugeCustomMessage = 'Nella dichiarazione congiunta indicare il sostituto d\'imposta del dichiarante che effettua il conguaglio o la casella dei dipendenti senza sostituto.';
+            return false;
+        }
+        // modello 730: assistenza fiscale dell'associazione professionale (con il professionista che firma) o del CAF (numero di albo, società di servizi, sede periferica)
+        if (($dati->associazioneProfessionale !== null) && (($dati->vistoProfessionista === null) || (preg_match('/^\d{11}$/', (string) $dati->associazioneProfessionale->codiceFiscale) !== 1))) {
+            $this->formFilterError->associazioneProfessionaleCustomMessage = 'Associazione professionale con codice fiscale numerico e il professionista del visto che firma il 730-3.';
+            return false;
+        }
+        foreach (['numeroAlboCaf' => '/^\d{1,5}$/', 'societaServiziCaf' => '/^\d{11}$/', 'sedePerifericaCaf' => '/^(?!0+$)\d{1,5}$/'] as $campo => $formato) {
+            if ((($dati->$campo ?? '') !== '') && (($dati->vistoCaf === null) || (preg_match($formato, $dati->$campo) !== 1))) {
+                $this->formFilterError->{$campo . 'CustomMessage'} = 'Dato del CAF (indicato nel visto), numerico.';
+                return false;
+            }
+        }
+        // 730 integrativo e rettificativo (codici 1, 2 e 3) e comunicazione dei dati rettificati: solo per le versioni create da un 730 presentato
+        foreach (['codiceIntegrativo', 'codiceRettificativo'] as $codice) {
+            if (($dati->$codice !== null) && (in_array((int) $dati->$codice, [1, 2, 3], true) === false)) {
+                $this->formFilterError->{$codice . 'CustomMessage'} = 'Codice 1, 2 o 3.';
+                return false;
+            }
+        }
+        if ((($dati->codiceIntegrativo !== null) || ($dati->codiceRettificativo !== null) || $dati->comunicazioneRettificati) && ($this->entity->dichiarazioneOriginale === null)) {
+            $this->formFilterError->codiceIntegrativoCustomMessage = 'Il 730 integrativo, rettificativo o la comunicazione dei dati rettificati si creano dalla scheda del 730 presentato.';
+            return false;
+        }
+        if ($dati->comunicazioneRettificati && (($dati->codiceIntegrativo !== null) || ($dati->codiceRettificativo !== null))) {
+            $this->formFilterError->comunicazioneRettificatiCustomMessage = 'La comunicazione dei dati rettificati non è un 730 integrativo o rettificativo.';
             return false;
         }
         if (($dati->finalitaStato !== null) && (($dati->ottoPerMille !== OttoPerMille::stato) || (isset(OttoPerMille::getFinalitaStato()[(int) $dati->finalitaStato]) === false))) {

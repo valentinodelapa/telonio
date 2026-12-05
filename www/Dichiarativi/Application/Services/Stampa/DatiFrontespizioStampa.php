@@ -111,7 +111,7 @@ class DatiFrontespizioStampa
             $valori += $this->getValoriSocieta($dichiarazione, $quadri);
         }
         if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
-            $valori += $this->getValori730($dichiarazione);
+            $valori = array_merge($valori, $this->getValori730($dichiarazione));
         }
         return array_filter($valori, fn(string $valore) => $valore !== '');
     }
@@ -134,6 +134,10 @@ class DatiFrontespizioStampa
             '#congiunta' => $altra !== null ? 'X' : '',
             '#senzaSostituto' => $dichiarazione->senzaSostituto ? 'A' : '',
             '#dipendentiSenzaSostituto' => $dichiarazione->senzaSostituto ? 'X' : '',
+            // caselle "730 integrativo" (frontespizio e 730-3), "730 rettificativo" e "comunicazione dati rettificati" (730-3)
+            '#integrativo' => (string) $dichiarazione->codiceIntegrativo,
+            '#rettificativo' => (string) $dichiarazione->codiceRettificativo,
+            '#comunicazioneRettificati' => $dichiarazione->comunicazioneRettificati ? 'X' : '',
         ];
         // intestazione del 730-3: dichiarante e coniuge dichiarante della congiunta, professionista che presta l'assistenza
         $dichiarante = $coniuge ? $altra : $dichiarazione;
@@ -144,7 +148,19 @@ class DatiFrontespizioStampa
             $valori['#codiceFiscaleConiuge'] = strtoupper((string) $delConiuge->soggetto->codiceFiscale);
             $valori['#nominativoConiuge'] = mb_strtoupper((string) $delConiuge->soggetto->nominativo);
         }
-        $valori['#nominativoProfessionista'] = mb_strtoupper((string) $dichiarazione->vistoProfessionista?->nominativo);
+        // chi presta l'assistenza (professionista, CAF con il numero di albo, associazione) e il responsabile o il professionista che firma
+        try {
+            $assistenza = Generatore730::getAssistenza($dichiarazione);
+            $valori['#codiceFiscaleProfessionista'] = strtoupper((string) $assistenza['soggetto']->codiceFiscale);
+            $valori['#nominativoProfessionista'] = mb_strtoupper((string) $assistenza['soggetto']->nominativo);
+            $valori['#numeroAlboCaf'] = $assistenza['tipologia'] === 2 ? (string) $dichiarazione->numeroAlboCaf : '';
+            if ($assistenza['firmatario'] !== $assistenza['soggetto']) {
+                $valori['#codiceFiscaleResponsabile'] = strtoupper((string) $assistenza['firmatario']->codiceFiscale);
+                $valori['#nominativoResponsabile'] = mb_strtoupper((string) $assistenza['firmatario']->nominativo);
+            }
+        } catch (\InvalidArgumentException) {
+            $valori['#nominativoProfessionista'] = '';
+        }
         $sostituto = $dichiarazione->sostituto;
         if ($sostituto !== null) {
             $sede = (new Generatore730($this->dataMapper))->getIndirizzo($sostituto, $dichiarazione->anno);

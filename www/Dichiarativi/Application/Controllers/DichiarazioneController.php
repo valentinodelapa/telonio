@@ -66,6 +66,7 @@ use Dichiarativi\Application\Services\Telematico\GeneratoreSostituti;
 use Dichiarativi\Application\Services\Modello730\Controlli730;
 use Dichiarativi\Application\Services\Modello730\Liquidazione730;
 use Dichiarativi\Application\Services\Modello730\Proposta730;
+use Dichiarativi\Application\Services\Modello730\Versioni730;
 use Dichiarativi\Application\Services\Sostituti\ControlliSostituti;
 use Dichiarativi\Application\Services\Sostituti\Proposta770;
 use Dichiarativi\Application\Services\Sostituti\PropostaCu;
@@ -339,7 +340,8 @@ class DichiarazioneController extends DichiarativiController
         $this->vars['riepilogoRedditi'] = match (true) {
             $dichiarazione->modello === ModelloDichiarativo::redditiPf => PropostaRedditi::getRiepilogo($quadri),
             $dichiarazione->modello === ModelloDichiarativo::modello730 => Liquidazione730::getRiepilogo($quadri,
-                    $dichiarazione->dichiarazioneConiuge === null ? null : new QuadriDichiarazione($dichiarazione->dichiarazioneConiuge, $this->dataMapper), $dichiarazione->senzaSostituto),
+                    $dichiarazione->dichiarazioneConiuge === null ? null : new QuadriDichiarazione($dichiarazione->dichiarazioneConiuge, $this->dataMapper), $dichiarazione->senzaSostituto,
+                    $this->getRisultatoIntegrativo($dichiarazione, $quadri)),
             $dichiarazione->modello === ModelloDichiarativo::redditiEnc => PropostaRedditiEnc::getRiepilogo($quadri),
             $dichiarazione->modello->isRedditiSocieta() => PropostaRedditiSocieta::getRiepilogo($quadri),
             $dichiarazione->modello === ModelloDichiarativo::consolidato => PropostaConsolidato::getRiepilogo($quadri),
@@ -359,6 +361,10 @@ class DichiarazioneController extends DichiarativiController
         $this->vars['calcoloIsaAggiornato'] = ($dichiarazione->modello === ModelloDichiarativo::isa) && (new CalcoloIsa($this->dataMapper))->isAggiornato($dichiarazione, $quadri);
         $this->vars['indiceIsa'] = $dichiarazione->modello === ModelloDichiarativo::isa ? current(iterator_to_array((new IndiceIsaModel($this->dataMapper))->getByAnnoAndCodice($dichiarazione->getAnnoModello(), (string) $dichiarazione->isa), false)) ?: null : null;
         $this->vars['naturaGiuridica'] = $dichiarazione->naturaGiuridica === null ? null : (Frontespizio::TABELLA_NATURA_GIURIDICA[$dichiarazione->naturaGiuridica] ?? null);
+        // modello 730: 730 originario e versioni successive (integrativo, rettificativo, comunicazione dei dati rettificati)
+        $this->vars['versioni730'] = $dichiarazione->modello === ModelloDichiarativo::modello730 ? iterator_to_array((new DichiarazioneModel($this->dataMapper))->getVersioni($dichiarazione), false) : [];
+        $this->vars['creaVersioni730'] = ($dichiarazione->modello === ModelloDichiarativo::modello730) && ($dichiarazione->isModificabile() === false)
+                && (($dichiarazione->dichiarazioneConiuge !== null) || ((new Proposta730($this->dataMapper))->getAltraDichiarazione($dichiarazione) === null));
         $this->vars['pageTitle'] = $dichiarazione->getDescrizione() . ' · ' . $dichiarazione->soggetto->nominativo;
         $this->impostaBricioleContribuente($dichiarazione->soggetto, $dichiarazione->anno, $dichiarazione->getDescrizione());
         return $this->render->generateView('dichiarazione/show', $this->vars);
@@ -582,7 +588,7 @@ class DichiarazioneController extends DichiarativiController
         $form = new DichiarazioneForm($dichiarazione);
         if ($this->isInvioValido($request, $form)) {
             $dichiarazione = $form->resolveEntity();
-            foreach ([$dichiarazione->dichiarante, $dichiarazione->intermediario?->soggetto, $dichiarazione->vistoProfessionista, $dichiarazione->vistoCaf, $dichiarazione->vistoResponsabileCaf, $dichiarazione->sostituto, $dichiarazione->dichiarazioneConiuge?->soggetto] as $collegato) {
+            foreach ([$dichiarazione->dichiarante, $dichiarazione->intermediario?->soggetto, $dichiarazione->vistoProfessionista, $dichiarazione->vistoCaf, $dichiarazione->vistoResponsabileCaf, $dichiarazione->sostituto, $dichiarazione->dichiarazioneConiuge?->soggetto, $dichiarazione->associazioneProfessionale] as $collegato) {
                 if (($collegato !== null) && ($collegato->studio->id !== $this->studio->id)) {
                     return $this->vaiAllaDichiarazione($dichiarazione);
                 }
@@ -615,10 +621,13 @@ class DichiarazioneController extends DichiarativiController
         if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
             foreach ((new DichiarazioneModel($this->dataMapper))->getByModello(ModelloDichiarativo::modello730) as $altra) {
                 if (($altra->studio->id === $this->studio->id) && ($altra->anno === $dichiarazione->anno) && ($altra->soggetto->id !== $dichiarazione->soggetto->id)) {
-                    $this->vars['dichiarazioniConiuge'][$altra->id] = $altra->soggetto->nominativo . ' - ' . $altra->soggetto->codiceFiscale;
+                    $this->vars['dichiarazioniConiuge'][$altra->id] = $altra->soggetto->nominativo . ' - ' . $altra->soggetto->codiceFiscale . ' · ' . $altra->getDescrizione();
                 }
             }
         }
+        // caselle "730 integrativo" e "730 rettificativo" (istruzioni 730, frontespizio; circolare per la liquidazione, par. 21.5)
+        $this->vars['codiciIntegrativo'] = [1 => '1 - maggior credito, minor debito o imposta invariata', 2 => '2 - solo i dati del sostituto d\'imposta', 3 => '3 - dati del sostituto e altri dati (maggior credito, minor debito o imposta invariata)'];
+        $this->vars['codiciRettificativo'] = [1 => '1 - errori senza visto infedele', 2 => '2 - errori con visto infedele', 3 => '3 - errori con e senza visto infedele'];
         $this->vars['pageTitle'] = 'Frontespizio · ' . $dichiarazione->getDescrizione();
         $this->impostaBricioleContribuente($dichiarazione->soggetto, $dichiarazione->anno, $this->vars['pageTitle']);
         return $this->render->generateView('dichiarazione/form', $this->vars, $form->getResponseType());
@@ -641,6 +650,13 @@ class DichiarazioneController extends DichiarativiController
         }
         if ($dichiarazione->modello === ModelloDichiarativo::redditiSp) {
             $this->aggiungiMessaggio('Redditi SP: la società non versa imposte sul reddito (imputato ai soci); le imposte sostitutive del quadro RQ si registrano in Deleghe.', 'warning');
+            return $this->vaiAllaDichiarazione($dichiarazione);
+        }
+        // 730 integrativo con il codice 1: saldo e acconti restano quelli del 730 originario, i rimborsi li esegue il sostituto o l'Agenzia;
+        // comunicazione dei dati rettificati: nessun versamento (i versamenti del 730 rettificativo sostituiscono quelli del 730 originario)
+        if ($dichiarazione->isIntegrativoImposte() || $dichiarazione->comunicazioneRettificati) {
+            $this->aggiungiMessaggio($dichiarazione->comunicazioneRettificati ? 'La comunicazione dei dati rettificati non ha versamenti propri.'
+                    : 'Il 730 integrativo con il codice 1 non cambia i versamenti del 730 originario: gli importi da rimborsare (righi da 171 a 179 del 730-3) li restituisce il sostituto in busta paga o, senza sostituto, l\'Agenzia delle Entrate.', 'warning');
             return $this->vaiAllaDichiarazione($dichiarazione);
         }
         // 730: versamenti con l'F24 senza sostituto (saldo e acconti) e imposte sostitutive, crediti da compensare (prospetto 730-3)
@@ -748,8 +764,13 @@ class DichiarazioneController extends DichiarativiController
         }
         $soggetto = $dichiarazione->soggetto;
         $anno = $dichiarazione->anno;
+        if (count((new DichiarazioneModel($this->dataMapper))->getVersioni($dichiarazione)) > 0) {
+            $this->aggiungiMessaggio('Il 730 ha un 730 integrativo, rettificativo o una comunicazione dei dati rettificati: elimina prima quelli.', 'warning');
+            return $this->vaiAllaDichiarazione($dichiarazione);
+        }
         $primaTransazione = $this->dataMapper->startTransaction();
-        $esito = (new ArchivioVersamenti($this->dataMapper))->registra($soggetto, Dichiarazione::ORIGINE, $dichiarazione->getRiferimento(), []);
+        // le versioni del 730 hanno il riferimento dei versamenti del 730 originario: eliminarle non li tocca
+        $esito = $dichiarazione->dichiarazioneOriginale !== null ? null : (new ArchivioVersamenti($this->dataMapper))->registra($soggetto, Dichiarazione::ORIGINE, $dichiarazione->getRiferimento(), []);
         $messaggi = match (true) {
             $dichiarazione->modello === ModelloDichiarativo::redditiSp, $dichiarazione->modello->isSostituti(), $dichiarazione->modello === ModelloDichiarativo::modello730 => [],
             $dichiarazione->modello->isRedditi() => (new VersamentiRedditi($this->dataMapper))->annullaCrediti($dichiarazione),
@@ -767,7 +788,7 @@ class DichiarazioneController extends DichiarativiController
         }
         $this->dataMapper->delete($dichiarazione);
         $this->dataMapper->commitTransaction($primaTransazione);
-        $this->aggiungiMessaggio(trim('Dichiarazione eliminata. ' . implode(' ', array_merge($messaggi, $esito->differenze))));
+        $this->aggiungiMessaggio(trim('Dichiarazione eliminata. ' . implode(' ', array_merge($messaggi, $esito?->differenze ?? []))));
         return $this->vaiAlContribuente($soggetto, $anno);
     }
 
@@ -842,6 +863,43 @@ class DichiarazioneController extends DichiarativiController
         $this->vars['naturaGiuridica'] = $dichiarazione->naturaGiuridica === null ? null : (Frontespizio::TABELLA_NATURA_GIURIDICA[$dichiarazione->naturaGiuridica] ?? null);
         $this->vars['pageTitle'] = $dichiarazione->getDescrizione() . ' · ' . $dichiarazione->soggetto->nominativo;
         return $this->render->generateView('dichiarazione/stampa', $this->vars);
+    }
+
+    /**
+     * Modello 730 integrativo, rettificativo o comunicazione dei dati
+     * rettificati del CAF o del professionista dal 730 presentato
+     * (Versioni730).
+     */
+    public function creaVersione(Request $request, Dichiarazione $dichiarazione, string $tipo): Response
+    {
+        $this->autorizza($dichiarazione);
+        $this->verificaCsrf($request);
+        try {
+            $copia = (new Versioni730($this->dataMapper))->crea($dichiarazione, $tipo);
+        } catch (\InvalidArgumentException $impedimento) {
+            $this->aggiungiMessaggio($impedimento->getMessage(), 'warning');
+            return $this->vaiAllaDichiarazione($dichiarazione);
+        }
+        $this->aggiungiMessaggio('Creato il ' . $copia->getDescrizione() . ($copia->dichiarazioneConiuge === null ? '' : ' (anche del coniuge)') . ' dal 730 presentato: aggiorna i quadri, la data di consegna e, nel frontespizio, il codice della casella.');
+        return $this->vaiAllaDichiarazione($copia);
+    }
+
+    /**
+     * Risultato del 730 integrativo con il codice 1 (righi da 171 a 179),
+     * con il coniuge nella congiunta; null per gli altri 730.
+     *
+     * @return array{righi: array<int, array{0: int, 1: int}>, rimborsato: int, rimborsoAgenzia: int, nonRimborsabile: int, nonAmmesse: string[]}|null
+     */
+    private function getRisultatoIntegrativo(Dichiarazione $dichiarazione, QuadriDichiarazione $quadri): ?array
+    {
+        $proposta = new Proposta730($this->dataMapper);
+        $originale = $proposta->getQuadriOriginale($dichiarazione);
+        if ($originale === null) {
+            return null;
+        }
+        $coniuge = $dichiarazione->dichiarazioneConiuge;
+        return Liquidazione730::getRisultatoIntegrativo($quadri->usaModulo(1), $originale, $coniuge === null ? null : new QuadriDichiarazione($coniuge, $this->dataMapper),
+                $coniuge === null ? null : $proposta->getQuadriOriginale($coniuge), $dichiarazione->senzaSostituto);
     }
 
     private function proponiQuadri(Dichiarazione $dichiarazione): void
@@ -1145,7 +1203,7 @@ class DichiarazioneController extends DichiarativiController
     private function getControlli(Dichiarazione $dichiarazione): ControlliIva|ControlliTr|ControlliRedditi|ControlliIsa|ControlliSostituti|Controlli730
     {
         return match (true) {
-            $dichiarazione->modello === ModelloDichiarativo::modello730 => new Controlli730(),
+            $dichiarazione->modello === ModelloDichiarativo::modello730 => new Controlli730($this->dataMapper),
             $dichiarazione->modello->isSostituti() => new ControlliSostituti($this->dataMapper),
             $dichiarazione->modello === ModelloDichiarativo::isa => new ControlliIsa($this->dataMapper),
             $dichiarazione->modello->isRedditi() => new ControlliRedditi($this->dataMapper),

@@ -2,6 +2,38 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.49.0-alpha] - 2026-12-05 - 730 Integrativo e Rettificativo, Assistenza Fiscale del CAF e delle Associazioni Professionali
+
+Versioni dei moduli: `Dichiarativi` 0.26.0; gli altri invariati.
+
+**Aggiornamento**: `aggiorna.sh` (cioè `sisma aggiorna-database`) esegue `Dichiarativi/Database/aggiornamento-0.26.sql` (730 originario, codici delle caselle "730 integrativo" e "730 rettificativo", casella della comunicazione dei dati rettificati, associazione professionale, numero di albo, società di servizi e sede periferica del CAF in `dichiarazione`; idempotente). Le posizioni di stampa del 730 con le nuove caselle (`Dichiarativi/Application/Assets/modelli/730-2026.csv`) arrivano con l'aggiornamento. Nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Dichiarativi` 0.26.0 — 730 integrativo, rettificativo e comunicazione dei dati rettificati
+
+- **Versioni del 730 presentato**: dalla scheda del 730 (del dichiarante nella congiunta) si creano il 730 integrativo, il 730 rettificativo e la comunicazione dei dati rettificati, copie del 730 con frontespizio, quadri e moduli (nella congiunta anche del 730 del coniuge), collegate al 730 originario, che resta com'è per il confronto; la scheda elenca il 730 originario e le versioni successive.
+- **730 integrativo con il codice 1** (circolare per la liquidazione del mod. 730/2026, cap. 21): 730-3 ricalcolato con gli acconti 2026 del 730-3 originario, rigo F9 proposto dai crediti rimborsati con il 730 originario, credito in compensazione con i crediti già usati con l'F24 (rigo F10, par. 19.26.19), crediti che non pagano d'ufficio le imposte sostitutive; rimborsi per imposta dal confronto con il 730-3 originario (righi da 171 a 179) nella scheda, nel 730-4 integrativo e negli esiti contabili del file; senza sostituto fino a 12 euro in compensazione con l'F24 (righi da 501 a 506). Errore se un'imposta, anche sostitutiva, ha un minor credito o un maggior debito: va presentato il Redditi PF. Codici 2 e 3 (dati del sostituto) nel frontespizio, con la liquidazione ordinaria e la casella "integrativo dati sostituto errati" nel 730-4.
+- **730 rettificativo** (codici 1, 2 e 3 per il visto infedele, par. 21.5): 730-4 sempre presente con il sostituto, controllo del sostituto diverso da quello del 730 originario (va presentato senza sostituto), avvertenza dopo il 10 novembre.
+- **Comunicazione dei dati rettificati del professionista** (fornitura "73C26", cap. 23): 730 e 730-3 rettificati, dati variati rispetto al 730 originario (quadro, rigo, colonna, modulo, dato rimosso) calcolati confrontando i campi, data di consegna del 730 originario, senza scelte, sostituto, firma e 730-4.
+- **Assistenza fiscale del CAF o di un'associazione professionale** (circolare per la liquidazione, par. 19.1.2): oltre al professionista del visto, il 730 può essere presentato al CAF (indicato nel visto con il responsabile dell'assistenza fiscale, numero di iscrizione all'albo, società di servizi e sede periferica o casella della sede centrale) o a un'associazione professionale (studio associato con il professionista del visto che firma il 730-3). Il file ha la tipologia del soggetto (2 CAF, 3 professionista, 4 associazione) con i suoi dati, il suo codice fiscale come fornitore e, nel 730-4, i dati del CAF o dell'associazione con il domicilio e l'email; il 730-3 stampato ha il soggetto, il numero di albo del CAF e il responsabile o il professionista che firma. Controlli su numero di albo, società di servizi, sede periferica e codice fiscale dell'associazione.
+- **Stampa**: caselle "730 integrativo" del frontespizio e "730 rettificativo", "730 integrativo" e "Comunicazione dati rettificati" del 730-3.
+- **Demo**: Sara De Luca (730 e 730 integrativo con altre spese sanitarie e crediti già usati con l'F24), Paolo Greco (730 senza sostituto e 730 rettificativo per visto infedele), Anna Costa (730 e comunicazione dei dati rettificati), Matteo Ricci (730 presentato al CAF Dipendenti Lombardia), Chiara Moretti (730 presentato allo Studio Associato Marini e Partner).
+
+### 🐛 Correzioni
+
+#### `Dichiarativi` 0.26.0 — controlli del 730
+
+- Nella dichiarazione congiunta il 730 del coniuge non segnala più la mancanza del sostituto d'imposta (è nel 730 del dichiarante).
+- Rigo B1-B5: la colonna obbligatoria della percentuale di possesso è la 4 (prima si chiedeva la colonna 5, codice del canone).
+- Righi F9 e F10: errore se compilati fuori dal 730 integrativo con il codice 1 (prima erano solo segnalati come non calcolati).
+
+### ⚠️ Limiti Noti
+
+- Il rigo F10 (crediti del 730 originario già usati con l'F24) si inserisce a mano; le colonne 5 e 6 (crediti delle imposte sostitutive) restano fuori dal calcolo.
+- I righi da 171 a 179 del 730-3 non sono ancora stampati (come i righi da 161 a 245).
+- Il 730 integrativo con il codice 1 non registra versamenti in `Deleghe` (restano quelli del 730 originario); quelli del 730 rettificativo sostituiscono quelli del 730 originario.
+
 ## [0.48.0-alpha] - 2026-12-05 - Stampa Completa e Versamenti del Modello 730
 
 Versioni dei moduli: `Dichiarativi` 0.25.0; gli altri invariati.

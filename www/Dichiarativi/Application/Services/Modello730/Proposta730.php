@@ -141,19 +141,39 @@ class Proposta730
             $avvisi[] = 'Rigo C14, colonna 1: le Certificazioni Uniche non hanno il punto 390 (codice del trattamento integrativo); proposto il codice 2 (trattamento non erogato), da verificare.';
         }
         $this->proponiAcconti($quadri, $dichiarazione, CertificazioniLavoro::carica($this->dataMapper, $dichiarazione->soggetto, $dichiarazione->anno));
-        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
+        // 730 integrativo con il codice 1: crediti rimborsati con il 730 originario (rigo F9, colonna 5 dei righi 91, 92, 93 e 99 del 730-3 originario)
+        $originale = $this->getQuadriOriginale($dichiarazione);
+        if ($originale !== null) {
+            foreach ([1 => 91, 2 => 92, 3 => 93, 4 => 99] as $colonna => $rigo) {
+                $quadri->proponi(sprintf('QF009%03d', $colonna), $originale->getImporto(sprintf('PL%03d005', $rigo), 1) ?: null, 1);
+            }
+        }
+        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri, $originale);
 
         // congiunta: acconti IRPEF sulla somma dei righi differenza di segno opposto (circolare, par. 19.26.9) e, senza sostituto, saldo complessivo
         // con gli acconti compensati internamente (par. 18.8): si ricalcolano per i due coniugi, anche nella dichiarazione dell'altro
         $altro = $this->getAltraDichiarazione($dichiarazione);
         $quadriAltro = null;
+        $originaleAltro = null;
         if ($altro !== null) {
             $quadriAltro = new QuadriDichiarazione($altro, $this->dataMapper);
-            Liquidazione730::proponiAcconti($quadri, $quadriAltro);
-            Liquidazione730::proponiAcconti($quadriAltro, $quadri);
+            $originaleAltro = $this->getQuadriOriginale($altro);
+            Liquidazione730::proponiAcconti($quadri, $quadriAltro, $originale);
+            Liquidazione730::proponiAcconti($quadriAltro, $quadri, $originaleAltro);
             $dichiarante = $dichiarazione->dichiarazioneConiuge !== null ? $dichiarazione : $altro;
             [$quadriDichiarante, $quadriConiuge] = $dichiarante === $dichiarazione ? [$quadri, $quadriAltro] : [$quadriAltro, $quadri];
-            Liquidazione730::proponiCompensati($quadriDichiarante, $quadriConiuge, $dichiarante->senzaSostituto);
+            Liquidazione730::proponiCompensati($quadriDichiarante, $quadriConiuge, $dichiarante->senzaSostituto && ($originale === null));
+        }
+        // 730 integrativo con il codice 1: crediti non rimborsabili senza sostituto e imposte per cui non è ammesso (nella congiunta, di entrambi)
+        $dichiarante = ($altro !== null) && ($dichiarazione->dichiarazioneConiuge === null) ? $altro : $dichiarazione;
+        [$quadriDichiarante, $originaleDichiarante, $quadriConiuge, $originaleConiuge] = $dichiarante === $dichiarazione
+                ? [$quadri, $originale, $quadriAltro, $originaleAltro] : [$quadriAltro, $originaleAltro, $quadri, $originale];
+        if ($originaleDichiarante !== null) {
+            Liquidazione730::proponiIntegrativoSenzaSostituto($quadriDichiarante, $originaleDichiarante, $quadriConiuge, $originaleConiuge, $dichiarante->senzaSostituto);
+            $nonAmmesse = Liquidazione730::getRisultatoIntegrativo($quadriDichiarante, $originaleDichiarante, $quadriConiuge, $originaleConiuge)['nonAmmesse'];
+            if (count($nonAmmesse) > 0) {
+                $avvisi[] = '730 integrativo non ammesso: rispetto al 730 originario risulta un minor credito o un maggior debito di ' . implode(', ', $nonAmmesse) . '. L\'integrazione va presentata con il modello Redditi PF (istruzioni 730, "Rettifica del modello 730", lettera D).';
+            }
         }
         $esclusi = [];
         foreach ($redditi->getModuli() as $modulo) {
@@ -174,10 +194,6 @@ class Proposta730
         return $avvisi;
     }
 
-    /**
-     * L'altra dichiarazione della congiunta: quella del coniuge per il
-     * dichiarante, quella del dichiarante per il coniuge.
-     */
     /**
      * Valori del 730 che nel Redditi PF formano un totale (TOTALI_REDDITI):
      * se almeno uno è inserito a mano, il totale del PF diventa un valore
@@ -203,6 +219,16 @@ class Proposta730
                 $redditi->imposta($totale, $somma ?: null, 1);
             }
         }
+    }
+
+    /**
+     * 730 originario del 730 integrativo con il codice 1 (null negli altri
+     * casi): il prospetto di liquidazione con cui si confronta.
+     */
+    public function getQuadriOriginale(Dichiarazione $dichiarazione): ?QuadriDichiarazione
+    {
+        $originale = $dichiarazione->isIntegrativoImposte() ? $dichiarazione->getOriginaleIntegrativo() : null;
+        return $originale === null ? null : new QuadriDichiarazione($originale, $this->dataMapper);
     }
 
     /**

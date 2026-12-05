@@ -21,6 +21,7 @@ codice;fascicolo;pagina;x;y;larghezza;altezza;celle;destra
 #coniugeDichiarante;1;1;276.2;102.2;12.2;11;0;0
 #congiunta;1;1;355.3;102.2;13.4;11;0;0
 #senzaSostituto;1;1;319.4;137.3;13.4;11;0;0
+#integrativo;1;1;275.1;137.3;13.4;11;0;0
 #codiceFiscaleRappresentante;1;1;394.4;130.6;172.6;18;16;0
 #cognome;1;1;99.5;154.6;204.9;18;0;0
 #nome;1;1;311.7;154.6;205;18;0;0
@@ -260,8 +261,14 @@ QW005018;1;5;200.3;549.6;143.8;18.0;0;0
 QW005019;1;5;347.7;549.6;143.8;18.0;0;0
 QW005020;1;5;502.1;549.6;21.6;18.0;0;0
 QW005021;1;5;538.1;549.6;21.6;18.0;0;0
+#rettificativo;1;14;128.7;88.2;11.5;11.5;0;0
+#integrativo;1;14;315.9;88.2;11.5;11.5;0;0
+#comunicazioneRettificati;1;14;315.9;112.2;11.5;11.5;0;0
 #codiceFiscaleProfessionista;1;14;131.9;166.6;161.8;18;16;0
 #nominativoProfessionista;1;14;301.3;167.1;187;17.5;0;0
+#numeroAlboCaf;1;14;495.6;166.6;64.8;18;0;0
+#codiceFiscaleResponsabile;1;14;131.9;190.5;161.8;18;16;0
+#nominativoResponsabile;1;14;301.3;191.1;187;17.5;0;0
 #codiceFiscaleDichiarante;1;14;131.9;214.5;161.8;18;16;0
 #nominativoDichiarante;1;14;301.3;215.1;187;17.5;0;0
 #codiceFiscaleConiuge;1;14;131.9;238.5;161.8;18;16;0

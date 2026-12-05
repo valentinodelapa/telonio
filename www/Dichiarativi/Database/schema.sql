@@ -105,6 +105,14 @@ CREATE TABLE IF NOT EXISTS `dichiarazione` (
   `senza_sostituto` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Modello 730: dipendenti senza sostituto (saldo con F24, rimborso dall''Agenzia)',
   `dichiarazione_coniuge_id` INT UNSIGNED NULL COMMENT 'Modello 730: 730 del coniuge nella dichiarazione congiunta (sulla dichiarazione del dichiarante)',
   `data_consegna` DATE NULL COMMENT 'Modello 730: consegna del 730 a chi presta l''assistenza fiscale',
+  `dichiarazione_originale_id` INT UNSIGNED NULL COMMENT 'Modello 730 integrativo, rettificativo o comunicazione dei dati rettificati: 730 originario',
+  `codice_integrativo` TINYINT UNSIGNED NULL COMMENT 'Modello 730: casella "730 integrativo" (1 imposte, 2 sostituto, 3 entrambi)',
+  `codice_rettificativo` TINYINT UNSIGNED NULL COMMENT 'Modello 730: casella "730 rettificativo" (1 errori, 2 visto infedele, 3 entrambi)',
+  `comunicazione_rettificati` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Modello 730: comunicazione dei dati rettificati del CAF o del professionista (73C)',
+  `associazione_professionale_id` INT UNSIGNED NULL COMMENT 'Modello 730: associazione professionale che presta l''assistenza fiscale (con il professionista del visto)',
+  `numero_albo_caf` VARCHAR(5) NULL COMMENT 'Modello 730: numero di iscrizione all''albo del CAF che presta l''assistenza fiscale',
+  `societa_servizi_caf` VARCHAR(11) NULL COMMENT 'Modello 730: codice fiscale della società di servizi del CAF',
+  `sede_periferica_caf` VARCHAR(5) NULL COMMENT 'Modello 730: progressivo della sede periferica del CAF o della società di servizi',
   `data_inserimento` DATETIME NOT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_dichiarazione` (`soggetto_id`, `modello`, `anno`, `trimestre`, `isa`),
@@ -119,7 +127,9 @@ CREATE TABLE IF NOT EXISTS `dichiarazione` (
   CONSTRAINT `fk_dichiarazione_visto_caf` FOREIGN KEY (`visto_caf_id`) REFERENCES `soggetto` (`id`),
   CONSTRAINT `fk_dichiarazione_visto_responsabile` FOREIGN KEY (`visto_responsabile_caf_id`) REFERENCES `soggetto` (`id`),
   CONSTRAINT `fk_dichiarazione_sostituto` FOREIGN KEY (`sostituto_id`) REFERENCES `soggetto` (`id`),
-  CONSTRAINT `fk_dichiarazione_coniuge` FOREIGN KEY (`dichiarazione_coniuge_id`) REFERENCES `dichiarazione` (`id`) ON DELETE SET NULL
+  CONSTRAINT `fk_dichiarazione_coniuge` FOREIGN KEY (`dichiarazione_coniuge_id`) REFERENCES `dichiarazione` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_dichiarazione_originale` FOREIGN KEY (`dichiarazione_originale_id`) REFERENCES `dichiarazione` (`id`),
+  CONSTRAINT `fk_dichiarazione_associazione` FOREIGN KEY (`associazione_professionale_id`) REFERENCES `soggetto` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 COMMENT='Dichiarazioni per contribuente, modello e anno d''imposta';
 

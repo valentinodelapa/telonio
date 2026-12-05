@@ -24,9 +24,9 @@ use Telonio\Application\Entities\Studio;
  * presentazione) e stato di presentazione. I dati dei quadri sono in
  * ValoreDichiarazione, uno per campo del modello.
  *
- * Una sola dichiarazione per contribuente, modello e anno: la correttiva o
- * l'integrativa si predispone riportando in bozza quella presentata e
- * cambiandone il tipo.
+ * Una sola dichiarazione per contribuente, modello e anno (salvo le
+ * versioni del 730, vedi sotto): la correttiva o l'integrativa si
+ * predispone riportando in bozza quella presentata e cambiandone il tipo.
  *
  * Il modello ISA è una dichiarazione del modello "ISA" con il codice
  * dell'ISA applicato, collegata alla dichiarazione Redditi a cui è
@@ -37,6 +37,19 @@ use Telonio\Application\Entities\Studio;
  * congiunta, il collegamento al 730 del coniuge sulla dichiarazione del
  * dichiarante: ognuno ha i propri quadri e il proprio prospetto di
  * liquidazione.
+ *
+ * Il 730 integrativo, il 730 rettificativo e la comunicazione dei dati
+ * rettificati del CAF o del professionista (73C) sono dichiarazioni nuove,
+ * copie del 730 a cui si riferiscono (il 730 originario, che resta com'è
+ * per il confronto del prospetto di liquidazione), con il codice della
+ * casella "730 integrativo" o "730 rettificativo" o la casella della
+ * comunicazione.
+ *
+ * L'assistenza fiscale del 730 la presta il professionista del visto, il
+ * CAF (con il responsabile dell'assistenza fiscale, il numero di
+ * iscrizione all'albo e l'eventuale società di servizi o sede periferica)
+ * o un'associazione professionale (con il professionista che firma il
+ * 730-3).
  */
 class Dichiarazione extends ReferencedEntity
 {
@@ -93,6 +106,14 @@ class Dichiarazione extends ReferencedEntity
     protected bool $senzaSostituto = false;
     protected ?Dichiarazione $dichiarazioneConiuge = null;
     protected ?SismaDate $dataConsegna = null;
+    protected ?Dichiarazione $dichiarazioneOriginale = null;
+    protected ?int $codiceIntegrativo = null;
+    protected ?int $codiceRettificativo = null;
+    protected bool $comunicazioneRettificati = false;
+    protected ?Soggetto $associazioneProfessionale = null;
+    protected ?string $numeroAlboCaf = null;
+    protected ?string $societaServiziCaf = null;
+    protected ?string $sedePerifericaCaf = null;
     protected SismaDateTime $dataInserimento;
 
     #[\Override]
@@ -125,7 +146,37 @@ class Dichiarazione extends ReferencedEntity
         if ($this->modello === ModelloDichiarativo::isa) {
             return $this->modello->getSigla() . ' ' . $this->isa . ' ' . $this->getAnnoModello() . ' (anno ' . $this->anno . ')';
         }
-        return $this->modello->getSigla() . ' ' . $this->getAnnoModello() . ' (anno ' . $this->anno . ')';
+        $versione = match (true) {
+            $this->comunicazioneRettificati => ' comunicazione dati rettificati',
+            $this->codiceRettificativo !== null => ' rettificativo' . ($this->codiceIntegrativo === null ? '' : ' integrativo'),
+            $this->codiceIntegrativo !== null => ' integrativo',
+            default => '',
+        };
+        return $this->modello->getSigla() . $versione . ' ' . $this->getAnnoModello() . ' (anno ' . $this->anno . ')';
+    }
+
+    /**
+     * Modello 730 integrativo con il codice 1 (maggior credito, minor debito
+     * o imposta invariata): conguaglio con il 730-3 originario (righi da 171
+     * a 179) invece dei righi da 161 a 164.
+     */
+    public function isIntegrativoImposte(): bool
+    {
+        return $this->codiceIntegrativo === 1;
+    }
+
+    /**
+     * 730 originario del confronto del 730 integrativo con il codice 1: il
+     * primo, risalendo i 730 a cui si riferisce, che non è un integrativo
+     * con il codice 1 (il 730 ordinario o il suo rettificativo).
+     */
+    public function getOriginaleIntegrativo(): ?Dichiarazione
+    {
+        $originale = $this->dichiarazioneOriginale;
+        while (($originale !== null) && $originale->isIntegrativoImposte()) {
+            $originale = $originale->dichiarazioneOriginale;
+        }
+        return $originale;
     }
 
     public function getScadenza(): SismaDate

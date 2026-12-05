@@ -61,6 +61,15 @@ class DichiarazioneModel extends DependentModel
         return $elenco;
     }
 
+    /**
+     * Versioni successive del 730 (integrativo, rettificativo,
+     * comunicazione dei dati rettificati) create da questo.
+     */
+    public function getVersioni(Dichiarazione $dichiarazione): SismaCollection
+    {
+        return $this->getByDichiarazioneOriginale($dichiarazione, null, ['id' => 'ASC']);
+    }
+
     public function getPerStudio(Studio $studio, int $anno): SismaCollection
     {
         return $this->getByStudioAndAnno($studio, $anno);

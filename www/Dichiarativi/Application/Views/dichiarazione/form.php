@@ -16,6 +16,8 @@ $responsabileScelto = isset($formEntity->vistoResponsabileCaf) ? $formEntity->vi
 $responsabileCorrente = $responsabileScelto === null ? null : $responsabileScelto->nominativo . ' - ' . $responsabileScelto->codiceFiscale;
 $sostitutoScelto = isset($formEntity->sostituto) ? $formEntity->sostituto : null;
 $sostitutoCorrente = $sostitutoScelto === null ? null : $sostitutoScelto->nominativo . ' - ' . $sostitutoScelto->codiceFiscale;
+$associazioneScelta = isset($formEntity->associazioneProfessionale) ? $formEntity->associazioneProfessionale : null;
+$associazioneCorrente = $associazioneScelta === null ? null : $associazioneScelta->nominativo . ' - ' . $associazioneScelta->codiceFiscale;
 $intermediariScelte = [];
 foreach ($intermediari as $intermediario) {
     $intermediariScelte[$intermediario->id] = $intermediario->soggetto->nominativo . ' - ' . $intermediario->soggetto->codiceFiscale;
@@ -74,6 +76,26 @@ require Layout::percorso('header');
                 <?= Campo::data('dataConsegna', $campi['dataConsegna'], $formEntity, $errors, ['colonna' => 'col-md-4', 'aiuto' => $aiutoDataConsegna]) ?>
             </div>
         </div>
+        <div class="card shadow-sm mt-3">
+            <div class="card-header"><?= Html::e($sezioneAssistenza730) ?></div>
+            <div class="card-body row g-3">
+                <div class="col-12 small text-body-secondary"><?= Html::e($aiutoAssistenza730) ?></div>
+                <?= Campo::autocompleta('associazioneProfessionale', $campi['associazioneProfessionale'], $formEntity, $errors, '/soggetto/cerca', $associazioneCorrente, ['colonna' => 'col-md-12', 'aiuto' => $aiutoAssociazione]) ?>
+                <?= Campo::testo('numeroAlboCaf', $campi['numeroAlboCaf'], $formEntity, $errors, ['colonna' => 'col-md-4', 'attributi' => 'maxlength="5" inputmode="numeric"']) ?>
+                <?= Campo::testo('societaServiziCaf', $campi['societaServiziCaf'], $formEntity, $errors, ['colonna' => 'col-md-4', 'attributi' => 'maxlength="11" inputmode="numeric"']) ?>
+                <?= Campo::testo('sedePerifericaCaf', $campi['sedePerifericaCaf'], $formEntity, $errors, ['colonna' => 'col-md-4', 'attributi' => 'maxlength="5" inputmode="numeric"', 'aiuto' => $aiutoSedeCaf]) ?>
+            </div>
+        </div>
+        <?php if ($dichiarazione->dichiarazioneOriginale !== null): ?>
+            <div class="card shadow-sm mt-3">
+                <div class="card-header"><?= Html::e($sezioneVersione730) ?> · <?= Html::e($dichiarazione->dichiarazioneOriginale->getDescrizione()) ?></div>
+                <div class="card-body row g-3">
+                    <?= Campo::selezione('codiceIntegrativo', $campi['codiceIntegrativo'], $formEntity, $errors, $codiciIntegrativo, ['colonna' => 'col-md-6', 'vuota' => $nessuno, 'aiuto' => $aiutoIntegrativo]) ?>
+                    <?= Campo::selezione('codiceRettificativo', $campi['codiceRettificativo'], $formEntity, $errors, $codiciRettificativo, ['colonna' => 'col-md-6', 'vuota' => $nessuno, 'aiuto' => $aiutoRettificativo]) ?>
+                    <?= Campo::spunta('comunicazioneRettificati', $campi['comunicazioneRettificati'], $formEntity, $errors, ['colonna' => 'col-12', 'aiuto' => $aiutoComunicazioneRettificati]) ?>
+                </div>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
     <?php if (in_array($dichiarazione->modello, [\Dichiarativi\Application\Enumerations\ModelloDichiarativo::redditiPf, \Dichiarativi\Application\Enumerations\ModelloDichiarativo::modello730], true)): ?>
         <div class="card shadow-sm mt-3">

@@ -30,6 +30,14 @@ use SismaFramework\Orm\HelperClasses\DataMapper;
  *
  * I righi del coniuge (da 111 a 121 nella stampa) sono quelli della sua
  * dichiarazione 730, collegata a quella del dichiarante.
+ *
+ * Nel 730 integrativo con il codice 1 (circolare, cap. 21 e par. 19.26.19)
+ * il 730-3 si ricalcola tutto salvo gli acconti 2026 (righi 94, 95, 97, 100
+ * e 101, dal 730-3 originario); il credito in compensazione tiene conto dei
+ * crediti rimborsati e usati con l'F24 dopo il 730 originario (righi F9 e
+ * F10), i crediti non vanno d'ufficio a pagare le imposte sostitutive e,
+ * invece dei righi da 161 a 164, il confronto con il 730-3 originario dà
+ * per imposta gli importi da rimborsare (righi da 171 a 179).
  */
 final class Liquidazione730
 {
@@ -61,7 +69,22 @@ final class Liquidazione730
 
     }
 
-    public function proponi(Dichiarazione $dichiarazione, QuadriDichiarazione $redditi, QuadriDichiarazione $quadri): void
+    /** Righi del 730 integrativo da rimborsare: rigo => [rigo dell'imposta nel 730-3, rigo dei crediti per l'F24, imposta] */
+    public const RIGHI_INTEGRATIVO = [171 => [91, 501, 'IRPEF'], 172 => [92, 502, 'addizionale regionale'], 173 => [93, 503, 'addizionale comunale'],
+        174 => [96, 505, 'acconto del 20% sulla tassazione separata'], 175 => [98, 506, 'imposta sostitutiva sui premi di risultato'], 176 => [99, 504, 'cedolare secca']];
+
+    /** Acconti 2026 del 730 integrativo con il codice 1 riportati dal 730-3 originario: rigo => colonne */
+    private const ACCONTI_ORIGINARI = [94 => [7], 95 => [7], 97 => [1, 7], 100 => [7], 101 => [7]];
+
+    /** Righi delle imposte sostitutive del dichiarante (da 301 a 322) confrontati nel 730 integrativo (circolare, par. 21.2.2) */
+    private const SOSTITUTIVE_INTEGRATIVO = [301 => 'cripto-attività', 304 => 'IVIE', 307 => 'IVAFE', 310 => 'redditi di capitale di fonte estera',
+        311 => 'mance', 312 => 'premi di risultato del quadro T', 313 => 'plusvalenze del quadro T', 314 => 'bonus e stock option', 315 => 'noleggio occasionale di imbarcazioni',
+        316 => 'redditi dei lavoratori impatriati', 317 => 'lezioni private', 320 => 'frontalieri', 321 => 'plusvalenze e redditi diversi', 322 => 'cripto-attività del quadro T'];
+
+    /**
+     * @param QuadriDichiarazione|null $originale 730 originario del 730 integrativo con il codice 1
+     */
+    public function proponi(Dichiarazione $dichiarazione, QuadriDichiarazione $redditi, QuadriDichiarazione $quadri, ?QuadriDichiarazione $originale = null): void
     {
         $pf = fn(string $codice) => $redditi->haCampo(ltrim($codice, '-')) ? $redditi->getImporto(ltrim($codice, '-'), 1) * (str_starts_with($codice, '-') ? -1 : 1) : 0;
         $rigo = fn(int $numero, int $colonna = 1) => $quadri->getImporto(sprintf('PL%03d%03d', $numero, $colonna), 1);
@@ -123,7 +146,7 @@ final class Liquidazione730
         $proponi(92, 1, ($regionale !== 0) && ($regione !== null) ? (string) $regione : null);
         $proponi(93, 1, $comunale !== 0 ? $comune?->codiceCatastale : null);
         // acconti IRPEF 2026 dal rigo differenza (nella congiunta li ricalcola la proposta con il coniuge: proponiAcconti)
-        self::proponiAcconti($quadri);
+        self::proponiAcconti($quadri, null, $originale);
         // acconto dell'addizionale comunale 2026: rigo 78 meno rigo 79, dovuto oltre 12 euro (circolare, par. 19.26.11), ridotto con il rigo F6
         $accontoComunale = max(0, $rigo(78) - $rigo(79));
         $accontoComunale = self::riduci($quadri, 3, $accontoComunale > self::SOGLIA ? $accontoComunale : 0);
@@ -135,20 +158,21 @@ final class Liquidazione730
         [$primaCedolare, $secondaCedolare] = $ridotto === $cedolareAcconto ? [$pf('LC002001'), $pf('LC002002')] : self::rate($ridotto);
         $proponi(100, 7, $primaCedolare);
         $proponi(101, 7, $secondaCedolare);
+        self::accontiOriginari($quadri, $originale);
         // imposta sostitutiva dei premi di risultato (trattenuta dal sostituto) e delle mance (da versare con l'F24)
         $premi = $pf('RX005001');
         $proponi(98, $premi > self::SOGLIA ? 7 : 6, $premi);
         // acconto del 20 per cento sui redditi a tassazione separata dei righi da M1 a M7 (rigo RM21 del PF; circolare, par. 19.51.3)
         $separata = $pf('RM021003');
         $proponi(96, $separata > self::SOGLIA ? 7 : 6, $separata);
-        $debitiSostitutive = $this->proponiSostitutive($redditi, $quadri, $proponi);
+        $debitiSostitutive = $this->proponiSostitutive($redditi, $quadri, $proponi, $originale !== null);
 
         // credito: compensazione con l'F24 fino all'importo del quadro I (tutto con la casella), il resto rimborsato dal sostituto
         $compensazione = $quadri->get('QI001002', 1) !== null ? array_sum($crediti) : $quadri->getImporto('QI001001', 1);
+        $ripartiti = $originale === null ? self::ripartisci($crediti, $compensazione) : self::ripartisciIntegrativo($quadri, $crediti, min($compensazione, array_sum($crediti)));
         $totaleF24 = 0;
         foreach ($crediti as $numero => $credito) {
-            $f24 = min($credito, $compensazione);
-            $compensazione -= $f24;
+            $f24 = $ripartiti[$numero];
             $totaleF24 += $f24;
             $proponi($numero, 4, $f24);
             $proponi($numero, 5, $credito - $f24);
@@ -166,7 +190,176 @@ final class Liquidazione730
                 + $quadri->getImporto('PL522004', 1) + $quadri->getImporto('PL523004', 1) + $quadri->getImporto('PL527004', 1));
         $proponi(545, 6, $debitiSostitutive);
         // senza sostituto: acconti compensati internamente con i crediti (righi da 141 a 143, par. 18.8.4; nella congiunta li ricalcola la proposta)
-        self::proponiCompensati($quadri, null, $dichiarazione->senzaSostituto);
+        self::proponiCompensati($quadri, null, $dichiarazione->senzaSostituto && ($originale === null));
+    }
+
+    /**
+     * Credito in compensazione con l'F24 per imposta, nell'ordine dei righi
+     * fino all'importo da compensare.
+     *
+     * @param array<int, int> $crediti rigo => credito oltre 12 euro
+     * @return array<int, int> rigo => credito in compensazione
+     */
+    private static function ripartisci(array $crediti, int $compensazione): array
+    {
+        $ripartiti = [];
+        foreach ($crediti as $numero => $credito) {
+            $ripartiti[$numero] = min($credito, $compensazione);
+            $compensazione -= $ripartiti[$numero];
+        }
+        return $ripartiti;
+    }
+
+    /**
+     * Credito in compensazione del 730 integrativo (circolare, par.
+     * 19.26.19, "Dichiarazione integrativa"): il credito già usato con l'F24
+     * (rigo F10) resta in compensazione; il credito da compensare meno quello
+     * già usato si aggiunge, imposta per imposta, fino al credito che resta
+     * tolti quello rimborsato (rigo F9) e quello già usato.
+     *
+     * @param array<int, int> $crediti rigo => credito oltre 12 euro
+     * @return array<int, int> rigo => credito in compensazione
+     */
+    private static function ripartisciIntegrativo(QuadriDichiarazione $quadri, array $crediti, int $compensazione): array
+    {
+        $colonne = [91 => 1, 92 => 2, 93 => 3, 99 => 4];
+        $usato = fn(int $numero) => $quadri->getImporto(sprintf('QF010%03d', $colonne[$numero]), 1);
+        $residuo = max(0, $compensazione - array_sum(array_map($usato, array_keys($colonne))));
+        $ripartiti = [];
+        foreach ($crediti as $numero => $credito) {
+            $rimborsato = $quadri->getImporto(sprintf('QF009%03d', $colonne[$numero]), 1);
+            $incremento = min(max(0, $credito - $rimborsato - $usato($numero)), $residuo);
+            $residuo -= $incremento;
+            $ripartiti[$numero] = min($credito, $usato($numero) + $incremento);
+        }
+        return $ripartiti;
+    }
+
+    /**
+     * Acconti 2026 del 730 integrativo con il codice 1: quelli del 730-3
+     * originario (circolare, par. 21.2).
+     */
+    private static function accontiOriginari(QuadriDichiarazione $quadri, ?QuadriDichiarazione $originale): void
+    {
+        if ($originale === null) {
+            return;
+        }
+        foreach (self::ACCONTI_ORIGINARI as $rigo => $colonne) {
+            foreach ($colonne as $colonna) {
+                $codice = sprintf('PL%03d%03d', $rigo, $colonna);
+                $quadri->proponi($codice, $originale->get($codice, 1), 1);
+            }
+        }
+    }
+
+    /**
+     * 730 integrativo con il codice 1 (circolare, par. 21.2.1 e 21.2.2):
+     * per imposta l'importo da rimborsare dal confronto con il 730-3
+     * originario (righi da 171 a 176) e le imposte per cui il 730
+     * integrativo non è ammesso (minor credito o maggior debito: va
+     * presentato il Redditi PF), anche tra le imposte sostitutive (debito
+     * maggiore o credito ed eccedenza minori).
+     *
+     * @return array{rimborsi: array<int, int>, nonAmmesse: string[]}
+     */
+    public static function getIntegrativo(QuadriDichiarazione $quadri, QuadriDichiarazione $originale): array
+    {
+        $rimborsi = [];
+        $nonAmmesse = [];
+        foreach (self::RIGHI_INTEGRATIVO as $rigo => [$imposta, , $descrizione]) {
+            $conguaglio = self::conguaglioIntegrativo($originale, $quadri, $imposta);
+            if ($conguaglio === null) {
+                $nonAmmesse[] = $descrizione;
+            }
+            $rimborsi[$rigo] = (int) $conguaglio;
+        }
+        $c = fn(QuadriDichiarazione $q, int $rigo, int $colonna) => $q->haCampo(sprintf('PL%03d%03d', $rigo, $colonna)) ? $q->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1) : 0;
+        foreach (self::SOSTITUTIVE_INTEGRATIVO as $rigo => $descrizione) {
+            if (($c($quadri, $rigo, 4) > $c($originale, $rigo, 4)) || ($c($quadri, $rigo, 5) + $c($quadri, $rigo, 6) < $c($originale, $rigo, 5) + $c($originale, $rigo, 6))) {
+                $nonAmmesse[] = 'imposta sostitutiva ' . $descrizione;
+            }
+        }
+        return ['rimborsi' => $rimborsi, 'nonAmmesse' => $nonAmmesse];
+    }
+
+    /**
+     * Importo da rimborsare di un'imposta nel 730 integrativo (tabella del
+     * par. 21.2.1): null se il 730 integrativo non è ammesso (debito
+     * maggiore di quello trattenuto con il 730 originario, credito minore).
+     */
+    private static function conguaglioIntegrativo(QuadriDichiarazione $originale, QuadriDichiarazione $integrativo, int $rigo): ?int
+    {
+        $c = fn(QuadriDichiarazione $q, int $colonna) => $q->haCampo(sprintf('PL%03d%03d', $rigo, $colonna)) ? $q->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1) : 0;
+        [$debitoOriginario, $creditoOriginario] = [$c($originale, 7), $c($originale, 3)];
+        [$debito, $credito] = [$c($integrativo, 7), $c($integrativo, 3)];
+        if ($creditoOriginario > 0) {
+            // credito oltre 12 euro: ammesso solo con un credito almeno uguale; si rimborsa la differenza della parte da rimborsare
+            return $credito >= $creditoOriginario ? max(0, $c($integrativo, 5) - $c($originale, 5)) : null;
+        }
+        if ($debitoOriginario > 0) {
+            // debito trattenuto: si restituisce quanto trattenuto in più, più il nuovo credito da rimborsare
+            if ($debito > 0) {
+                return $debitoOriginario >= $debito ? $debitoOriginario - $debito : null;
+            }
+            return $debitoOriginario + ($credito > 0 ? $c($integrativo, 5) : 0);
+        }
+        // originario fino a 12 euro, a debito o a credito, o zero: non ammesso un debito oltre 12 euro
+        if ($debito > 0) {
+            return null;
+        }
+        return $credito > 0 ? $c($integrativo, 5) : 0;
+    }
+
+    /**
+     * Risultato del 730 integrativo con il codice 1 (righi da 171 a 179 del
+     * 730-3, par. 19.43.2): per imposta i rimborsi del dichiarante e del
+     * coniuge, il totale rimborsato dal sostituto (rigo 178) o, senza
+     * sostituto, dall'Agenzia (rigo 179); senza sostituto fino a 12 euro non
+     * si rimborsa ma si usa in compensazione con l'F24 (par. 18.9.2).
+     *
+     * @return array{righi: array<int, array{0: int, 1: int}>, rimborsato: int, rimborsoAgenzia: int, nonRimborsabile: int, nonAmmesse: string[]}
+     */
+    public static function getRisultatoIntegrativo(QuadriDichiarazione $dichiarante, QuadriDichiarazione $originale, ?QuadriDichiarazione $coniuge = null,
+            ?QuadriDichiarazione $originaleConiuge = null, bool $senzaSostituto = false): array
+    {
+        $dic = self::getIntegrativo($dichiarante, $originale);
+        $con = ($coniuge !== null) && ($originaleConiuge !== null) ? self::getIntegrativo($coniuge, $originaleConiuge) : ['rimborsi' => [], 'nonAmmesse' => []];
+        $righi = [];
+        foreach (array_keys(self::RIGHI_INTEGRATIVO) as $rigo) {
+            $righi[$rigo] = [$dic['rimborsi'][$rigo], $con['rimborsi'][$rigo] ?? 0];
+        }
+        $totale = array_sum(array_map('array_sum', $righi));
+        $nonAmmesse = array_merge($dic['nonAmmesse'], array_map(fn(string $imposta) => $imposta . ' del coniuge', $con['nonAmmesse']));
+        return [
+            'righi' => $righi,
+            'rimborsato' => $senzaSostituto ? 0 : $totale,
+            'rimborsoAgenzia' => $senzaSostituto && ($totale > self::SOGLIA) ? $totale : 0,
+            'nonRimborsabile' => $senzaSostituto && ($totale <= self::SOGLIA) ? $totale : 0,
+            'nonAmmesse' => $nonAmmesse,
+        ];
+    }
+
+    /**
+     * Crediti del 730 integrativo senza sostituto fino a 12 euro (par.
+     * 18.9.2): non rimborsabili, in compensazione con l'F24 nella colonna 5
+     * dei righi da 501 a 506 e nel totale del rigo 545.
+     */
+    public static function proponiIntegrativoSenzaSostituto(QuadriDichiarazione $dichiarante, QuadriDichiarazione $originale, ?QuadriDichiarazione $coniuge,
+            ?QuadriDichiarazione $originaleConiuge, bool $senzaSostituto): void
+    {
+        $risultato = self::getRisultatoIntegrativo($dichiarante, $originale, $coniuge, $originaleConiuge, $senzaSostituto);
+        foreach ([0 => $dichiarante, 1 => $coniuge] as $indice => $quadri) {
+            if ($quadri === null) {
+                continue;
+            }
+            $totale = 0;
+            foreach (self::RIGHI_INTEGRATIVO as $rigo => [, $f24]) {
+                $importo = $risultato['nonRimborsabile'] > 0 ? $risultato['righi'][$rigo][$indice] : 0;
+                $quadri->proponi(sprintf('PL%03d005', $f24), $importo ?: null, 1);
+                $totale += $importo;
+            }
+            $quadri->proponi('PL545005', $totale ?: null, 1);
+        }
     }
 
     /**
@@ -175,10 +368,15 @@ final class Liquidazione730
      * rigo F6 (casella per non versarli, importo inferiore); in un'unica
      * rata a novembre sotto 257,52 euro, altrimenti 40 e 60 per cento. Nella
      * congiunta, con un rigo differenza positivo e l'altro negativo o zero, si
-     * calcolano sulla somma dei due e vanno a chi ha il rigo positivo.
+     * calcolano sulla somma dei due e vanno a chi ha il rigo positivo. Nel 730
+     * integrativo con il codice 1 sono quelli del 730-3 originario.
      */
-    public static function proponiAcconti(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null): void
+    public static function proponiAcconti(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null, ?QuadriDichiarazione $originale = null): void
     {
+        if ($originale !== null) {
+            self::accontiOriginari($quadri, $originale);
+            return;
+        }
         $proprio = $quadri->getImporto('PL060001', 1);
         $altro = $coniuge?->getImporto('PL060001', 1);
         $base = $proprio;
@@ -370,11 +568,14 @@ final class Liquidazione730
     }
 
     /**
-     * Riepilogo per la scheda della dichiarazione (importi non nulli).
+     * Riepilogo per la scheda della dichiarazione (importi non nulli); nel
+     * 730 integrativo con il codice 1 gli importi da rimborsare dal
+     * confronto con il 730-3 originario invece dei righi da 161 a 164.
      *
+     * @param array{righi: array<int, array{0: int, 1: int}>, rimborsato: int, rimborsoAgenzia: int, nonRimborsabile: int}|null $integrativo
      * @return array<string, int>
      */
-    public static function getRiepilogo(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null, bool $senzaSostituto = false): array
+    public static function getRiepilogo(QuadriDichiarazione $quadri, ?QuadriDichiarazione $coniuge = null, bool $senzaSostituto = false, ?array $integrativo = null): array
     {
         $q = fn(int $rigo, int $colonna = 1) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
         $esito = fn(int $rigo) => $q($rigo, 7) + $q($rigo, 6) - $q($rigo, 3) - $q($rigo, 2);
@@ -401,6 +602,15 @@ final class Liquidazione730
             'Rimborsato dall\'Agenzia delle Entrate, senza sostituto (rigo 164)' => $risultato['rimborsoAgenzia'],
             'Imposte sostitutive da versare con l\'F24 (rigo 165)' => $risultato['sostitutiveF24'],
         ];
+        if ($integrativo !== null) {
+            $righi = array_filter($righi, fn(string $voce) => preg_match('/\(rigo 16[1-4]\)/', $voce) !== 1, ARRAY_FILTER_USE_KEY);
+            foreach (self::RIGHI_INTEGRATIVO as $rigo => [, , $imposta]) {
+                $righi['730 integrativo, ' . $imposta . ' da rimborsare (rigo ' . $rigo . ')'] = array_sum($integrativo['righi'][$rigo]);
+            }
+            $righi['730 integrativo: rimborsato in busta paga (rigo 178)'] = $integrativo['rimborsato'];
+            $righi['730 integrativo: rimborsato dall\'Agenzia delle Entrate, senza sostituto (rigo 179)'] = $integrativo['rimborsoAgenzia'];
+            $righi['730 integrativo: credito fino a 12 euro da usare con l\'F24, senza sostituto (righi da 501 a 506)'] = $integrativo['nonRimborsabile'];
+        }
         return array_filter($righi, fn(int $importo) => $importo !== 0);
     }
 
@@ -467,7 +677,7 @@ final class Liquidazione730
      *
      * @return int totale dei debiti da versare con l'F24
      */
-    private function proponiSostitutive(QuadriDichiarazione $redditi, QuadriDichiarazione $quadri, \Closure $proponi): int
+    private function proponiSostitutive(QuadriDichiarazione $redditi, QuadriDichiarazione $quadri, \Closure $proponi, bool $integrativo = false): int
     {
         $pf = fn(string $codice) => $redditi->haCampo($codice) ? $redditi->getImporto($codice, 1) : 0;
         // rigo del 730-3 => [imposta dovuta, eccedenza precedente, compensata, acconti versati, rigo RX, rigo F24]
@@ -527,7 +737,7 @@ final class Liquidazione730
             $proponi($f24 + 1, 6, (int) $secondo);
             $debiti += (int) $primo + (int) $secondo;
         }
-        $this->proponiCreditiSostitutive($quadri, $proponi, array_map(fn(array $riga) => $riga[5], $imposte));
+        $this->proponiCreditiSostitutive($quadri, $proponi, array_map(fn(array $riga) => $riga[5], $imposte), $integrativo);
         return $debiti;
     }
 
@@ -537,10 +747,13 @@ final class Liquidazione730
      * debiti delle stesse imposte più l'importo del rigo I2 (tutto con la
      * casella), il resto rimborsato (colonna 8) se oltre 12 euro, altrimenti
      * anch'esso in compensazione; righi senza la colonna 7 tutto a rimborso.
+     * Nel 730 integrativo i crediti non pagano d'ufficio i debiti delle
+     * imposte sostitutive: in compensazione solo l'importo del rigo I2
+     * (circolare, cap. 21.2, lettera a).
      *
      * @param array<int, int> $righiF24 rigo del 730-3 => rigo dei crediti per l'F24
      */
-    private function proponiCreditiSostitutive(QuadriDichiarazione $quadri, \Closure $proponi, array $righiF24): void
+    private function proponiCreditiSostitutive(QuadriDichiarazione $quadri, \Closure $proponi, array $righiF24, bool $integrativo = false): void
     {
         $c = fn(int $rigo, int $colonna) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
         $crediti = [];
@@ -553,7 +766,7 @@ final class Liquidazione730
             $debiti += $c($rigo, 4);
         }
         $totale = array_sum($crediti);
-        $compensabile = $quadri->get('QI002002', 1) !== null ? $totale : min($totale, $debiti + $quadri->getImporto('QI002001', 1));
+        $compensabile = $quadri->get('QI002002', 1) !== null ? $totale : min($totale, ($integrativo ? 0 : $debiti) + $quadri->getImporto('QI002001', 1));
         foreach ($crediti as $rigo => $credito) {
             $compensazione = 0;
             if ($quadri->haCampo(sprintf('PL%03d007', $rigo))) {

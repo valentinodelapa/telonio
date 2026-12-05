@@ -1666,6 +1666,65 @@ circolare (`CalcoloOneri::previdenzaDeducibile`). Crediti delle imposte
 sostitutive in compensazione fino ai loro debiti più il rigo I2, il resto
 a rimborso oltre 12 euro (par. 19.50.1).
 
+### Soggetto che presta l'assistenza fiscale (`Generatore730::getAssistenza`)
+
+Il 730 si presenta al professionista del visto di conformità (tipologia 3),
+al CAF (tipologia 2: il CAF e il responsabile dell'assistenza fiscale del
+visto, con il numero di iscrizione all'albo e, se il 730 non è elaborato
+presso la sede centrale, la società di servizi e il progressivo della sede
+periferica) o a un'associazione professionale (tipologia 4: lo studio
+associato dell'Anagrafica, con codice fiscale numerico, e il professionista
+del visto che firma il 730-3) (circolare per la liquidazione, par.
+19.1.2). Il suo codice fiscale è quello del fornitore; nel 730-4 ci sono i
+suoi dati con il domicilio e l'email obbligatoria (recapiti
+dell'Anagrafica o dell'intermediario); nella stampa del 730-3 il soggetto,
+il numero di albo del CAF e il responsabile o il professionista che firma.
+
+### 730 integrativo, rettificativo e comunicazione dei dati rettificati (`Modello730\Versioni730`)
+
+Dalla scheda di un 730 presentato (del dichiarante, nella congiunta) si
+crea una versione successiva: una copia del 730 con frontespizio, quadri e
+moduli (nella congiunta anche del 730 del coniuge), collegata al 730
+originario (`dichiarazione.dichiarazione_originale_id`), che resta com'è
+per il confronto. I versamenti restano quelli del 730 originario (stesso
+riferimento in `Deleghe`).
+
+- **730 integrativo** (casella "730 integrativo", codice in
+  `codice_integrativo`; istruzioni 730, parte II, cap. 5; circolare per la
+  liquidazione, cap. 21): con il codice 1 (maggior credito, minor debito o
+  imposta invariata) il 730-3 si ricalcola salvo gli acconti 2026 (righi
+  94, 95, 97, 100 e 101 dal 730-3 originario); il rigo F9 è proposto dai
+  crediti rimborsati con il 730 originario (colonna 5), il rigo F10
+  (crediti già usati con l'F24) si inserisce a mano; il credito in
+  compensazione segue il par. 19.26.19 e i crediti non pagano d'ufficio le
+  imposte sostitutive. Invece dei righi da 161 a 164, il confronto per
+  imposta con il 730-3 originario (tabella del par. 21.2.1:
+  `Liquidazione730::getIntegrativo`) dà i rimborsi dei righi da 171 a 176,
+  rimborsati dal sostituto (rigo 178, 730-4 integrativo) o, senza
+  sostituto, dall'Agenzia (rigo 179; fino a 12 euro in compensazione nella
+  colonna 5 dei righi da 501 a 506). Un minor credito o un maggior debito
+  di un'imposta (anche sostitutiva, par. 21.2.2) è un errore: va
+  presentato il Redditi PF. Con i codici 2 e 3 (dati del sostituto) la
+  liquidazione è quella ordinaria e il 730-4 ha la casella "integrativo
+  dati sostituto errati".
+- **730 rettificativo** (casella "730 rettificativo", `codice_rettificativo`:
+  1 errori senza visto infedele, 2 con visto infedele, 3 entrambi;
+  circolare, par. 21.5): liquidazione ordinaria; con il sostituto il 730-4
+  c'è sempre, anche senza importi; con un sostituto diverso da quello del
+  730 originario (o dopo il 10 novembre: avvertenza) si presenta come 730
+  senza sostituto.
+- **Comunicazione dei dati rettificati** (`comunicazione_rettificati`,
+  circolare cap. 23): fornitura "73C26" con la casella, il 730 completo e
+  il 730-3 coerenti con i dati rettificati, la data di consegna del 730
+  originario e i dati variati (`Modello730\DatiRettificati730`: quadro
+  con "D" o "C" per dichiarante e coniuge, "PD"/"PC" per i familiari, "PL"
+  per il prospetto, rigo, colonna, modulo e casella del dato rimosso),
+  senza scelte, sostituto, firma e 730-4.
+
+Stampa: caselle "730 integrativo" del frontespizio e "730 rettificativo",
+"730 integrativo" e "Comunicazione dati rettificati" del 730-3; i righi da
+171 a 179 sono nella scheda (riepilogo) e nel file, non ancora stampati.
+
 Stampa: posizioni lette dal modello in PDF con le sigle di una lettera
 (caselle subito dopo la sigla, casella bianca più in basso nel riquadro se
 all'altezza del numero di colonna non ce n'è), righi numerati del 730-3
