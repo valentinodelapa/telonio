@@ -19,11 +19,12 @@ use Dichiarativi\Application\Services\QuadriDichiarazione;
  *   RM35 (20 per cento), RM36 (23 per cento), RM37 (lezioni private: 15
  *   per cento, saldo e acconti come per l'IRPEF), RM38 (frontalieri
  *   svizzeri: 25 per cento dell'imposta svizzera meno il contributo), RM39,
- *   RM61-RM62 (imprese estere partecipate) e RM82 (pignoramento);
+ *   RM61-RM62 (imprese estere partecipate), RM82 (pignoramento) e RM54
+ *   (pensionati esteri: 7 per cento dei redditi prodotti all'estero);
  * - righi RX7-RX19 con i debiti e i crediti e i crediti in compensazione.
  *
  * Il rigo RM91 (TFR e indennità percepiti dagli eredi) e le opzioni dei
- * righi RM51-RM54 restano a mano.
+ * righi RM51-RM53 restano a mano.
  */
 final class CalcoloQuadroRm
 {
@@ -124,6 +125,8 @@ final class CalcoloQuadroRm
             $quadri->proponi('RM037011', (int) $secondo ?: null);
         }
         $quadri->proponi('RM038004', max(0, (int) round($q('RM038002') * 0.25) - $q('RM038003')) ?: null);
+        // pensionati esteri con l'imposta sostitutiva (art. 24-ter TUIR): 7 per cento dei redditi prodotti all'estero (colonna 3)
+        $quadri->proponi('RM054004', (int) round($q('RM054003') * 0.07) ?: null);
         $quadri->proponi('RM039006', ($q('RM039003') + $q('RM039005')) ?: null);
         $quadri->proponi('RM062004', $rm61 ?: null);
         $cfc = $rm61 - $q('RM062001') + $q('RM062002') - $q('RM062003');

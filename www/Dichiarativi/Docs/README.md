@@ -1648,6 +1648,32 @@ trattenere e da rimborsare dei righi da 91 a 101 (senza, con la casella
 di assenza, se non ce ne sono o senza sostituto) e gli esiti contabili del
 conguaglio. Il 730 del coniuge non si trasmette da solo.
 
+Versamenti in `Deleghe` (`Redditi\VersamentiRedditi`, dal prospetto
+730-3): senza sostituto saldo e acconti con l'F24 dai righi da 231 a 245
+(codici 4001, 3801, 3844, 4033, 4200, 3843, 1816, 1842, 1840, 4034, 1841;
+regione e comune dai righi 92, 93 e 97, del coniuge nei righi da 241 a
+243), saldo e primo acconto a rate con il rigo F6; sempre le imposte
+sostitutive a debito della colonna 6 dei righi da 507 a 529 (codici
+stampati sul 730-3), ciascun coniuge dal proprio 730; crediti da
+compensare della colonna 4 dei righi da 501 a 527, utilizzabili dalla
+data di consegna del 730.
+
+Valori inseriti a mano nel 730 che nel PF formano un totale
+(`Proposta730::TOTALI_REDDITI`): acconti F1, altre ritenute F2, ritenute
+D3-D5, rigo F11 e rigo F14 per codice; il totale del PF diventa manuale.
+Previdenza complementare (E27-E30, RP27-RP30) entro i limiti della
+circolare (`CalcoloOneri::previdenzaDeducibile`). Crediti delle imposte
+sostitutive in compensazione fino ai loro debiti più il rigo I2, il resto
+a rimborso oltre 12 euro (par. 19.50.1).
+
+Stampa: posizioni lette dal modello in PDF con le sigle di una lettera
+(caselle subito dopo la sigla, casella bianca più in basso nel riquadro se
+all'altezza del numero di colonna non ce n'è), righi numerati del 730-3
+con i codici PL; correzioni in `Database/sorgenti/posizioni-730-2026.csv`
+(intestazioni per pagina, frontespizio, righi senza numeri di colonna,
+quadro W su tre linee, pagina "Altri dati" del 730-3) e caselle di un
+valore del campo (`FA003001=G`: barrata se il campo vale G).
+
 ## Certificazione Unica e modello 770
 
 Per le aziende sostituti d'imposta (ritenute d'acconto operate nell'anno,
@@ -1749,6 +1775,13 @@ dichiarazioni non hanno versamenti né crediti propri.
   Andrea Colombo (Torino) e la moglie Sara Galli (Milano), due rapporti di
   lavoro nell'anno ciascuno, dichiarazione congiunta senza sostituto con
   le addizionali di Sara nei righi da 241 a 243;
+  Davide Fontana, frontaliere in Svizzera con l'imposta sostitutiva (rigo
+  M38), arretrati a tassazione separata (rigo M6 e acconto del rigo 96),
+  terreno e partecipazione rivalutati (righi M76 e T116); Marta Keller,
+  pensionata tedesca a Tropea con l'imposta sostitutiva dei pensionati
+  esteri (righi da M51 a M54) e amministratrice di condominio (quadro K);
+  Lucia Bernasconi, pensionata residente a Campione d'Italia con un
+  reddito diverso agevolato (righi D4 e L1);
 
 - **Alfa Consulting S.r.l.** (mensile): esercizio 2025 con prestazioni al
   22% e alla PA in scissione dei pagamenti, acquisto di macchine d'ufficio
@@ -2019,11 +2052,11 @@ dei moduli devono essere dello stesso studio.
 
 ## Da completare
 
-- **modello 730**: posizioni di stampa del 730-3 e di alcune caselle dei
-  quadri (oggi nell'elenco finale della stampa); assistenza
+- **modello 730**: nella stampa del 730-3 della congiunta i valori del
+  coniuge nella sua colonna e i righi 161-245; assistenza
   fiscale del CAF (numero di iscrizione all'albo), 730 integrativo e
   rettificativo, dati del rappresentante oltre a quelli anagrafici;
-  verifica del file con la procedura di controllo dell'Agenzia;
+  verifica con la procedura di controllo dell'Agenzia dei righi rari;
 
 - **stampa sul modello ufficiale**: posizioni dei campi oggi nell'elenco
   finale (righi con strutture particolari, soprattutto nei quadri RS, RU e

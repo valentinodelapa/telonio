@@ -122,6 +122,9 @@ class Modello730Demo2025Fixture extends BaseFixture
         (new Proposta730($this->dataMapper))->proponi($dichiarazioneFerrara);
         $this->bruno($studio, $marini, $alfa);
         $this->colomboGalli($studio, $marini);
+        $this->fontana($studio, $marini);
+        $this->keller($studio, $marini);
+        $this->bernasconi($studio, $marini);
         $this->addEntity($dichiarazioneFerrara);
     }
 
@@ -153,6 +156,73 @@ class Modello730Demo2025Fixture extends BaseFixture
         $dichiarazioneColombo->dichiarazioneConiuge = $dichiarazioneGalli;
         $this->dataMapper->save($dichiarazioneColombo);
         (new Proposta730($this->dataMapper))->proponi($dichiarazioneColombo);
+    }
+
+    /**
+     * Frontaliere in Svizzera con l'imposta sostitutiva (rigo M38), arretrati
+     * a tassazione separata (rigo M6, acconto del 20 per cento nel rigo 96),
+     * rivalutazione di un terreno e di una partecipazione (righi M76 e
+     * T116): valori inseriti a mano nel 730, senza sostituto.
+     */
+    private function fontana(Studio $studio, Soggetto $marini): void
+    {
+        $fontana = $this->persona($studio, 'C090', 'FONTANA', 'DAVIDE', Sesso::maschio, '1981-05-12', 'C933', 'Via Borgovico', '33', '22100', 'C933',
+                'Frontaliere in Svizzera con imposta sostitutiva, arretrati, terreno e partecipazione rivalutati, 730 senza sostituto');
+        $dichiarazione = $this->dichiarazione($studio, $fontana, $marini, null, true);
+        $quadri = new QuadriDichiarazione($dichiarazione, $this->dataMapper);
+        foreach (['QM038001' => 52000, 'QM038002' => 6400, 'QM038003' => 300, 'QM006001' => 2500,
+            'QM076001' => 40000, 'QM076002' => 7200, 'QM076004' => 7200, 'QM076005' => 1,
+            'QT116001' => 30000, 'QT116002' => 5400, 'QT116004' => 5400, 'QT116005' => 1] as $codice => $valore) {
+            $quadri->imposta($codice, $valore, 1);
+        }
+        $quadri->salva();
+        (new Proposta730($this->dataMapper))->proponi($dichiarazione);
+    }
+
+    /**
+     * Pensionata trasferita dalla Germania in un piccolo comune del
+     * Mezzogiorno con l'imposta sostitutiva del 7 per cento (righi da M51 a
+     * M54), amministratrice del suo condominio (quadro K): senza sostituto.
+     */
+    private function keller(Studio $studio, Soggetto $marini): void
+    {
+        $keller = $this->persona($studio, 'C091', 'KELLER', 'MARTA', Sesso::femmina, '1955-03-20', 'Z112', 'Via Libertà', '10', '89861', 'L452',
+                'Pensionata tedesca a Tropea con imposta sostitutiva dei pensionati esteri, amministratrice di condominio, 730 senza sostituto');
+        $germania = (new NazioneModel($this->dataMapper))->getByCodice('Z112');
+        $keller->comuneNascita = null;
+        $keller->nazioneNascita = $germania;
+        $keller->cittadinanza = $germania;
+        $this->dataMapper->save($keller);
+        $dichiarazione = $this->dichiarazione($studio, $keller, $marini, null, true);
+        $quadri = new QuadriDichiarazione($dichiarazione, $this->dataMapper);
+        foreach (['QM051001' => 1, 'QM051002' => 2025, 'QM051003' => 'L452', 'QM051004' => 1, 'QM053001' => '094',
+            'QM054001' => '094', 'QM054002' => 24000, 'QM054003' => 26000,
+            'QK001001' => '96123450783', 'QK001002' => 'CONDOMINIO VILLA DEL MARE',
+            'QK004001' => '02987650799', 'QK004002' => 'PULIZIE TIRRENO SRL', 'QK004008' => 1800] as $codice => $valore) {
+            $quadri->imposta($codice, $valore, 1);
+        }
+        $quadri->salva();
+        (new Proposta730($this->dataMapper))->proponi($dichiarazione);
+    }
+
+    /**
+     * Residente a Campione d'Italia (quadro L): pensione e un reddito
+     * diverso prodotto in euro (rigo D4, lottizzazione) agevolato con
+     * l'abbattimento e la riduzione dell'imposta; senza sostituto.
+     */
+    private function bernasconi(Studio $studio, Soggetto $marini): void
+    {
+        $bernasconi = $this->persona($studio, 'C092', 'BERNASCONI', 'LUCIA', Sesso::femmina, '1960-07-03', 'B513', 'Piazza Roma', '5', '22061', 'B513',
+                'Pensionata residente a Campione d\'Italia con un reddito diverso agevolato (quadro L), 730 senza sostituto');
+        $this->certificazione($studio, $bernasconi, '80078750587', 'ISTITUTO NAZIONALE DELLA PREVIDENZA SOCIALE', '2020-08-01', null, [Punti::PENSIONE => 20000.0, Punti::GIORNI_PENSIONE => 365,
+            Punti::RITENUTE_IRPEF => 3600.0, Punti::ADDIZIONALE_REGIONALE => 300.0]);
+        $dichiarazione = $this->dichiarazione($studio, $bernasconi, $marini, null, true);
+        $quadri = new QuadriDichiarazione($dichiarazione, $this->dataMapper);
+        foreach (['QD004003' => 1, 'QD004004' => 5000, 'QD004005' => 1000, 'QL001001' => 6, 'QL001002' => 4000] as $codice => $valore) {
+            $quadri->imposta($codice, $valore, 1);
+        }
+        $quadri->salva();
+        (new Proposta730($this->dataMapper))->proponi($dichiarazione);
     }
 
     private function bruno(Studio $studio, Soggetto $marini, Soggetto $alfa): void

@@ -9,7 +9,7 @@ $campoCsrf = '<input type="hidden" name="' . Html::e(\Config\CSRF_TOKEN_KEY) . '
 $id = $dichiarazione->id;
 $modificabile = $dichiarazione->isModificabile();
 $modello730 = $dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::modello730;
-// modello 730: come i modelli Redditi (senza modelli ISA e senza versamenti propri)
+// modello 730: come i modelli Redditi (senza modelli ISA; versamenti dal prospetto di liquidazione)
 $redditi = $dichiarazione->modello->isRedditi() || $modello730;
 $isa = $dichiarazione->modello === \Dichiarativi\Application\Enumerations\ModelloDichiarativo::isa;
 $sostituti = $dichiarazione->modello->isSostituti();
@@ -293,6 +293,13 @@ require Layout::percorso('header');
                     <div class="col-12"><button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-credit-card-2-front me-1"></i><?= Html::e($azioni['registraVersamenti']) ?></button></div>
                 </form>
                 <div class="small text-body-secondary mt-2"><?= Html::e($aiutoVersamentiRedditi) ?></div>
+            </div>
+            <?php else: ?>
+            <div class="card-body">
+                <form method="post" action="/dichiarazione/versamenti/dichiarazione/<?= Html::e($id) ?>"><?= $campoCsrf ?>
+                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-credit-card-2-front me-1"></i><?= Html::e($azioni['registraVersamenti']) ?></button>
+                </form>
+                <div class="small text-body-secondary mt-2"><?= Html::e($aiutoVersamenti730) ?></div>
             </div>
             <?php endif; ?>
         </div>

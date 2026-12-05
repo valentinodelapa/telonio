@@ -474,7 +474,7 @@ class Generatore730
      * Sede del sostituto o domicilio del professionista: domicilio fiscale,
      * sede legale, sede operativa (lo studio del professionista), residenza.
      */
-    private function getIndirizzo(Soggetto $soggetto, int $anno): ?Indirizzo
+    public function getIndirizzo(Soggetto $soggetto, int $anno): ?Indirizzo
     {
         $indirizzi = (new IndirizzoModel($this->dataMapper))->getVigentiAl($soggetto, new \DateTimeImmutable($anno . '-12-31'));
         foreach ([TipoIndirizzo::domicilioFiscale, TipoIndirizzo::sedeLegale, TipoIndirizzo::sedeOperativa, TipoIndirizzo::residenza] as $tipo) {

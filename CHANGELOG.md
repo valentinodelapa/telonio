@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.48.0-alpha] - 2026-12-05 - Stampa Completa e Versamenti del Modello 730
+
+Versioni dei moduli: `Dichiarativi` 0.25.0; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale. Le posizioni di stampa del 730 (`Dichiarativi/Application/Assets/modelli/730-2026.csv`, rigenerate con `sisma modelli-dichiarativi --modello=730` e le correzioni di `Database/sorgenti/posizioni-730-2026.csv`) arrivano con l'aggiornamento.
+
+### ✨ Nuove Funzionalità
+
+#### `Dichiarativi` 0.25.0 — stampa completa del 730 e versamenti in Deleghe
+
+- **Stampa sul modello ufficiale del 730**: frontespizio (contribuente, domicilio fiscale, dichiarante o coniuge e congiunta, casella "730 senza sostituto", sostituto d'imposta con la sede, numero dei modelli), codice fiscale e numero di modulo in tutte le pagine, prospetto dei familiari con le caselle del tipo (F, G, D, P) e prospetto di liquidazione 730-3 con l'intestazione (professionista, dichiarante e coniuge). I campi dei quadri prima nell'elenco in coda sono nelle loro caselle: prime colonne dei righi (A, B, C14, E22-E25, F2-F5, G, K), caselle in basso nei riquadri (C1-C8, C16, D, F, G), righi C8-C13, F6, E4-E6, E42-E43, E62, le tre linee dei righi W1-W5. Restano nell'elenco solo i campi senza una casella sul modello cartaceo.
+- **Versamenti del 730 in Deleghe**: senza sostituto saldo e acconti con l'F24 dai righi da 231 a 245 del 730-3 (nella congiunta anche le addizionali del coniuge con un altro domicilio), saldo e primo acconto a rate con il rigo F6; sempre le imposte sostitutive a debito (righi da 507 a 529, ciascun coniuge dal proprio 730) e i crediti da compensare con l'F24 (quadro I, colonna 4 dei righi da 501 a 527), utilizzabili dalla consegna del 730. Prima il 730 non registrava versamenti.
+
+### 🐛 Correzioni
+
+#### `Dichiarativi` 0.25.0 — righi rari del 730 e del Redditi PF
+
+- **Acconto del 20 per cento sui redditi a tassazione separata** (righi da M1 a M7 del 730): ora nel rigo 96 del 730-3 (circolare per la liquidazione, par. 19.51.3), trattenuto dal sostituto o versato con l'F24 senza sostituto; prima mancava.
+- **Imposta sostitutiva dei pensionati esteri** (art. 24-ter TUIR): il rigo RM54 del Redditi PF calcola la colonna 4 (7 per cento dei redditi prodotti all'estero della colonna 3), che va nel rigo RX19 e, nel 730, nel rigo 320 del 730-3; prima restava vuota.
+- **Imposte dei frontalieri e dei pensionati esteri nel 730** (righi 323 e 320): dovute solo oltre 12 euro (par. 19.51.12 e 19.51.13).
+- **Valori inseriti a mano nel 730 che nel Redditi PF formano un totale**: acconti del rigo F1 (RN38, RV11, LC1), altre ritenute del rigo F2 (RN33, RV3, RV11, RL24), ritenute dei righi D3, D4 e D5 (RL33, RL20, RL23), somme non spettanti e detrazioni incapienti del rigo F11 (RN41), eccedenze di versamento delle imposte sostitutive del rigo F14 (righi RX) ora entrano nel calcolo; prima il PF usava solo i suoi valori. Ritenute del rigo D3 proposte dal rigo RL33 (prima dal rigo RL23 dei compensi sportivi). I righi compilati che il calcolo non considera (F3 col. 13-14, F4, F5, F7, F9, F10, F15, T105) sono segnalati nei controlli.
+- **Previdenza complementare** (righi E27-E30 del 730, RP27-RP30 del PF): deduzione ricondotta entro i limiti (5.164,57 euro, 7.746,86 per la prima occupazione, fondi in squilibrio interi; per chi è a carico di altri entro il reddito) come nella circolare per la liquidazione (par. 11.4.2.7), con l'importo non dedotto; prima i limiti erano solo segnalati e la deduzione era intera.
+- **Ritenute totali del Redditi PF** (rigo RN33, col. 4): comprendono le altre ritenute subite (col. 2) e le ritenute dei righi RD19, RS33, RS40 meno LM41, come nelle specifiche; addizionale regionale trattenuta (RV3, col. 3) con le altre trattenute (col. 1).
+- **Imposte sostitutive del 730**: crediti in compensazione con l'F24 (colonna 7 dei righi da 301 a 323) fino ai debiti delle stesse imposte più il rigo I2, il resto rimborsato oltre 12 euro (par. 19.50.1); acconti di cripto-attività, IVIE, IVAFE e lezioni private (righi 318 e 319, prima mancanti) ridotti con il rigo F6.
+- **Quadro L del 730** (redditi dei residenti a Campione d'Italia): i righi L1 e L2 passano nei righi RP90 e RP91 del Redditi PF, che calcola l'abbattimento (30 per cento, almeno 26.000 euro) e la riduzione dell'imposta netta; prima il quadro L era ignorato nel calcolo.
+- **Dati demo** per i righi rari del 730: Davide Fontana, frontaliere in Svizzera con l'imposta sostitutiva (rigo M38), arretrati a tassazione separata (rigo M6), terreno e partecipazione rivalutati (righi M76 e T116); Marta Keller, pensionata tedesca a Tropea con l'opzione per l'imposta sostitutiva (righi da M51 a M54) e amministratrice del suo condominio (quadro K); Lucia Bernasconi, pensionata residente a Campione d'Italia con un reddito diverso agevolato (quadro L).
+
+### ⚠️ Limiti Noti
+
+- **730**: non gestiti l'assistenza fiscale del CAF o di un'associazione professionale, il 730 integrativo e rettificativo ("73C26"), i dati del rappresentante oltre a quelli anagrafici. Nella stampa del 730-3 della congiunta i valori del coniuge non sono nella colonna del coniuge (sono nel suo 730); i righi 161-245 (risultato e F24 senza sostituto) non sono stampati.
+
 ## [0.47.0-alpha] - 2026-12-04 - Congiunta Completa e Rateazione nel Modello 730
 
 Versioni dei moduli: `Dichiarativi` 0.24.0; gli altri invariati.

@@ -23,6 +23,8 @@ use Dichiarativi\Application\Enumerations\ModelloDichiarativo;
 use Dichiarativi\Application\Enumerations\ModalitaSaldo;
 use Dichiarativi\Application\Services\Iva\RegioniVt;
 use Dichiarativi\Application\Services\Isa\ConcordatoIsa;
+use Dichiarativi\Application\Services\Modello730\Liquidazione730;
+use Dichiarativi\Application\Services\Modello730\Proposta730;
 use Dichiarativi\Application\Services\QuadriDichiarazione;
 use SismaFramework\Orm\CustomTypes\SismaDate;
 use SismaFramework\Orm\HelperClasses\DataMapper;
@@ -179,6 +181,9 @@ class VersamentiRedditi
                 [SezioneF24::erario, '2002', $secondoIres, $anno + 1, $novembre, null, 'Secondo o unico acconto IRES'],
             ];
         }
+        if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+            $voci = $this->getVoci730($dichiarazione, $quadri, $giugno, $novembre);
+        }
         $versamenti = [];
         $messaggi = [];
         // imposte del quadro RM senza un codice tributo certo nell'archivio: versamento da inserire a mano
@@ -234,11 +239,77 @@ class VersamentiRedditi
                 $messaggi[] = 'Indicare il numero delle rate (almeno 2): versamenti registrati in unica soluzione.';
             } elseif (count($originali) > 0) {
                 $date = CalcoloRateazione::getDateProposte(CalcoloRateazione::getPrimaRata($giugno), $numeroRate);
-                $rateazione->crea($soggetto, $originali, $date, 'Saldo e primo acconto Redditi ' . $anno . ' in ' . count($date) . ' rate');
+                $rateazione->crea($soggetto, $originali, $date, 'Saldo e primo acconto ' . ($dichiarazione->modello === ModelloDichiarativo::modello730 ? '730 ' : 'Redditi ') . $anno . ' in ' . count($date) . ' rate');
                 $messaggi[] = sprintf('Saldo e primo acconto ripartiti in %d rate mensili dal %s, con gli interessi (piano di rateazione in Deleghe).', count($date), $date[0]->format('d/m/Y'));
             }
         }
         return array_merge($messaggi, $esito->differenze);
+    }
+
+    /** Righi per l'F24 del 730-3 delle imposte sostitutive: codice tributo, anno (0 quello d'imposta, 1 il successivo), secondo acconto a novembre */
+    private const SOSTITUTIVE_730 = [
+        507 => ['1727', 0, false, 'Imposta sulle cripto-attività'], 508 => ['1728', 1, false, 'Primo acconto imposta sulle cripto-attività'],
+        509 => ['1729', 1, true, 'Secondo o unico acconto imposta sulle cripto-attività'], 510 => ['4041', 0, false, 'IVIE'], 511 => ['4044', 1, false, 'Primo acconto IVIE'],
+        512 => ['4045', 1, true, 'Secondo o unico acconto IVIE'], 513 => ['4043', 0, false, 'IVAFE'], 514 => ['4047', 1, false, 'Primo acconto IVAFE'],
+        515 => ['4048', 1, true, 'Secondo o unico acconto IVAFE'], 516 => ['1242', 0, false, 'Imposta sostitutiva sui redditi di capitale di fonte estera'],
+        517 => ['1838', 0, false, 'Imposta sostitutiva sulle mance'], 518 => ['1239', 0, false, 'Imposta sostitutiva sui proventi delle obbligazioni'],
+        519 => ['1245', 0, false, 'Prelievo sui proventi da depositi a garanzia'], 520 => ['1684', 0, false, 'Addizionale su bonus e stock option'],
+        521 => ['1847', 0, false, 'Imposta sostitutiva sul noleggio occasionale di imbarcazioni'], 522 => ['4040', 0, false, 'Imposta sui redditi da beni sequestrati'],
+        523 => ['1856', 0, false, 'Imposta sostitutiva sulle lezioni private'], 524 => ['1854', 1, false, 'Primo acconto imposta sostitutiva sulle lezioni private'],
+        525 => ['1855', 1, true, 'Secondo o unico acconto imposta sostitutiva sulle lezioni private'], 526 => ['1899', 0, false, 'Imposta sostitutiva dei pensionati esteri'],
+        527 => ['1100', 0, false, 'Imposta sostitutiva sulle plusvalenze'], 528 => ['1715', 0, false, 'Imposta sostitutiva sulle plusvalenze delle cripto-attività'],
+        529 => ['1863', 0, false, 'Imposta sostitutiva dei frontalieri svizzeri'],
+    ];
+
+    /** Crediti delle imposte sostitutive da usare in compensazione (colonna 4 dei righi per l'F24 del 730-3) */
+    private const CREDITI_SOSTITUTIVE_730 = [507 => ['1727', 'Credito imposta sulle cripto-attività'], 510 => ['4041', 'Credito IVIE'], 513 => ['4043', 'Credito IVAFE'],
+        516 => ['1242', 'Credito imposta sostitutiva sui redditi di capitale di fonte estera'], 517 => ['1838', 'Credito imposta sostitutiva sulle mance'],
+        520 => ['1684', 'Credito addizionale su bonus e stock option'], 521 => ['1847', 'Credito imposta sostitutiva sul noleggio occasionale di imbarcazioni'],
+        522 => ['4040', 'Credito imposta sui redditi da beni sequestrati'], 523 => ['1856', 'Credito imposta sostitutiva sulle lezioni private'],
+        527 => ['1100', 'Credito imposta sostitutiva sulle plusvalenze']];
+
+    /**
+     * Versamenti del 730 con l'F24 dal prospetto di liquidazione: senza
+     * sostituto saldo e acconti dei righi da 231 a 245 (circolare, par.
+     * 18.8; nella congiunta i righi sommati dei due coniugi e le addizionali
+     * del coniuge con un altro domicilio), sempre le imposte sostitutive a
+     * debito (colonna 6 dei righi da 507 a 529), ciascuno dal proprio 730:
+     * quello del coniuge della congiunta ha solo le sue imposte sostitutive.
+     *
+     * @return list<array{0: SezioneF24, 1: string, 2: float, 3: int, 4: SismaDate, 5: ?string, 6: string}>
+     */
+    private function getVoci730(Dichiarazione $dichiarazione, QuadriDichiarazione $quadri, SismaDate $giugno, SismaDate $novembre): array
+    {
+        $anno = $dichiarazione->anno;
+        $altra = (new Proposta730($this->dataMapper))->getAltraDichiarazione($dichiarazione);
+        $delConiuge = ($altra !== null) && ($dichiarazione->dichiarazioneConiuge === null);
+        $coniuge = $altra === null ? null : new QuadriDichiarazione($altra, $this->dataMapper);
+        $voci = [];
+        if ($dichiarazione->senzaSostituto && !$delConiuge) {
+            $righi = Liquidazione730::getVersamentiSenzaSostituto($quadri, $coniuge)['righi'];
+            $codice = fn(?QuadriDichiarazione $q, int $rigo) => $q?->get(sprintf('PL%03d001', $rigo), 1) ?? $coniuge?->get(sprintf('PL%03d001', $rigo), 1);
+            $regione = fn(?QuadriDichiarazione $q) => $codice($q, 92) === null ? null : sprintf('%02d', (int) $codice($q, 92));
+            $voci = [
+                [SezioneF24::erario, '4001', $righi[231], $anno, $giugno, null, 'Saldo IRPEF'],
+                [SezioneF24::regioni, '3801', $righi[232], $anno, $giugno, $regione($quadri), 'Saldo addizionale regionale'],
+                [SezioneF24::tributiLocali, '3844', $righi[233], $anno, $giugno, $codice($quadri, 93), 'Saldo addizionale comunale'],
+                [SezioneF24::erario, '4033', $righi[234], $anno + 1, $giugno, null, 'Primo acconto IRPEF'],
+                [SezioneF24::erario, '4200', $righi[235], $anno, $giugno, null, 'Acconto delle imposte sui redditi a tassazione separata'],
+                [SezioneF24::tributiLocali, '3843', $righi[236], $anno + 1, $giugno, $codice($quadri, 97), 'Acconto addizionale comunale'],
+                [SezioneF24::erario, '1816', $righi[237], $anno, $giugno, null, 'Imposta sostitutiva sui premi di risultato'],
+                [SezioneF24::erario, '1842', $righi[238], $anno, $giugno, null, 'Saldo cedolare secca'],
+                [SezioneF24::erario, '1840', $righi[239], $anno + 1, $giugno, null, 'Primo acconto cedolare secca'],
+                [SezioneF24::regioni, '3801', $righi[241], $anno, $giugno, $regione($coniuge), 'Saldo addizionale regionale del coniuge'],
+                [SezioneF24::tributiLocali, '3844', $righi[242], $anno, $giugno, $coniuge?->get('PL093001', 1), 'Saldo addizionale comunale del coniuge'],
+                [SezioneF24::tributiLocali, '3843', $righi[243], $anno + 1, $giugno, $coniuge?->get('PL097001', 1), 'Acconto addizionale comunale del coniuge'],
+                [SezioneF24::erario, '4034', $righi[244], $anno + 1, $novembre, null, 'Secondo o unico acconto IRPEF'],
+                [SezioneF24::erario, '1841', $righi[245], $anno + 1, $novembre, null, 'Secondo o unico acconto cedolare secca'],
+            ];
+        }
+        foreach (self::SOSTITUTIVE_730 as $rigo => [$codiceTributo, $successivo, $secondo, $descrizione]) {
+            $voci[] = [SezioneF24::erario, $codiceTributo, (float) $quadri->getImporto(sprintf('PL%03d006', $rigo), 1), $anno + $successivo, $secondo ? $novembre : $giugno, null, $descrizione];
+        }
+        return array_map(fn(array $voce) => [$voce[0], $voce[1], (float) $voce[2], $voce[3], $voce[4], $voce[5], $voce[6]], $voci);
     }
 
     /**
@@ -272,6 +343,14 @@ class VersamentiRedditi
         }
         if ($dichiarazione->modello === ModelloDichiarativo::consolidato) {
             $voci = [[SezioneF24::erario, '2003', 'CN024003', null, 'Credito IRES del consolidato']];
+        }
+        if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+            // 730: crediti per l'F24 del 730-3 (colonna 4 dei righi da 501 a 527, con la regione e il comune della colonna 3)
+            $voci = [[SezioneF24::regioni, '3801', 'PL502004', $quadri->get('PL502003', 1) === null ? null : sprintf('%02d', (int) $quadri->get('PL502003', 1)), 'Credito addizionale regionale'],
+                [SezioneF24::tributiLocali, '3844', 'PL503004', $quadri->get('PL503003', 1), 'Credito addizionale comunale']];
+            foreach ([501 => ['4001', 'Credito IRPEF'], 504 => ['1842', 'Credito cedolare secca']] + self::CREDITI_SOSTITUTIVE_730 as $rigo => [$codice, $descrizione]) {
+                $voci[] = [SezioneF24::erario, $codice, sprintf('PL%03d004', $rigo), null, $descrizione];
+            }
         }
         if ($dichiarazione->modello === ModelloDichiarativo::irap) {
             $voci = [[SezioneF24::regioni, '3800', 'IR030001', $quadri->get('IR001001', 1) === null ? $this->getCodiceRegione($soggetto, $anno) : sprintf('%02d', (int) $quadri->get('IR001001', 1)), 'Credito IRAP']];
@@ -307,10 +386,13 @@ class VersamentiRedditi
             $credito->rateazione = $credito->codiceTributo->formatoRateazione === '0000' ? null : '0101';
             $credito->annoRiferimento = $anno;
             $credito->importo = $importo;
-            $credito->utilizzabileDal = $importo > self::LIMITE_CREDITO_LIBERO
-                    ? new SismaDate((new \DateTimeImmutable($dichiarazione->dataPresentazione->format('Y-m-d')))->modify('+10 days')->format('Y-m-d'))
-                    : new SismaDate(($anno + 1) . '-01-01');
-            $credito->descrizione = $descrizione . ' ' . $anno . ' da modello Redditi';
+            $credito->utilizzabileDal = match (true) {
+                $importo > self::LIMITE_CREDITO_LIBERO => new SismaDate((new \DateTimeImmutable($dichiarazione->dataPresentazione->format('Y-m-d')))->modify('+10 days')->format('Y-m-d')),
+                // 730: dalla consegna del 730 (prospetto di liquidazione)
+                $dichiarazione->modello === ModelloDichiarativo::modello730 => $dichiarazione->dataConsegna ?? new SismaDate(($anno + 1) . '-06-01'),
+                default => new SismaDate(($anno + 1) . '-01-01'),
+            };
+            $credito->descrizione = $descrizione . ' ' . $anno . ' da modello ' . ($dichiarazione->modello === ModelloDichiarativo::modello730 ? '730' : 'Redditi');
             $credito->origine = Dichiarazione::ORIGINE;
             $credito->riferimentoOrigine = $riferimento;
             $this->dataMapper->save($credito);

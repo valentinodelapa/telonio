@@ -39,6 +39,47 @@ class Proposta730
     /** Quadri del Redditi PF che il 730 non accoglie: redditi d'impresa, di lavoro autonomo abituale, di partecipazione e altri */
     public const QUADRI_ESCLUSI = ['RD', 'RE', 'RF', 'RG', 'RH', 'LM', 'RJ', 'RQ', 'RR', 'RS', 'RU'];
 
+    /**
+     * Totali del Redditi PF composti da campi del 730 (somma di tutti i righi
+     * e moduli; con "@campo=valore" solo i righi con quel codice, con
+     * "@campo!=valore" gli altri): acconti del rigo F1 (RN38, RV11, LC1),
+     * altre ritenute del rigo F2 (RN33, RV3, RV11, RL24), ritenute dei righi
+     * D3 (RL33), D4 e D5 (RL20, compensi sportivi dilettantistici RL23),
+     * somme non spettanti e detrazioni incapienti rimborsate del rigo F11
+     * (RN41), eccedenze di versamento delle imposte sostitutive del rigo F14
+     * per codice (colonna 3 dei righi RX).
+     */
+    private const TOTALI_REDDITI = [
+        'RN038006' => ['QF001001', 'QF001002'],
+        'RV011002' => ['QF001003'],
+        'LC001008' => ['QF001005', 'QF001006'],
+        'RN033002' => ['QF002002'],
+        'RV003001' => ['QF002003'],
+        'RV011004' => ['QF002004'],
+        'RL024001' => ['QF002005'],
+        'RL024003' => ['QF002006'],
+        'RL033001' => ['QD003003'],
+        'RL020001' => ['QD004006@QD004003!=7', 'QD005004'],
+        'RL023001' => ['QD004006@QD004003=7'],
+        'RN041001' => ['QF011002@QF011001=1'],
+        'RN041002' => ['QF011002@QF011001=2'],
+        'RX027003' => ['QF014002@QF014001=1'],
+        'RX025003' => ['QF014002@QF014001=2'],
+        'RX026003' => ['QF014002@QF014001=3'],
+        'RX007003' => ['QF014002@QF014001=4'],
+        'RX006003' => ['QF014002@QF014001=5'],
+        'RX008003' => ['QF014002@QF014001=6'],
+        'RX009003' => ['QF014002@QF014001=7'],
+        'RX014003' => ['QF014002@QF014001=8'],
+        'RX017003' => ['QF014002@QF014001=9'],
+        'RX016003' => ['QF014002@QF014001=10'],
+        'RX018003' => ['QF014002@QF014001=11'],
+        'RX019003' => ['QF014002@QF014001=12'],
+        'RX020003' => ['QF014002@QF014001=13'],
+        'RX021003' => ['QF014002@QF014001=14'],
+        'RX011003' => ['QF014002@QF014001=15'],
+    ];
+
     private ?QuadriDichiarazione $redditi = null;
 
     public function __construct(private DataMapper $dataMapper = new DataMapper())
@@ -69,6 +110,7 @@ class Proposta730
         }
         $redditi = $this->redditi = new QuadriDichiarazione($pf, $this->dataMapper);
         $corrispondenze->versoRedditi($quadri, $redditi);
+        self::versoTotaliRedditi($quadri, $redditi);
         $avvisi = (new PropostaRedditi($this->dataMapper))->proponi($pf, $redditi, false);
 
         $moduli = max(1, max($quadri->getModuli() ?: [1]));
@@ -77,8 +119,8 @@ class Proposta730
         }
         $quadri->usaModulo(1);
         $corrispondenze->daRedditi($redditi, $quadri);
-        // ritenute dei righi D3 e D5: nel PF sono nel totale dei righi RL23 e RL20, sul rigo del 730 se è uno solo
-        foreach (['QD003' => ['RL023002', '003'], 'QD005' => ['RL020001', '004']] as $rigo => [$totale, $colonna]) {
+        // ritenute dei righi D3 e D5: nel PF sono nel totale dei righi RL33 e RL20, sul rigo del 730 se è uno solo
+        foreach (['QD003' => ['RL033001', '003'], 'QD005' => ['RL020001', '004']] as $rigo => [$totale, $colonna]) {
             $righi = array_filter($quadri->getModuli(), fn(int $modulo) => $quadri->get($rigo . '002', $modulo) !== null);
             $ritenute = $redditi->getImporto($totale, 1);
             if (($ritenute > 0) && (count($righi) === 1)) {
@@ -136,7 +178,38 @@ class Proposta730
      * L'altra dichiarazione della congiunta: quella del coniuge per il
      * dichiarante, quella del dichiarante per il coniuge.
      */
-    private function getAltraDichiarazione(Dichiarazione $dichiarazione): ?Dichiarazione
+    /**
+     * Valori del 730 che nel Redditi PF formano un totale (TOTALI_REDDITI):
+     * se almeno uno è inserito a mano, il totale del PF diventa un valore
+     * manuale pari alla somma dei campi del 730.
+     */
+    private static function versoTotaliRedditi(QuadriDichiarazione $quadri, QuadriDichiarazione $redditi): void
+    {
+        foreach (self::TOTALI_REDDITI as $totale => $campi) {
+            $somma = 0;
+            $manuale = false;
+            foreach ($campi as $campo) {
+                [$codice, $filtro] = array_pad(explode('@', $campo), 2, null);
+                foreach ($quadri->getModuli() ?: [1] as $modulo) {
+                    if (($filtro !== null) && (preg_match('/^(\w+)(!?=)(\w+)$/', $filtro, $parti) === 1)
+                            && (((string) $quadri->getImporto($parti[1], $modulo) === $parti[3]) === ($parti[2] === '!='))) {
+                        continue;
+                    }
+                    $somma += $quadri->getImporto($codice, $modulo);
+                    $manuale = $manuale || $quadri->isManuale($codice, $modulo);
+                }
+            }
+            if ($manuale && $redditi->haCampo($totale)) {
+                $redditi->imposta($totale, $somma ?: null, 1);
+            }
+        }
+    }
+
+    /**
+     * Altro 730 della dichiarazione congiunta: quello del coniuge o, per il
+     * coniuge, quello del dichiarante.
+     */
+    public function getAltraDichiarazione(Dichiarazione $dichiarazione): ?Dichiarazione
     {
         if ($dichiarazione->dichiarazioneConiuge !== null) {
             return $dichiarazione->dichiarazioneConiuge;

@@ -71,12 +71,40 @@ class Controlli730
         return $errori;
     }
 
+    /** Righi (con le colonne, vuoto per tutte) riportati nel file ma non considerati nel calcolo del 730-3 */
+    private const NON_CALCOLATI = [
+        'QF003' => ['013', '014'],
+        'QF004' => [],
+        'QF005' => [],
+        'QF007' => [],
+        'QF009' => [],
+        'QF010' => [],
+        'QF015' => [],
+        'QT105' => [],
+    ];
+
     /**
+     * Righi compilati che il calcolo non considera (eccedenze dei premi di
+     * risultato e delle dichiarazioni integrative ultrannuali, ritenute e
+     * acconti sospesi, soglia di esenzione dell'addizionale comunale, crediti
+     * del 730 integrativo, importo esente del socio IAP, minusvalenze della
+     * sezione V del quadro T): restano nel file, il 730-3 va verificato.
+     *
      * @return string[]
      */
     public function getSegnalazioni(QuadriDichiarazione $quadri): array
     {
-        return [];
+        $segnalazioni = [];
+        foreach (self::NON_CALCOLATI as $rigo => $colonne) {
+            foreach ($quadri->getModuli() ?: [1] as $modulo) {
+                foreach ($quadri->getValori()[$modulo] ?? [] as $codice => $dati) {
+                    if (str_starts_with($codice, $rigo) && ((count($colonne) === 0) || in_array(substr($codice, 5), $colonne, true)) && ($dati['valore'] !== null)) {
+                        $segnalazioni[$rigo] = sprintf('Rigo %s compilato: non è considerato nel calcolo del prospetto di liquidazione, verificare il 730-3.', substr($rigo, 1, 1) . (int) substr($rigo, 2));
+                    }
+                }
+            }
+        }
+        return array_values($segnalazioni);
     }
 
     /**

@@ -105,6 +105,54 @@ class Liquidazione730Test extends DichiarativiTestCase
         $this->assertSame('240', $quadri->get('PL141001', 1));
     }
 
+    public function testTassazioneSeparataFrontalieriEPensionatiEsteri(): void
+    {
+        // acconto del 20 per cento sulla tassazione separata (rigo 96), imposte dei righi M38 e M54 (righi 323 e 320) con la soglia di 12 euro
+        [$dichiarazione, $redditi, $quadri] = $this->crea(['RM021003' => 500, 'RX011001' => 1200, 'RX019001' => 10]);
+        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
+        $q = fn(string $codice) => $quadri->get($codice, 1);
+        $this->assertSame(['500', '1200', null], [$q('PL096007'), $q('PL323004'), $q('PL320004')]);
+        $this->assertSame(['1200', '1200'], [$q('PL529006'), $q('PL545006')]);
+        $this->assertSame(500, Liquidazione730::getRisultato($quadri)['trattenuto']);
+    }
+
+    public function testCreditiDelleImposteSostitutive(): void
+    {
+        // eccedenza di versamento 100 sui redditi di capitale esteri (rigo 310) e imposta dei frontalieri 40 (rigo 323):
+        // in compensazione fino ai debiti delle sostitutive, il resto rimborsato (circolare, par. 19.50.1)
+        [$dichiarazione, $redditi, $quadri] = $this->crea(['RX007003' => 100, 'RX011001' => 40]);
+        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
+        $q = fn(string $codice) => $quadri->get($codice, 1);
+        $this->assertSame(['100', '40', '60', '40'], [$q('PL310006'), $q('PL310007'), $q('PL310008'), $q('PL516004')]);
+        // con la casella del rigo I2 tutto in compensazione
+        [$dichiarazione, $redditi, $quadri] = $this->crea(['RX007003' => 100, 'RX011001' => 40], ['QI002002' => 1]);
+        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
+        $this->assertSame(['100', null], [$quadri->get('PL310007', 1), $quadri->get('PL310008', 1)]);
+    }
+
+    public function testVersamentiConLF24(): void
+    {
+        // senza sostituto: saldo IRPEF e addizionale regionale (righi 231 e 232), primo acconto a giugno (rigo 234) e secondo a novembre (rigo 244); imposta dei frontalieri sempre con l'F24
+        [$dichiarazione, $redditi, $quadri] = $this->crea(['RN034001' => 600, 'RN038006' => 100, 'RV002002' => 108, 'RX011001' => 1300]);
+        $dichiarazione->senzaSostituto = true;
+        (new Liquidazione730($this->dataMapper))->proponi($dichiarazione, $redditi, $quadri);
+        $quadri->imposta('PL092001', '13');
+        $voci = (new \ReflectionMethod(\Dichiarativi\Application\Services\Redditi\VersamentiRedditi::class, 'getVoci730'))->invoke(new \Dichiarativi\Application\Services\Redditi\VersamentiRedditi($this->dataMapper),
+                $dichiarazione, $quadri, new \SismaFramework\Orm\CustomTypes\SismaDate('2026-06-30'), new \SismaFramework\Orm\CustomTypes\SismaDate('2026-11-30'));
+        $importi = [];
+        foreach ($voci as [$sezione, $codice, $importo, $anno, $scadenza, $ente]) {
+            if ($importo > 0) {
+                $importi[] = $codice . '/' . $anno . '/' . $scadenza->format('m') . '/' . ($ente ?? '-') . '=' . (int) $importo;
+            }
+        }
+        $this->assertSame(['4001/2025/06/-=500', '3801/2025/06/13=108', '4033/2026/06/-=240', '4034/2026/11/-=360', '1863/2025/06/-=1300'], $importi);
+        // con il sostituto solo le imposte sostitutive
+        $dichiarazione->senzaSostituto = false;
+        $voci = (new \ReflectionMethod(\Dichiarativi\Application\Services\Redditi\VersamentiRedditi::class, 'getVoci730'))->invoke(new \Dichiarativi\Application\Services\Redditi\VersamentiRedditi($this->dataMapper),
+                $dichiarazione, $quadri, new \SismaFramework\Orm\CustomTypes\SismaDate('2026-06-30'), new \SismaFramework\Orm\CustomTypes\SismaDate('2026-11-30'));
+        $this->assertSame([1300.0], array_values(array_filter(array_column($voci, 2))));
+    }
+
     public function testCongiunta(): void
     {
         // dichiarante a credito 850, coniuge a debito 650 (esempio della circolare, par. 19.26.1, senza il quadro I): rimborsati 200

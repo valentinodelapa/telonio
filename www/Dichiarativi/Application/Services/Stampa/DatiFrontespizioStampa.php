@@ -11,8 +11,10 @@ use Dichiarativi\Application\Enumerations\TipologiaDichiarazione;
 use Dichiarativi\Application\Models\SottoscrizioneControlloModel;
 use Dichiarativi\Application\Services\Frontespizio;
 use Dichiarativi\Application\Services\Isa\ModelliIsa;
+use Dichiarativi\Application\Services\Modello730\Proposta730;
 use Dichiarativi\Application\Services\QuadriDichiarazione;
 use Dichiarativi\Application\Services\Redditi\VersamentiRedditi;
+use Dichiarativi\Application\Services\Telematico\Generatore730;
 use Dichiarativi\Application\Services\Telematico\GeneratoreIrap;
 use Dichiarativi\Application\Services\Telematico\GeneratoreRedditi;
 use SismaFramework\Orm\CustomTypes\SismaDate;
@@ -108,7 +110,56 @@ class DatiFrontespizioStampa
         if ($soggetto->isPersonaFisica() === false) {
             $valori += $this->getValoriSocieta($dichiarazione, $quadri);
         }
+        if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+            $valori += $this->getValori730($dichiarazione);
+        }
         return array_filter($valori, fn(string $valore) => $valore !== '');
+    }
+
+    /**
+     * Frontespizio del 730: dichiarante o coniuge dichiarante e congiunta,
+     * casella "730 senza sostituto" (lettera A) e dei dipendenti senza
+     * sostituto, sostituto d'imposta che effettua il conguaglio con la sede
+     * (come nel file telematico, Generatore730); intestazione del 730-3
+     * (dichiarante, coniuge dichiarante e professionista).
+     *
+     * @return array<string, string>
+     */
+    private function getValori730(Dichiarazione $dichiarazione): array
+    {
+        $altra = (new Proposta730($this->dataMapper))->getAltraDichiarazione($dichiarazione);
+        $coniuge = ($altra !== null) && ($dichiarazione->dichiarazioneConiuge === null);
+        $valori = [
+            $coniuge ? '#coniugeDichiarante' : '#dichiarante' => 'X',
+            '#congiunta' => $altra !== null ? 'X' : '',
+            '#senzaSostituto' => $dichiarazione->senzaSostituto ? 'A' : '',
+            '#dipendentiSenzaSostituto' => $dichiarazione->senzaSostituto ? 'X' : '',
+        ];
+        // intestazione del 730-3: dichiarante e coniuge dichiarante della congiunta, professionista che presta l'assistenza
+        $dichiarante = $coniuge ? $altra : $dichiarazione;
+        $valori['#codiceFiscaleDichiarante'] = strtoupper((string) $dichiarante->soggetto->codiceFiscale);
+        $valori['#nominativoDichiarante'] = mb_strtoupper((string) $dichiarante->soggetto->nominativo);
+        if ($altra !== null) {
+            $delConiuge = $coniuge ? $dichiarazione : $altra;
+            $valori['#codiceFiscaleConiuge'] = strtoupper((string) $delConiuge->soggetto->codiceFiscale);
+            $valori['#nominativoConiuge'] = mb_strtoupper((string) $delConiuge->soggetto->nominativo);
+        }
+        $valori['#nominativoProfessionista'] = mb_strtoupper((string) $dichiarazione->vistoProfessionista?->nominativo);
+        $sostituto = $dichiarazione->sostituto;
+        if ($sostituto !== null) {
+            $sede = (new Generatore730($this->dataMapper))->getIndirizzo($sostituto, $dichiarazione->anno);
+            $valori += [
+                '#sostituto' => mb_strtoupper($sostituto->nominativo),
+                '#codiceFiscaleSostituto' => strtoupper((string) $sostituto->codiceFiscale),
+                '#comuneSostituto' => mb_strtoupper((string) $sede?->comune?->denominazione),
+                '#provinciaSostituto' => (string) $sede?->comune?->siglaProvincia,
+                '#indirizzoSostituto' => mb_strtoupper((string) $sede?->indirizzo),
+                '#civicoSostituto' => (string) $sede?->numeroCivico,
+                '#capSostituto' => (string) $sede?->cap,
+                '#frazioneSostituto' => mb_strtoupper((string) $sede?->frazione),
+            ];
+        }
+        return $valori;
     }
 
     /**

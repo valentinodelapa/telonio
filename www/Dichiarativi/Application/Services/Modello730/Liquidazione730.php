@@ -138,7 +138,10 @@ final class Liquidazione730
         // imposta sostitutiva dei premi di risultato (trattenuta dal sostituto) e delle mance (da versare con l'F24)
         $premi = $pf('RX005001');
         $proponi(98, $premi > self::SOGLIA ? 7 : 6, $premi);
-        $debitiSostitutive = $this->proponiSostitutive($redditi, $proponi);
+        // acconto del 20 per cento sui redditi a tassazione separata dei righi da M1 a M7 (rigo RM21 del PF; circolare, par. 19.51.3)
+        $separata = $pf('RM021003');
+        $proponi(96, $separata > self::SOGLIA ? 7 : 6, $separata);
+        $debitiSostitutive = $this->proponiSostitutive($redditi, $quadri, $proponi);
 
         // credito: compensazione con l'F24 fino all'importo del quadro I (tutto con la casella), il resto rimborsato dal sostituto
         $compensazione = $quadri->get('QI001002', 1) !== null ? array_sum($crediti) : $quadri->getImporto('QI001001', 1);
@@ -458,12 +461,13 @@ final class Liquidazione730
      * della dichiarazione precedente al netto della parte compensata,
      * acconti versati, debito e credito, eccedenza di versamento, credito
      * in compensazione e rimborso; acconti 2026 di IVIE, IVAFE e imposta
-     * sulle cripto-attività come per l'IRPEF; debiti e crediti nei righi
-     * per l'F24 (da 507 a 529).
+     * sulle cripto-attività come per l'IRPEF e delle lezioni private (righi
+     * 318 e 319, dal rigo RM37 del PF), ridotti o azzerati con il rigo F6;
+     * debiti e crediti nei righi per l'F24 (da 507 a 529).
      *
      * @return int totale dei debiti da versare con l'F24
      */
-    private function proponiSostitutive(QuadriDichiarazione $redditi, \Closure $proponi): int
+    private function proponiSostitutive(QuadriDichiarazione $redditi, QuadriDichiarazione $quadri, \Closure $proponi): int
     {
         $pf = fn(string $codice) => $redditi->haCampo($codice) ? $redditi->getImporto($codice, 1) : 0;
         // rigo del 730-3 => [imposta dovuta, eccedenza precedente, compensata, acconti versati, rigo RX, rigo F24]
@@ -488,6 +492,10 @@ final class Liquidazione730
         foreach ($imposte as $rigo => [$dovuta, $eccedenza, $compensata, $acconti, $rx, $f24]) {
             $somma = fn(?string $codici) => $codici === null ? 0 : array_sum(array_map($pf, explode('+', $codici)));
             $debito = $pf($rx . '001');
+            // imposte dei frontalieri (rigo M38) e dei pensionati esteri (rigo M54): dovute oltre 12 euro (par. 19.51.12 e 19.51.13)
+            if (in_array($rigo, [320, 323], true) && ($debito <= self::SOGLIA)) {
+                $debito = 0;
+            }
             $credito = $pf($rx . '002');
             $proponi($rigo, 1, $somma($dovuta));
             $proponi($rigo, 2, max(0, $somma($eccedenza) - $somma($compensata)));
@@ -495,23 +503,71 @@ final class Liquidazione730
             $proponi($rigo, 4, $debito);
             $proponi($rigo, 5, $credito);
             $proponi($rigo, 6, $pf($rx . '003'));
-            $proponi($rigo, 7, $pf($rx . '005'));
-            $proponi($rigo, 8, $pf($rx . '004'));
-            $proponi($f24, 4, $pf($rx . '005'));
             $proponi($f24, 6, $debito);
             $debiti += $debito;
         }
-        // acconti 2026 di IVIE, IVAFE e imposta sulle cripto-attività (righi 302-303, 305-306, 308-309 e F24 508-509, 511-512, 514-515)
+        // acconti 2026 di IVIE, IVAFE, imposta sulle cripto-attività e lezioni private (righi 302-303, 305-306, 308-309, 318-319 e F24 508-509,
+        // 511-512, 514-515, 524-525), ridotti con il rigo F6 (colonne 8-9, 10-11, 12-13 e 14-15)
         $dovute = \Dichiarativi\Application\Services\Redditi\PropostaEsteri::getImposteDovute($redditi);
-        foreach (['cripto' => [302, 508], 'ivie' => [305, 511], 'ivafe' => [308, 514]] as $tipo => [$rigo, $f24]) {
-            [$primo, $secondo] = VersamentiRedditi::acconti((float) $dovute[$tipo], false);
+        $acconti = [];
+        foreach (['cripto' => 8, 'ivie' => 10, 'ivafe' => 12] as $tipo => $colonna) {
+            $acconti[$tipo] = [$colonna, VersamentiRedditi::acconti((float) $dovute[$tipo], false)];
+        }
+        $acconti['lezioni'] = [14, [(float) $pf('RM037010'), (float) $pf('RM037011')]];
+        foreach (['cripto' => [302, 508], 'ivie' => [305, 511], 'ivafe' => [308, 514], 'lezioni' => [318, 524]] as $tipo => [$rigo, $f24]) {
+            [$colonna, [$primo, $secondo]] = $acconti[$tipo];
+            $acconto = (int) $primo + (int) $secondo;
+            $ridotto = self::riduci($quadri, $colonna, $acconto);
+            if ($ridotto !== $acconto) {
+                [$primo, $secondo] = self::rate($ridotto);
+            }
             $proponi($rigo, 4, (int) $primo);
             $proponi($rigo + 1, 4, (int) $secondo);
             $proponi($f24, 6, (int) $primo);
             $proponi($f24 + 1, 6, (int) $secondo);
             $debiti += (int) $primo + (int) $secondo;
         }
+        $this->proponiCreditiSostitutive($quadri, $proponi, array_map(fn(array $riga) => $riga[5], $imposte));
         return $debiti;
+    }
+
+    /**
+     * Crediti delle imposte sostitutive (circolare, par. 19.50.1): in
+     * compensazione con l'F24 (colonna 7, nell'ordine dei righi) fino ai
+     * debiti delle stesse imposte più l'importo del rigo I2 (tutto con la
+     * casella), il resto rimborsato (colonna 8) se oltre 12 euro, altrimenti
+     * anch'esso in compensazione; righi senza la colonna 7 tutto a rimborso.
+     *
+     * @param array<int, int> $righiF24 rigo del 730-3 => rigo dei crediti per l'F24
+     */
+    private function proponiCreditiSostitutive(QuadriDichiarazione $quadri, \Closure $proponi, array $righiF24): void
+    {
+        $c = fn(int $rigo, int $colonna) => $quadri->getImporto(sprintf('PL%03d%03d', $rigo, $colonna), 1);
+        $crediti = [];
+        $debiti = 0;
+        foreach ($righiF24 as $rigo => $f24) {
+            $crediti[$rigo] = $c($rigo, 5) + $c($rigo, 6);
+            $debiti += $c($rigo, 6) === 0 ? $c($rigo, 4) : 0;
+        }
+        foreach ([302, 303, 305, 306, 308, 309, 318, 319] as $rigo) {
+            $debiti += $c($rigo, 4);
+        }
+        $totale = array_sum($crediti);
+        $compensabile = $quadri->get('QI002002', 1) !== null ? $totale : min($totale, $debiti + $quadri->getImporto('QI002001', 1));
+        foreach ($crediti as $rigo => $credito) {
+            $compensazione = 0;
+            if ($quadri->haCampo(sprintf('PL%03d007', $rigo))) {
+                $compensazione = min($credito, $compensabile);
+                $compensabile -= $compensazione;
+                if (($credito - $compensazione) <= self::SOGLIA) {
+                    $compensazione = $credito;
+                }
+            }
+            $rimborso = $credito - $compensazione;
+            $proponi($rigo, 7, $totale > 0 ? $compensazione : 0);
+            $proponi($rigo, 8, $rimborso > self::SOGLIA ? $rimborso : 0);
+            $proponi($righiF24[$rigo], 4, $compensazione);
+        }
     }
 
     /**

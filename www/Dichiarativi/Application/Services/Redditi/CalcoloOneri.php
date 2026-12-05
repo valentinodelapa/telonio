@@ -331,32 +331,78 @@ class CalcoloOneri
             $this->avvisi[] = 'Quadro RP, rigo RP26: gli importi con i codici 6 e 13 non possono superare 3.615 euro.';
         }
         $deducibili26 = min($limitati[7], 0.02 * $redditoRiferimento) + min(min($limitati[8], 70000), 0.1 * $redditoRiferimento) + min(min($limitati[12], 100000), 0.2 * $redditoRiferimento);
-        $this->controllaPrevidenza($quadri, $q);
+        $previdenza = $this->proponiPrevidenza($quadri, $redditoRiferimento);
 
         $totale = $q('RP021001') + $q('RP022002') + $q('RP023001') + $q('RP024001') + $q('RP025001') + $altri + $deducibili26
-                + $q('RP027002') + $q('RP028002') + $q('RP029002') + $q('RP030002') + $quadri->getImporto('RP032004', 1) + $quadri->getImporto('RP033003', 1)
+                + array_sum($previdenza) + $quadri->getImporto('RP032004', 1) + $quadri->getImporto('RP033003', 1)
                 + $quadri->getImporto('RP034003', 1) + $q('RP034004') + $q('RP034005') + $q('RP034006')
                 + $quadri->getImporto('RP036003', 1) + $q('RP036004') + $q('RP036005') + $q('RP036006') + $q('RP036007');
         $quadri->proponi('RP039001', (int) round($totale) ?: null);
     }
 
     /**
-     * Previdenza complementare (par. 12.2): limiti di deducibilità dei righi
-     * da RP27 a RP30 (segnalati, non corretti).
+     * Previdenza complementare: colonna 2 dei righi da RP27 a RP30
+     * ricondotta entro i limiti di deducibilità e proposta, se non inserita a
+     * mano (altrimenti segnalata), con i limiti della circolare per la
+     * liquidazione del 730 (par. 11.4.2.7).
+     *
+     * @return array<string, int> importi deducibili per campo
      */
-    private function controllaPrevidenza(QuadriDichiarazione $quadri, \Closure $q): void
+    private function proponiPrevidenza(QuadriDichiarazione $quadri, float $redditoRiferimento): array
     {
-        $esclusi = $q('RP027001') + $q('RP028001') + $q('RP029001') + $q('RP030001');
-        $richiesta = $q('RP027002') + $q('RP028002') + $q('RP030002');
-        if ($richiesta === 0) {
-            return;
+        $imponibile = max(0, $quadri->getImporto('RN001005', 1) - $quadri->getImporto('RN002001', 1));
+        $deducibili = self::previdenzaDeducibile($quadri, $imponibile, $redditoRiferimento);
+        foreach ($deducibili as $codice => $deducibile) {
+            $indicato = $quadri->getImporto($codice, 1);
+            if ($deducibile === $indicato) {
+                continue;
+            }
+            if ($quadri->isManuale($codice, 1)) {
+                $this->avvisi[] = sprintf('Quadro RP, rigo %s: deducibili %s euro dei %s indicati (limiti della previdenza complementare): ricondurre l\'importo.',
+                        'RP' . (int) substr($codice, 2, 3), number_format($deducibile, 0, ',', '.'), number_format($indicato, 0, ',', '.'));
+            } else {
+                $quadri->proponi($codice, $deducibile ?: null);
+                $this->avvisi[] = sprintf('Quadro RP, rigo %s: non dedotti %s euro per i limiti della previdenza complementare.',
+                        'RP' . (int) substr($codice, 2, 3), number_format($indicato - $deducibile, 0, ',', '.'));
+            }
         }
-        $capienza28 = max(0, 7747 - $q('RP027001') - $q('RP028001') - $q('RP029001') - $q('RP029002') - $q('RP030001'));
-        $limite1 = max(0, $capienza28 - 2582 - $q('RP028002'));
-        $limiteFisso = $quadri->get('RP028001', 1) !== null || $quadri->get('RP028002', 1) !== null ? 7747 : 5165;
-        if (($q('RP028002') > $capienza28) || ($q('RP027002') + $q('RP030002') > $limite1) || ($esclusi + $richiesta > $limiteFisso)) {
-            $this->avvisi[] = 'Quadro RP, righi da RP27 a RP30: i contributi di previdenza complementare superano il limite di deducibilità (5.164,57 euro, 7.746,86 per i lavoratori di prima occupazione).';
+        return $deducibili;
+    }
+
+    /**
+     * Importi deducibili della colonna 2 dei righi da RP27 a RP30 (righi da
+     * E27 a E30 del 730; circolare per la liquidazione, par. 11.4.2.7):
+     * contributi ai fondi in squilibrio (RP29) interamente deducibili;
+     * prima occupazione (RP28) entro 7.747 euro meno i contributi già
+     * esclusi dal sostituto; deducibilità ordinaria (RP27) e familiari a
+     * carico (RP30) entro 5.165 euro. Per chi è fiscalmente a carico di
+     * altri (codice 1 con reddito di riferimento fino a 2.841 euro, codice 2
+     * fino a 4.000) entro un unico tetto e il reddito imponibile, nell'ordine
+     * RP28, RP27 e RP29.
+     *
+     * @return array{RP027002: int, RP028002: int, RP029002: int, RP030002: int}
+     */
+    public static function previdenzaDeducibile(QuadriDichiarazione $quadri, int $imponibile, float $redditoRiferimento): array
+    {
+        $q = fn(int $rigo, int $colonna) => $quadri->getImporto(sprintf('RP%03d%03d', $rigo, $colonna), 1);
+        $carico = $quadri->getImporto('RP027000', 1);
+        $esclusi = $q(27, 1) + $q(28, 1) + $q(29, 1);
+        if ((($carico === 1) && ($redditoRiferimento <= 2841)) || (($carico === 2) && ($redditoRiferimento <= 4000))) {
+            $primaOccupazione = $q(28, 1) + $q(28, 2);
+            $limite = $primaOccupazione <= 5165 ? 5165 : min(7747, $primaOccupazione);
+            $tetto = max(0, $limite - $esclusi - $q(29, 2));
+            $fruibile = min(min($tetto, $q(27, 2) + $q(28, 2)) + $q(29, 2), $imponibile);
+            $rp28 = min($q(28, 2), $fruibile);
+            $rp27 = min($q(27, 2), $fruibile - $rp28);
+            $rp29 = min($q(29, 2), $fruibile - $rp28 - $rp27);
+            return ['RP027002' => $rp27, 'RP028002' => $rp28, 'RP029002' => $rp29, 'RP030002' => $q(30, 2)];
         }
+        $capienza28 = max(0, 7747 - $esclusi - $q(29, 2) - $q(30, 1));
+        $rp28 = min($q(28, 2), $capienza28);
+        $limite = max(0, $capienza28 - 2582 - $rp28);
+        $rp27 = min($q(27, 2), $limite);
+        $rp30 = min($q(30, 2), $limite - $rp27);
+        return ['RP027002' => $rp27, 'RP028002' => $rp28, 'RP029002' => $q(29, 2), 'RP030002' => $rp30];
     }
 
     /**

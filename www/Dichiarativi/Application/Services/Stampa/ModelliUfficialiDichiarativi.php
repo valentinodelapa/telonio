@@ -126,7 +126,8 @@ class ModelliUfficialiDichiarativi
     /**
      * Correzioni manuali: sostituiscono la posizione letta del campo (o la
      * tolgono con il fascicolo "-"); i campi dell'intestazione ("#CF",
-     * "#MODULO") restano per pagina.
+     * "#MODULO") per pagina: la correzione sostituisce quello letto nella
+     * stessa pagina.
      */
     private function correggi(string $nome, array $posizioni): array
     {
@@ -136,7 +137,15 @@ class ModelliUfficialiDichiarativi
         }
         $correzioni = $this->leggiCsv($file);
         $sostituiti = array_flip(array_column($correzioni, 'codice'));
-        $posizioni = array_values(array_filter($posizioni, fn(array $p) => str_starts_with($p['codice'], '#CF') || str_starts_with($p['codice'], '#MODULO') || !isset($sostituiti[$p['codice']])));
+        // intestazioni per pagina: la correzione sostituisce solo quella della stessa pagina
+        $intestazioni = [];
+        foreach ($correzioni as $correzione) {
+            if (in_array($correzione['codice'], ['#CF', '#MODULO'], true)) {
+                $intestazioni[$correzione['codice'] . '/' . $correzione['fascicolo'] . '/' . $correzione['pagina']] = true;
+            }
+        }
+        $posizioni = array_values(array_filter($posizioni, fn(array $p) => in_array($p['codice'], ['#CF', '#MODULO'], true)
+                ? !isset($intestazioni[$p['codice'] . '/' . $p['fascicolo'] . '/' . $p['pagina']]) : !isset($sostituiti[$p['codice']])));
         foreach ($correzioni as $correzione) {
             if ($correzione['fascicolo'] === '-') {
                 continue;

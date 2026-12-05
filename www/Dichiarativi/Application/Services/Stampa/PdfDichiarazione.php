@@ -63,33 +63,41 @@ class PdfDichiarazione
         foreach ($posizioni as $chiave => $campi) {
             [$fascicolo, $pagina] = explode('/', $chiave);
             $frontespizioPagina = count(array_filter($campi, fn(array $c) => str_starts_with($c['codice'], '#') && !in_array($c['codice'], ['#CF', '#MODULO'], true))) > 0;
-            $moduli = $frontespizioPagina ? [1] : $quadri->getModuli();
+            // frontespizio con i quadri nella stessa pagina (familiari e quadro A del 730): i moduli successivi senza i dati del frontespizio
+            $conQuadri = count(array_filter($campi, fn(array $c) => !str_starts_with($c['codice'], '#'))) > 0;
+            $moduli = $frontespizioPagina && !$conQuadri ? [1] : $quadri->getModuli();
             foreach ($moduli as $modulo) {
                 $valori = [];
                 foreach ($campi as $campo) {
                     $codice = $campo['codice'];
+                    if (($modulo > 1) && $frontespizioPagina && str_starts_with($codice, '#') && !in_array($codice, ['#CF', '#MODULO'], true)) {
+                        continue;
+                    }
+                    // casella di un valore del campo ("FA003001=G"): barrata se il campo ha quel valore
+                    [$codiceCampo, $valoreCasella] = array_pad(explode('=', $codice, 2), 2, null);
                     $valore = match (true) {
                         $codice === '#CF' => $codiceFiscale,
                         $codice === '#MODULO' => null,
                         str_starts_with($codice, '#') => $frontespizio[$codice] ?? null,
+                        $valoreCasella !== null => strtoupper((string) $quadri->get($codiceCampo, $modulo)) === $valoreCasella ? 'X' : null,
                         default => $this->mostra($quadri, $codice, $modulo),
                     };
                     if (($valore !== null) && ($valore !== '')) {
                         // importi e numeri allineati a destra anche dove il modello non stampa il ",00"
-                        if ((str_starts_with($codice, '#') === false) && self::isNumerico($quadri->getCampo($codice)->formato)) {
+                        if ((str_starts_with($codice, '#') === false) && ($valoreCasella === null) && self::isNumerico($quadri->getCampo($codice)->formato)) {
                             $campo['destra'] = true;
                         }
                         $valori[] = [$campo, $valore];
                         if (str_starts_with($codice, '#') === false) {
-                            $collocati[$modulo][$codice] = true;
+                            $collocati[$modulo][$codiceCampo] = true;
                         }
                     }
                 }
                 $compilata = count(array_filter($valori, fn(array $v) => !str_starts_with($v[0]['codice'], '#'))) > 0;
-                if (($frontespizioPagina === false) && ($compilata === false)) {
+                if ((($frontespizioPagina === false) || ($modulo > 1)) && ($compilata === false)) {
                     continue;
                 }
-                if (($frontespizioPagina === false) && (count($quadri->getModuli()) > 1)) {
+                if ((($frontespizioPagina === false) || $conQuadri) && (count($quadri->getModuli()) > 1)) {
                     foreach ($campi as $campo) {
                         if ($campo['codice'] === '#MODULO') {
                             $valori[] = [$campo, (string) $modulo];

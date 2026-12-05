@@ -156,7 +156,7 @@ class LettoreModelloPdf
                 $larghezza = max($xs) - min($xs);
                 $altezza = max($ys) - min($ys);
                 // caselle: almeno 7,5 punti per lato (i quadratini bianchi attorno ad alcuni numeri di colonna sono più piccoli)
-                if ($bianco && ($larghezza >= 7.5) && ($altezza >= 7.5) && ($larghezza < 470) && (min($xs) > 100)) {
+                if ($bianco && ($larghezza >= 7.5) && ($altezza >= 7.5) && ($larghezza < 470) && (min($xs) > self::inizioCaselle($this->sigleUnaLettera))) {
                     $rettangoli[] = ['x' => min($xs), 'y' => min($ys), 'w' => $larghezza, 'h' => $altezza];
                 } elseif (($bianco === false) && ($altezza < 1.2) && ($larghezza > 300) && (min($xs) < self::COLONNA_SIGLE)) {
                     // separatori dei righi: le linee lunghe che attraversano la colonna delle sigle (le linee interne di un rigo
@@ -229,6 +229,14 @@ class LettoreModelloPdf
         $quadro = fn(string $sigla) => rtrim($sigla, '0123456789');
         $etichette = array_values(array_filter($parole, fn(array $p) => ($p['x'] < 140) && ((preg_match($sigla, $p['t']) === 1)
                 || ($familiari && (preg_match('~^[1-5]$~', $p['t']) === 1) && (($p['y2'] - $p['y']) > 6) && ($p['x'] > 100)))));
+        // prospetto di liquidazione del 730 (730-3): righi numerati nel margine sinistro, codici PL e il numero del rigo
+        if ($this->sigleUnaLettera && (count($etichette) === 0) && $this->haCodici('PL')) {
+            $etichette = array_values(array_filter($parole, fn(array $p) => ($p['x'] < 45) && (preg_match('~^\d{1,3}$~', $p['t']) === 1) && (($p['y2'] - $p['y']) > 6)));
+            foreach ($etichette as &$numerato) {
+                $numerato['t'] = 'PL' . $numerato['t'];
+            }
+            unset($numerato);
+        }
         // sigle dei righi su due colonne (come VM7-VM12): più a destra, nello stesso corpo delle sigle a sinistra
         $corpiSigle = array_map(fn(array $p) => round($p['y2'] - $p['y'], 1), array_filter($etichette, fn(array $p) => ctype_digit($p['t']) === false));
         foreach ($parole as $parola) {
@@ -378,6 +386,10 @@ class LettoreModelloPdf
             $destra = $ancora['destra'];
             $casella = ['x' => $ancora['x'], 'y' => $ancora['y'], 'w' => $fine - $ancora['x'], 'h' => self::ALTEZZA_CASELLA];
             $r = self::casellaDi($rettangoli, $ancora['x'], $ancora['y']);
+            if (($r === null) && $this->sigleUnaLettera) {
+                // 730: numero e intestazione in alto nel riquadro, casella bianca più in basso nella fascia del rigo
+                $r = self::casellaSotto($rettangoli, $ancora['x'], $fine, $ancora['y'], fn(array $c) => $rigoDi($c['y'] + ($c['h'] / 2), $c['x']) === $rigo);
+            }
             if ($r !== null) {
                 $casella = ['x' => $r['x'], 'y' => $r['y'], 'w' => min($r['w'], $fine - $r['x'] + 1), 'h' => $r['h']];
             }
@@ -490,6 +502,41 @@ class LettoreModelloPdf
      *
      * @return array{x: float, y: float, w: float, h: float}|null
      */
+    private function haCodici(string $prefisso): bool
+    {
+        foreach (array_keys($this->catalogo) as $codice) {
+            if (str_starts_with($codice, $prefisso)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Inizio delle caselle: nel 730 subito dopo la sigla del rigo, nei
+     * modelli Redditi dopo la descrizione.
+     */
+    private static function inizioCaselle(bool $sigleUnaLettera): float
+    {
+        return $sigleUnaLettera ? 38.0 : 100.0;
+    }
+
+    /**
+     * Prima casella bianca sotto il numero di colonna, tra il numero e la
+     * fine della colonna, nella fascia dello stesso rigo.
+     */
+    private static function casellaSotto(array $rettangoli, float $x, float $fine, float $y, \Closure $stessoRigo): ?array
+    {
+        $casella = null;
+        foreach ($rettangoli as $r) {
+            if (($r['x'] >= $x - 6) && ($r['x'] < $fine - 5) && ($r['y'] > $y + 2) && ($r['w'] > 5) && $stessoRigo($r)
+                    && (($casella === null) || ($r['y'] < $casella['y'] - 1) || ((abs($r['y'] - $casella['y']) <= 1) && ($r['x'] < $casella['x'])))) {
+                $casella = $r;
+            }
+        }
+        return $casella;
+    }
+
     private static function casellaDi(array $rettangoli, float $x, float $y): ?array
     {
         $casella = null;
@@ -544,7 +591,8 @@ class LettoreModelloPdf
      */
     private function numeriColonna(array $parole): array
     {
-        $cifre = array_values(array_filter($parole, fn(array $p) => (preg_match('~^\d{1,2}[A-Z]?$~', $p['t']) === 1) && (($p['y2'] - $p['y']) < 6.5) && ($p['x'] > 100)));
+        $minimo = self::inizioCaselle($this->sigleUnaLettera);
+        $cifre = array_values(array_filter($parole, fn(array $p) => (preg_match('~^\d{1,2}[A-Z]?$~', $p['t']) === 1) && (($p['y2'] - $p['y']) < 6.5) && ($p['x'] > $minimo)));
         $corpi = array_count_values(array_map(fn(array $p) => (string) round($p['y2'] - $p['y'], 1), $cifre));
         $corpi = array_map('floatval', array_keys(array_filter($corpi, fn(int $volte) => $volte >= 3)));
         return array_values(array_filter($cifre, function (array $cifra) use ($corpi, $parole): bool {

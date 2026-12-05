@@ -18,6 +18,7 @@ use Dichiarativi\Application\Services\Redditi\PropostaAltriRedditi;
 use Dichiarativi\Application\Services\Redditi\PropostaBonusEdilizi;
 use Dichiarativi\Application\Services\Redditi\CalcoloCreditoEstero;
 use Dichiarativi\Application\Services\Redditi\CalcoloIrpef;
+use Dichiarativi\Application\Services\Redditi\CalcoloOneri;
 use Dichiarativi\Application\Services\Redditi\CalcoloQuadroRm;
 use Dichiarativi\Application\Services\Redditi\CalcoloQuadroRt;
 use Dichiarativi\Application\Services\Redditi\PropostaCrediti;
@@ -157,6 +158,8 @@ class PropostaIrpefTest extends SuiteTestCase
             // opzione per la tassazione ordinaria
             'RM002001' => 1, 'RM002002' => 2023, 'RM002003' => 3000, 'RM002004' => 300, 'RM002005' => true,
             'RM033001' => 1000, 'RM037001' => 10000,
+            // frontaliere svizzero e pensionato estero con l'imposta sostitutiva
+            'RM038001' => 50000, 'RM038002' => 6000, 'RM038003' => 300, 'RM054001' => 94, 'RM054002' => 24000, 'RM054003' => 26000,
             // pignoramento: ritenute oltre l'imposta, a credito
             'RM082001' => 1, 'RM082002' => 2000, 'RM082003' => 1, 'RM082004' => 23, 'RM082006' => 500]);
         CalcoloQuadroRm::proponi($quadri, false);
@@ -173,6 +176,8 @@ class PropostaIrpefTest extends SuiteTestCase
         $this->assertSame(40, $q('RM082008'));
         $this->assertSame(200, $q('RX009001'));
         $this->assertSame(2400, $q('RX012001'));
+        $this->assertSame([1200, 1200], [$q('RM038004'), $q('RX011001')]);
+        $this->assertSame([1820, 1820], [$q('RM054004'), $q('RX019001')]);
         $this->assertSame(1500, $q('RX018001'));
         $this->assertSame(40, $q('RX016002'));
         $this->assertSame(40, $q('RX016005'));
@@ -514,6 +519,36 @@ class PropostaIrpefTest extends SuiteTestCase
         $this->assertSame((int) round(710 + 950 * 0.7272), $q('RN006002'));
         // solo l'ascendente convivente: 750 x 0,625; il fratello (P) non dà detrazione
         $this->assertSame(469, $q('RN006004'));
+    }
+
+    public function testPrevidenzaComplementareEntroILimiti(): void
+    {
+        // 3.000 euro esclusi dal sostituto, 800 ai fondi in squilibrio (interamente deducibili) e 4.000 da dedurre:
+        // deducibili 7.747 - 3.000 - 800 - 2.582 = 1.365 (circolare 730, par. 11.4.2.7.2)
+        $quadri = $this->creaQuadri(['RC001001' => 2, 'RC001002' => 1, 'RC001003' => 30000, 'RC005006' => 30000, 'RC006001' => 365, 'RC014005' => 2,
+            'RP027001' => 3000, 'RP027002' => 4000, 'RP030002' => 500, 'RP029002' => 800]);
+        $this->testAdapter->impostaSelectCallback(fn() => new TestResultSet([]));
+        $avvisi = (new PropostaIrpef($this->dataMapper))->proponi($quadri->getDichiarazione(), $quadri);
+        // familiari a carico oltre il limite
+        $this->assertSame(1365 + 800, $quadri->getImporto('RP039001', 1));
+        $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'rigo RP27: deducibili 1.365')));
+        $this->assertNotEmpty(array_filter($avvisi, fn(string $avviso) => str_contains($avviso, 'rigo RP30: deducibili 0')));
+
+        // fiscalmente a carico di altri (codice 1, reddito fino a 2.841 euro): entro il reddito imponibile
+        $quadri = $this->creaQuadri(['RP027000' => 1, 'RP027002' => 3000, 'RP028001' => 100, 'RP028002' => 500]);
+        $this->assertSame(['RP027002' => 1500, 'RP028002' => 500, 'RP029002' => 0, 'RP030002' => 0], CalcoloOneri::previdenzaDeducibile($quadri, 2000, 2000));
+        // con il reddito di riferimento oltre 2.841 euro i limiti ordinari
+        $this->assertSame(3000, CalcoloOneri::previdenzaDeducibile($quadri, 2000, 3000)['RP027002']);
+    }
+
+    public function testAltreRitenuteSubite(): void
+    {
+        // altre ritenute (RN33 col. 2) nel totale delle ritenute, altre trattenute dell'addizionale regionale (RV3 col. 1) nel trattenuto
+        $quadri = $this->creaQuadri(['RC001001' => 2, 'RC001002' => 1, 'RC001003' => 30000, 'RC005006' => 30000, 'RC006001' => 365, 'RC014005' => 2,
+            'RC010001' => 6000, 'RC010002' => 400, 'RN033002' => 500, 'RV003001' => 50]);
+        $this->testAdapter->impostaSelectCallback(fn() => new TestResultSet([]));
+        (new PropostaIrpef($this->dataMapper))->proponi($quadri->getDichiarazione(), $quadri);
+        $this->assertSame([6500, 450], [$quadri->getImporto('RN033004', 1), $quadri->getImporto('RV003003', 1)]);
     }
 
     public function testOneriDetraibili(): void

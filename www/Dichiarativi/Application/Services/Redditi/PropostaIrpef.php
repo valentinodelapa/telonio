@@ -211,12 +211,14 @@ class PropostaIrpef
         // crediti d'imposta dell'anno del quadro CR (righi RN27, RN28, RN30 e RN32) e residui del rigo RN47
         array_push($this->avvisi, ...PropostaCrediti::proponiCreditiAnno($quadri));
 
-        // ritenute: lavoro dipendente (RC10, RC11), lavoro autonomo e impresa, altri redditi (RL) e cedolare a credito per le ritenute sulle locazioni brevi (LC1, col. 5)
+        // ritenute (specifiche, rigo RN33 col. 4): lavoro dipendente (RC10, RC11), lavoro autonomo e impresa, altri redditi (RL), altre ritenute subite (RN33 col. 2),
+        // redditi d'impresa e di lavoro autonomo (RD19, RS33, RS40, meno LM41) e cedolare a credito per le ritenute sulle locazioni brevi (LC1, col. 5)
         $cedolareNegativa = max(0, $q('LC001004') - $q('LC001003'));
         $ritenute = $q('RC010001') + $q('RC010006') + $q('RC011001') + $q('RE026001') + $q('RG037006') + $q('RF102006') + $cedolareNegativa
-                + $q('RL003003') + $q('RL004005') + $q('RL020001') + $q('RL023002') + $q('RL033001') + $q('RH019001') + $q('RT113001') + $q('RM022002');
+                + $q('RL003003') + $q('RL004005') + $q('RL020001') + $q('RL023002') + $q('RL033001') + $q('RH019001') + $q('RT113001') + $q('RM022002')
+                + $q('RN033002') + $q('RD019001') + $q('RS040001') - $q('LM041001');
         foreach ($quadri->getModuli() as $modulo) {
-            $ritenute += $quadri->getImporto('RM081003', $modulo);
+            $ritenute += $quadri->getImporto('RM081003', $modulo) + $quadri->getImporto('RS033002', $modulo);
         }
         $quadri->proponi('RN033004', $ritenute ?: null);
         // altri crediti d'imposta (specifiche 27.1): canoni non percepiti (CR8), crediti delle partecipazioni (RH20) e dei trust (RL4), codice 2 del rigo CR31
@@ -372,7 +374,7 @@ class PropostaIrpef
         $esitoRegionale = ($dovute && ($regionale !== null)) ? $calcolo->regionale($regionale, $imponibile, $q('RN001005')) : ['importo' => 0.0, 'avvisi' => []];
         array_push($this->avvisi, ...array_map(fn(string $avviso) => 'Addizionale regionale, casi particolari da verificare. ' . $avviso, $esitoRegionale['avvisi']));
         $quadri->proponi('RV002002', (int) round($esitoRegionale['importo']) ?: null);
-        $quadri->proponi('RV003003', ($q('RC010002') + $q('RC012001')) ?: null);
+        $quadri->proponi('RV003003', ($q('RV003001') + $q('RC010002') + $q('RC012001')) ?: null);
         $crediti730 = $this->certificazioni->getCrediti730();
         $quadri->proponi('RV004003', $crediti730['regionale'] ?: null);
         $saldoRegionale = $q('RV002002') - $q('RV003003') - $q('RV004003') + $q('RV005001') - $q('RV006001') + $q('RV006002');

@@ -91,6 +91,28 @@ class Corrispondenze730Test extends SuiteTestCase
         $this->assertSame(['75', '8', '20'], [$q('QF003001'), $q('QF003007'), $q('QF003008')]);
     }
 
+    public function testTotaliDelRedditiPfDaiValoriManuali(): void
+    {
+        // acconti del rigo F1, altre ritenute del rigo F2 su due moduli, ritenute dei righi D3 e D4 (dilettanti a parte), rigo F11
+        $modello730 = $this->creaQuadri(ModelloDichiarativo::modello730);
+        foreach (['QF001001' => 400, 'QF001002' => 600, 'QF002001' => 1, 'QF002002' => 120, 'QD003001' => 1, 'QD003002' => 2000, 'QD003003' => 400,
+            'QD004003' => 7, 'QD004004' => 3000, 'QD004006' => 90, 'QF011001' => 2, 'QF011002' => 250, 'QF014001' => 15, 'QF014002' => 70] as $codice => $valore) {
+            $modello730->imposta($codice, $valore);
+        }
+        $modello730->imposta('QF002001', 1, 2);
+        $modello730->imposta('QF002002', 80, 2);
+        $modello730->imposta('QD004003', 1, 2);
+        $modello730->imposta('QD004004', 500, 2);
+        $modello730->imposta('QD004006', 30, 2);
+        $redditi = $this->creaQuadri(ModelloDichiarativo::redditiPf);
+        (new \ReflectionMethod(\Dichiarativi\Application\Services\Modello730\Proposta730::class, 'versoTotaliRedditi'))->invoke(null, $modello730, $redditi);
+        $r = fn(string $codice) => $redditi->getImporto($codice, 1);
+        $this->assertSame([1000, 200, 400, 30, 90, 250, 70], [$r('RN038006'), $r('RN033002'), $r('RL033001'), $r('RL020001'), $r('RL023001'), $r('RN041002'), $r('RX011003')]);
+        $this->assertTrue($redditi->isManuale('RN038006', 1));
+        // senza valori a mano il PF calcola i suoi totali
+        $this->assertNull($redditi->get('LC001008', 1));
+    }
+
     public function testValoriManualiVersoIlRedditiPf(): void
     {
         $modello730 = $this->creaQuadri(ModelloDichiarativo::modello730);
@@ -100,6 +122,11 @@ class Corrispondenze730Test extends SuiteTestCase
         $modello730->imposta('QD004003', 1);
         $modello730->imposta('QD004004', 3000);
         $modello730->imposta('QE036001', 400);
+        // Campione d'Italia: redditi in euro (rigo L1, codice 6 del quadro D) e in franchi svizzeri (rigo L2)
+        $modello730->imposta('QL001001', 6);
+        $modello730->imposta('QL001002', 3000);
+        $modello730->imposta('QL002001', 4);
+        $modello730->imposta('QL002002', 15000);
         $redditi = $this->creaQuadri(ModelloDichiarativo::redditiPf);
         (new Corrispondenze730(2026))->versoRedditi($modello730, $redditi);
         $this->assertSame('1800', $redditi->get('RP001002', 1));
@@ -111,5 +138,6 @@ class Corrispondenze730Test extends SuiteTestCase
         $this->assertNull($redditi->get('RL006001', 1));
         // somma di colonne del PF: nella prima
         $this->assertSame('400', $redditi->get('RP036001', 1));
+        $this->assertSame(['6', '3000', '15000'], [$redditi->get('RP090001', 1), $redditi->get('RP090002', 1), $redditi->get('RP091002', 1)]);
     }
 }

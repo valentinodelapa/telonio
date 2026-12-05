@@ -639,19 +639,21 @@ class DichiarazioneController extends DichiarativiController
             $this->aggiungiMessaggio('Le ritenute si versano mese per mese dalla Contabilità (ritenute operate, codice tributo 1040): la dichiarazione non ha versamenti propri.', 'warning');
             return $this->vaiAllaDichiarazione($dichiarazione);
         }
-        if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
-            $this->aggiungiMessaggio('Modello 730: il saldo e i rimborsi passano dal conguaglio del sostituto d\'imposta (prospetto di liquidazione 730-3).', 'warning');
-            return $this->vaiAllaDichiarazione($dichiarazione);
-        }
         if ($dichiarazione->modello === ModelloDichiarativo::redditiSp) {
             $this->aggiungiMessaggio('Redditi SP: la società non versa imposte sul reddito (imputato ai soci); le imposte sostitutive del quadro RQ si registrano in Deleghe.', 'warning');
             return $this->vaiAllaDichiarazione($dichiarazione);
         }
-        if ($dichiarazione->modello->isRedditi()) {
+        // 730: versamenti con l'F24 senza sostituto (saldo e acconti) e imposte sostitutive, crediti da compensare (prospetto 730-3)
+        if ($dichiarazione->modello->isRedditi() || ($dichiarazione->modello === ModelloDichiarativo::modello730)) {
             $quadri = new QuadriDichiarazione($dichiarazione, $this->dataMapper);
             $servizio = new VersamentiRedditi($this->dataMapper);
             $rate = (int) ($request->input['numeroRate'] ?? 0);
             $dichiarazione->modalitaSaldo = ModalitaSaldo::tryFrom((string) ($request->input['modalitaSaldo'] ?? '')) ?? $dichiarazione->modalitaSaldo;
+            if ($dichiarazione->modello === ModelloDichiarativo::modello730) {
+                // rateazione con l'F24 del saldo e del primo acconto senza sostituto dal rigo F6 (colonna 7); con il sostituto è in busta paga
+                $rate = $dichiarazione->senzaSostituto ? $quadri->getImporto('QF006007', 1) : 0;
+                $dichiarazione->modalitaSaldo = $rate > 1 ? ModalitaSaldo::rate : ModalitaSaldo::unicaSoluzione;
+            }
             $dichiarazione->numeroRate = $rate > 1 ? $rate : null;
             try {
                 $primaTransazione = $this->dataMapper->startTransaction();
