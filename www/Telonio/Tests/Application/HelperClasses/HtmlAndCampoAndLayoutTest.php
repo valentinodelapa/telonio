@@ -172,7 +172,7 @@ class HtmlAndCampoAndLayoutTest extends SuiteTestCase
 
     public function testRisorsaUrlTrovaLeRisorseDelLayout(): void
     {
-        foreach (['/css/suite.css', '/javascript/suite.js', '/javascript/blocco.js', '/javascript/contabilita.js'] as $percorso) {
+        foreach (['/css/suite.css', '/javascript/suite.js', '/javascript/blocco.js', '/javascript/contabilita.js', '/favicon.ico', '/favicon.svg', '/apple-touch-icon.png'] as $percorso) {
             $this->assertMatchesRegularExpression('#^' . preg_quote($percorso, '#') . '\?v=\d+$#', Risorsa::url($percorso));
         }
     }

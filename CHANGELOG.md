@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.50.0-alpha] - 2026-12-06 - Icona di Telonio
+
+Versioni dei moduli: `Telonio` 0.12.0; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Telonio` 0.12.0 — icona della suite
+
+- **Favicon**: le schede del browser, i preferiti e la cronologia mostrano l'icona di Telonio (la griglia del marchio della barra in alto, su fondo scuro con il quadrato centrale blu) al posto del globo generico. L'icona è in SVG, nitida a ogni dimensione, con un `favicon.ico` per i browser che non leggono l'SVG e per le pagine senza layout, come le stampe dei moduli e i PDF aperti nel browser.
+- **Schermata Home di iPhone e iPad**: aggiungendo Telonio alla schermata Home, l'icona è quella della suite invece di una miniatura della pagina; sui telefoni la barra del browser prende il colore scuro della barra di Telonio.
+
 ## [0.49.2-alpha] - 2026-12-06 - Data di Nascita e Telefono nella Stampa del Frontespizio
 
 Versioni dei moduli: `Dichiarativi` 0.26.2; gli altri invariati.

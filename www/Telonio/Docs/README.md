@@ -70,6 +70,8 @@ Il layout comune (`Views/layout/header.php` e `footer.php`, stili in `Assets/css
 
 Sotto i 992 px (tablet in verticale, telefoni) il menu diventa un pannello laterale (`offcanvas-lg` di Bootstrap) che si apre con il pulsante ☰ della barra in alto e mostra anche la denominazione dello studio; il nome dell'utente nella barra resta solo come icona sotto i 576 px. Il blocco della sessione chiude il pannello se è aperto.
 
+L'icona della suite (`Assets/favicon.svg`, la griglia del marchio su fondo scuro) è inclusa nell'intestazione dal frammento `Views/layout/icone.php`, usato dal layout, dall'accesso e dalla schermata di sblocco. Per i browser che non leggono l'SVG e per le pagine senza layout (le stampe dei moduli, i PDF aperti nel browser) c'è `Assets/favicon.ico`, che il browser chiede da solo; per la schermata Home di iPhone e iPad `Assets/apple-touch-icon.png` (180 px, senza angoli arrotondati: li arrotonda il sistema). ICO e PNG si rigenerano dall'SVG con Chrome headless.
+
 Fogli di stile e script si includono con `Risorsa::url('/css/…')`: il framework li serve con `Cache-Control: max-age` (24 ore) senza `Last-Modified` né `ETag`, quindi senza la data di modifica nell'indirizzo il browser userebbe per un giorno i file vecchi con le pagine nuove dopo un aggiornamento.
 
 Per le viste dei moduli: le tabelle vanno dentro un `div.table-responsive`, così sui telefoni scorrono in orizzontale da sole senza allargare la pagina, e le griglie usano le colonne responsive di Bootstrap (`col-md-*`, `col-lg-*`) perché si impilino sugli schermi stretti.
