@@ -6,6 +6,7 @@ use Anagrafica\Application\Entities\Soggetto;
 use Anagrafica\Application\Enumerations\NaturaGiuridica;
 use Anagrafica\Application\Enumerations\PeriodicitaIva;
 use Anagrafica\Application\Enumerations\RuoloLegame;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use Anagrafica\Application\Fixtures\SoggettoNeriFixture;
 use Anagrafica\Application\Fixtures\SoggettoRossiFixture;
 use Contabilita\Application\Entities\EsercizioContabile;
@@ -68,6 +69,7 @@ class DichiarazioneIvaGruppoVerde2025Fixture extends BaseFixture
         $demo = new AziendaDemo($this->dataMapper);
         $studio = $this->getEntityByFixtureName(StudioFixture::class);
         $holding = $demo->creaSocieta($studio, 'C045', '09222330301', 'Verde Holding S.p.A.', NaturaGiuridica::societaPerAzioni, '70.10.00', PeriodicitaIva::mensile, 'F205', 'Corso Venezia 10', '20121');
+        $demo->recapito($holding, TipoRecapito::telefono, '02 7654321', true);
         $distribuzione = $demo->creaSocieta($studio, 'C046', '09333440403', 'Verde Distribuzione S.r.l.', NaturaGiuridica::societaResponsabilitaLimitata, '46.64.99', PeriodicitaIva::mensile, 'F205', 'Via Mecenate 76', '20138');
         $servizi = $demo->creaSocieta($studio, 'C047', '09444550504', 'Verde Servizi S.r.l.', NaturaGiuridica::societaResponsabilitaLimitata, '81.21.00', PeriodicitaIva::trimestrale, 'F205', 'Via Ripamonti 88', '20141');
         $logistica = $demo->creaSocieta($studio, 'C048', '09555660605', 'Verde Logistica S.r.l.', NaturaGiuridica::societaResponsabilitaLimitata, '52.26.02', PeriodicitaIva::mensile, 'F205', 'Via Toffetti 12', '20139');

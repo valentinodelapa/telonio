@@ -7,6 +7,7 @@ use Anagrafica\Application\Enumerations\RuoloLegame;
 use Anagrafica\Application\Enumerations\Sesso;
 use Anagrafica\Application\Enumerations\TipoAttivita;
 use Anagrafica\Application\Enumerations\TipoIndirizzo;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use Anagrafica\Application\Models\ComuneModel;
 use Anagrafica\Application\Models\DatiFiscaliModel;
 use Anagrafica\Application\Models\NazioneModel;
@@ -71,6 +72,7 @@ class RedditiFerri2025Fixture extends BaseFixture
         $demo = new AziendaDemo($this->dataMapper);
         $paolo = $demo->persona($ferri->studio, 'C074', 'FRRPLA98D10H501L', 'Ferri', 'Paolo', Sesso::maschio, '1998-04-10', 'H501', 'Figlio di Lucia Ferri, collaboratore nel negozio');
         $demo->legame($ferri, $paolo, RuoloLegame::collaboratoreFamiliare, '2025-04-01', 30.0);
+        $demo->recapito($ferri, TipoRecapito::cellulare, '3391234567', true);
 
         // spese telefoniche deducibili all'80 per cento (art. 102, comma 9, Tuir)
         $telefono = (new ContoModel($this->dataMapper))->getPerCodice((new PianoContiModel($this->dataMapper))->getPerAzienda($ferri), '22.01.0003');

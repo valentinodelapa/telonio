@@ -11,7 +11,8 @@ codice;fascicolo;pagina;x;y;larghezza;altezza;celle;destra
 #periodoAlMese;1;2;430.8;138.3;21.6;18;2;0
 #periodoAlAnno;1;2;452.4;138.3;42.7;18;4;0
 #naturaGiuridica;1;2;523.8;138.3;28.8;18;2;0
-#telefono;1;2;318.7;174.2;118.7;18;0;0
+#telefonoPrefisso;1;2;319.1;174;37.4;18;0;0
+#telefonoNumero;1;2;356.5;174;81.4;18;0;0
 #email;1;2;110.3;198.2;453.1;18;0;0
 #codiceFiscaleRappresentante;1;2;110.3;222.2;230.1;18;16;0
 #codiceCaricaRappresentante;1;2;398.0;222.2;21.6;18;2;0

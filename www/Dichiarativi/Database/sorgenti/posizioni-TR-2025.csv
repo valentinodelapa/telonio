@@ -16,7 +16,8 @@ codice;fascicolo;pagina;x;y;larghezza;altezza;celle;destra
 #comuneNascita;1;2;200.3;270.1;298.6;18;0;0
 #provinciaNascita;1;2;509.6;270.1;50.4;18;0;0
 #email;1;2;113.9;306;287.8;18;0;0
-#telefono;1;2;410.1;312;71.9;12;0;0
+#telefonoPrefisso;1;2;410.4;312;28.8;12;0;0
+#telefonoNumero;1;2;439.2;312;43.2;12;0;0
 #codiceFiscaleRappresentante;1;2;114;341.9;230.2;18;0;0
 #codiceCaricaRappresentante;1;2;359.3;342.4;13.4;17;0;0
 #codiceFiscaleIncaricato;1;2;221.8;485.9;187;18;0;0

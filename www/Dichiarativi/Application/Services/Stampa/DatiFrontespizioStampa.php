@@ -67,6 +67,14 @@ class DatiFrontespizioStampa
             '#correttiva' => $dichiarazione->tipologia === TipologiaDichiarazione::correttiva ? 'X' : '',
             '#integrativa' => $dichiarazione->tipologia === TipologiaDichiarazione::integrativa ? 'X' : '',
         ];
+        $telefoni = (new Frontespizio($this->dataMapper))->getTelefoniStampa($soggetto);
+        $valori += [
+            '#telefonoFissoPrefisso' => (string) ($telefoni['fisso'][0] ?? ''),
+            '#telefonoFissoNumero' => (string) ($telefoni['fisso'][1] ?? ''),
+            '#cellulare' => (string) $telefoni['cellulare'],
+            '#telefonoPrefisso' => (string) ($telefoni['principale'][0] ?? ''),
+            '#telefonoNumero' => (string) ($telefoni['principale'][1] ?? ''),
+        ];
         $valori += $soggetto->isPersonaFisica() ? self::data('#nascita', $soggetto->dataNascita) : [];
         foreach (['' => $anno, 'Successivo' => $anno + 1] as $suffisso => $annoDomicilio) {
             $comune = VersamentiRedditi::getDomicilio($this->dataMapper, $soggetto, new \DateTimeImmutable($annoDomicilio . '-01-01'));

@@ -96,6 +96,9 @@ class Modello730Demo2025Fixture extends BaseFixture
         $this->indirizzo($marini, TipoIndirizzo::sedeOperativa, 'Via Larga', '12', '20122', 'F205');
 
         $marino = $this->persona($studio, 'C083', 'MARINO', 'LUCA', Sesso::maschio, '1986-03-26', 'D969', 'Via Garibaldi', '18', '16124', 'D969', 'Dipendente a tempo determinato, due Certificazioni Uniche, 730 senza sostituto');
+        // telefono fisso con il prefisso separato e cellulare (caselle del frontespizio stampato)
+        $this->recapito($marino, '010 2468135', TipoRecapito::telefono);
+        $this->recapito($marino, '347 1122334', TipoRecapito::cellulare, false);
         foreach ([
             ['02345670109', 'TRATTORIA DEL PORTO S.A.S.', '2024-09-16', '2025-07-05', [Punti::DETERMINATO => 3144.48, Punti::GIORNI_LAVORO => 186, Punti::CODICE_TRATTAMENTO_INTEGRATIVO => 2,
                     Punti::TIPOLOGIA_RIDUZIONE => 1, Punti::REDDITI_ART_49 => 3144.48, Punti::GIORNI_RIDUZIONE => 186, Punti::CODICE_SOMMA_ESENTE => 1, Punti::SOMMA_ESENTE => 223.26]],
@@ -239,13 +242,13 @@ class Modello730Demo2025Fixture extends BaseFixture
         (new Proposta730($this->dataMapper))->proponi($dichiarazione);
     }
 
-    private function recapito(Soggetto $soggetto, string $email): void
+    private function recapito(Soggetto $soggetto, string $valore, TipoRecapito $tipo = TipoRecapito::email, bool $principale = true): void
     {
         $recapito = new Recapito($this->dataMapper);
         $recapito->soggetto = $soggetto;
-        $recapito->tipoRecapito = TipoRecapito::email;
-        $recapito->valore = $email;
-        $recapito->principale = true;
+        $recapito->tipoRecapito = $tipo;
+        $recapito->valore = $valore;
+        $recapito->principale = $principale;
         $this->dataMapper->save($recapito);
     }
 

@@ -131,6 +131,61 @@ class Frontespizio
     }
 
     /**
+     * Telefoni per le caselle del modello stampato: telefono fisso diviso
+     * in prefisso e numero, cellulare, e telefono principale (fisso o
+     * cellulare, come nel file telematico) diviso in prefisso e numero per
+     * le caselle "telefono o cellulare".
+     *
+     * @return array{fisso: ?array{0: string, 1: string}, cellulare: ?string, principale: ?array{0: string, 1: string}}
+     */
+    public function getTelefoniStampa(Soggetto $soggetto): array
+    {
+        $fisso = $cellulare = $principale = null;
+        foreach ((new RecapitoModel($this->dataMapper))->getElenco($soggetto) as $recapito) {
+            $mobile = $recapito->tipoRecapito === TipoRecapito::cellulare;
+            if (($mobile === false) && ($recapito->tipoRecapito !== TipoRecapito::telefono)) {
+                continue;
+            }
+            $diviso = self::dividiTelefono($recapito->valore, $mobile);
+            if ($diviso === null) {
+                continue;
+            }
+            if ($mobile && (($cellulare === null) || $recapito->principale)) {
+                $cellulare = $diviso[0] . $diviso[1];
+            }
+            if (($mobile === false) && (($fisso === null) || $recapito->principale)) {
+                $fisso = $diviso;
+            }
+            if (($principale === null) || $recapito->principale) {
+                $principale = $diviso;
+            }
+        }
+        return ['fisso' => $fisso, 'cellulare' => $cellulare, 'principale' => $principale];
+    }
+
+    /**
+     * Prefisso e numero di un telefono scritto nell'anagrafica: il
+     * prefisso è la prima parte prima di uno spazio, una barra, un
+     * trattino o un punto (senza il prefisso internazionale +39); dei
+     * cellulari scritti senza separatori le prime tre cifre; dei telefoni
+     * fissi scritti senza separatori tutto il numero (prefisso vuoto).
+     *
+     * @return ?array{0: string, 1: string} null se ha meno di 6 cifre
+     */
+    public static function dividiTelefono(string $valore, bool $cellulare): ?array
+    {
+        $testo = preg_replace('/^\s*(\+|00)39[\s\/.\-]*/', '', $valore);
+        $cifre = preg_replace('/\D/', '', $testo);
+        if (strlen($cifre) < 6) {
+            return null;
+        }
+        if (preg_match('/^\s*\(?(\d+)\)?[\s\/.\-]+(.*\d.*)$/', $testo, $parti) === 1) {
+            return [$parti[1], preg_replace('/\D/', '', $parti[2])];
+        }
+        return $cellulare ? [substr($cifre, 0, 3), substr($cifre, 3)] : ['', $cifre];
+    }
+
+    /**
      * Telefono (solo cifre, al più 12) ed email principali del soggetto.
      *
      * @return array{telefono: ?string, email: ?string}

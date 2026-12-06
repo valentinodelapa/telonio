@@ -16,7 +16,9 @@ codice;fascicolo;pagina;x;y;larghezza;altezza;celle;destra
 #sessoM;1;2;515.9;109;10.6;10.6;0;0
 #sessoF;1;2;549;109;9.9;10.6;0;0
 #partitaIva;1;2;401.7;125.9;158;18;11;0
-#telefono;1;2;110.2;306.1;125.8;18;0;0
+#telefonoFissoPrefisso;1;2;110.4;306;37.4;18;0;0
+#telefonoFissoNumero;1;2;147.8;306;88.6;18;0;0
+#cellulare;1;2;243.6;306;126;18;0;0
 #email;1;2;376.4;306.1;183.2;18;0;0
 #comuneDomicilio;1;2;110.3;330.1;262.5;18;0;0
 #provinciaDomicilio;1;2;390.9;329.8;36;18;0;0

@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.49.2-alpha] - 2026-12-06 - Data di Nascita e Telefono nella Stampa del Frontespizio
+
+Versioni dei moduli: `Dichiarativi` 0.26.2; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale. Le posizioni di stampa corrette (`Dichiarativi/Application/Assets/modelli/730-2026.csv`, `RPF-2026.csv`, `IVA-2026.csv`, `TR-2025.csv`, `CNM-2026.csv`) arrivano con l'aggiornamento.
+
+### 🐛 Correzioni
+
+#### `Dichiarativi` 0.26.2 — data di nascita e telefono nella stampa del frontespizio
+
+- Modello 730: giorno, mese e anno di nascita erano stampati divisi in celle più strette di quelle del modello, a cavallo delle caselle; ora ciascuno è nella sua casella.
+- Telefono: era stampato per intero a partire dalla casella del prefisso, a cavallo di quella del numero. Nel 730, nel Redditi PF, nel modello IVA, nell'IVA TR e nel CNM il prefisso e il numero vanno ora nelle rispettive caselle (il prefisso è la parte prima di uno spazio, una barra, un trattino o un punto del recapito dell'anagrafica; dei cellulari scritti senza separatori le prime tre cifre; un telefono fisso scritto senza separatori va tutto nella casella del numero). Nel 730 e nel Redditi PF il cellulare va nella sua casella e il telefono fisso in quelle del telefono; negli altri modelli c'è il recapito principale, come nel file telematico.
+- Demo: telefono fisso e cellulare di Luca Marino (730), cellulare di Lucia Ferri (Redditi PF), telefono di Tenuta Colli Berici (IVA) e di Verde Holding (CNM).
+
 ## [0.49.1-alpha] - 2026-12-06 - Caselle Tolte a Mano
 
 Versioni dei moduli: `Dichiarativi` 0.26.1; gli altri invariati.

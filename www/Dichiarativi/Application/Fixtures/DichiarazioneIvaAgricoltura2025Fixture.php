@@ -14,6 +14,7 @@ use Anagrafica\Application\Enumerations\RuoloLegame;
 use Anagrafica\Application\Enumerations\Sesso;
 use Anagrafica\Application\Enumerations\TipoAttivita;
 use Anagrafica\Application\Enumerations\TipoIndirizzo;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use Anagrafica\Application\Fixtures\SoggettoRossiFixture;
 use Anagrafica\Application\Models\CodiceAtecoModel;
 use Anagrafica\Application\Models\ComuneModel;
@@ -79,6 +80,7 @@ class DichiarazioneIvaAgricoltura2025Fixture extends BaseFixture
         $elaborazione = new ElaborazioneLiquidazione($this->dataMapper);
         // Tenuta Colli Berici: un'attività e un registro per ogni regime
         $tenuta = $demo->creaSocieta($studio, 'C059', '09990000805', 'Tenuta Colli Berici S.r.l.', NaturaGiuridica::societaResponsabilitaLimitata, '01.21.00', PeriodicitaIva::trimestrale, 'L840', 'Via dei Colli 5', '36100');
+        $demo->recapito($tenuta, TipoRecapito::telefono, '0444/321654', true);
         $demo->legame($tenuta, $rossi, RuoloLegame::amministratoreUnico);
         $datiTenuta = (new DatiFiscaliModel($this->dataMapper))->getVigenteAl($tenuta, new SismaDate('2024-12-31'));
         $datiTenuta->opzioniOrdinarie = RegimeDetrazioneIva::agriturismo->value;

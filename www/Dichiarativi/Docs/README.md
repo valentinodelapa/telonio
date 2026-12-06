@@ -177,7 +177,14 @@ finale. I frontespizi delle società e degli enti (Redditi SP, SC ed ENC,
 CNM, IRAP) hanno i dati del
 record B o del frontespizio XML (`DatiFrontespizioStampa`: periodo,
 stato e situazione, rappresentante, canone RAI, caselle ISA, CPB,
-consolidato e trasparenza, organo di controllo, regione dell'IRAP). Il modello si sceglie
+consolidato e trasparenza, organo di controllo, regione dell'IRAP). Il
+telefono va nelle caselle del prefisso e del numero
+(`Frontespizio::getTelefoniStampa`): il prefisso è la parte prima di uno
+spazio, una barra, un trattino o un punto del recapito dell'anagrafica
+(dei cellulari scritti senza separatori le prime tre cifre; un telefono
+fisso scritto senza separatori va tutto nel numero); nel 730 e nel
+Redditi PF il telefono fisso e il cellulare hanno caselle separate,
+negli altri modelli c'è il recapito principale. Il modello si sceglie
 dall'anno della dichiarazione (`getAnnoModello`): per gli anni senza
 fascicoli il pulsante non compare.
 

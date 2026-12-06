@@ -6,6 +6,7 @@ use Deleghe\Application\Entities\Intermediario;
 use Anagrafica\Application\Entities\DatiFiscali;
 use Anagrafica\Application\Entities\Indirizzo;
 use Anagrafica\Application\Entities\Legame;
+use Anagrafica\Application\Entities\Recapito;
 use Anagrafica\Application\Entities\Soggetto;
 use Anagrafica\Application\Enumerations\ClassificazioneAteco;
 use Anagrafica\Application\Enumerations\NaturaGiuridica;
@@ -14,6 +15,7 @@ use Anagrafica\Application\Enumerations\RegimeFiscale;
 use Anagrafica\Application\Enumerations\RuoloLegame;
 use Anagrafica\Application\Enumerations\Sesso;
 use Anagrafica\Application\Enumerations\TipoIndirizzo;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use Anagrafica\Application\Enumerations\TipoSoggetto;
 use Anagrafica\Application\Models\CodiceAtecoModel;
 use Anagrafica\Application\Models\ComuneModel;
@@ -171,6 +173,16 @@ class AziendaDemo
         $soggetto->note = $note;
         $this->dataMapper->save($soggetto);
         return $soggetto;
+    }
+
+    public function recapito(Soggetto $soggetto, TipoRecapito $tipo, string $valore, bool $principale = false): void
+    {
+        $recapito = new Recapito($this->dataMapper);
+        $recapito->soggetto = $soggetto;
+        $recapito->tipoRecapito = $tipo;
+        $recapito->valore = $valore;
+        $recapito->principale = $principale;
+        $this->dataMapper->save($recapito);
     }
 
     public function legame(Soggetto $soggetto, Soggetto $collegato, RuoloLegame $ruolo, string $dal = '2018-03-01', ?float $quota = null): void
