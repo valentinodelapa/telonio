@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.49.1-alpha] - 2026-12-06 - Caselle Tolte a Mano
+
+Versioni dei moduli: `Dichiarativi` 0.26.1; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### 🐛 Correzioni
+
+#### `Dichiarativi` 0.26.1 — caselle tolte a mano
+
+- Una casella proposta spuntata e tolta a mano (per esempio "IMU non dovuta" del quadro RA del Redditi PF o del quadro A del 730) risultava ancora spuntata nella scheda della dichiarazione e nella stampa sul modello ufficiale, anche se nella maschera di modifica era correttamente vuota: un campo svuotato a mano ora si mostra vuoto.
+- Quadro RA del Redditi PF (e quadro A del 730): le caselle "IMU non dovuta" (col. 9) e "coltivatore diretto o IAP" (col. 10) spuntate o tolte a mano valgono nel calcolo dei redditi del terreno (prima restavano quelle proposte dall'anagrafica: il dominicale di un terreno con la casella "IMU non dovuta" tolta restava nella colonna 11 invece di andare nella 13).
+
 ## [0.49.0-alpha] - 2026-12-05 - 730 Integrativo e Rettificativo, Assistenza Fiscale del CAF e delle Associazioni Professionali
 
 Versioni dei moduli: `Dichiarativi` 0.26.0; gli altri invariati.

@@ -246,7 +246,7 @@ enum FormatoCampo: string
      */
     public function mostra(?string $valore): string
     {
-        if ($valore === null) {
+        if (($valore === null) || ($valore === '')) {
             return '';
         }
         return match ($this) {

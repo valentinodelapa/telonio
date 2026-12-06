@@ -146,7 +146,7 @@ class PdfDichiarazione
     private function mostra(QuadriDichiarazione $quadri, string $codice, int $modulo): ?string
     {
         $valore = $quadri->get($codice, $modulo);
-        if ($valore === null) {
+        if (($valore === null) || ($valore === '')) {
             return null;
         }
         $formato = $quadri->getCampo($codice)->formato;

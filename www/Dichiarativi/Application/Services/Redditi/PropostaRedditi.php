@@ -135,6 +135,7 @@ class PropostaRedditi
         if (count($righi) === 0) {
             return;
         }
+        self::applicaCaselleManuali($quadri, $righi);
         $calcolo = new CalcoloTerreni();
         $calcolo->calcola($righi);
         foreach ($righi as $indice => $rigo) {
@@ -158,6 +159,27 @@ class PropostaRedditi
         $quadri->usaModulo(1);
         foreach ($calcolo->totali($righi) as $colonna => $importo) {
             $quadri->proponi(sprintf('RA023%03d', $colonna), $importo ?: null);
+        }
+    }
+
+    /**
+     * Caselle "IMU non dovuta" (col. 9) e "coltivatore diretto o IAP"
+     * (col. 10) spuntate o tolte a mano: valgono nel calcolo dei redditi
+     * del terreno al posto di quelle proposte dall'anagrafica.
+     *
+     * @param RigoTerreno[] $righi
+     */
+    public static function applicaCaselleManuali(QuadriDichiarazione $quadri, array $righi): void
+    {
+        foreach ($righi as $indice => $rigo) {
+            $modulo = intdiv($indice, self::RIGHI_RA) + 1;
+            $codice = fn(int $colonna) => sprintf('RA%03d%03d', $indice % self::RIGHI_RA + 1, $colonna);
+            if ($quadri->isManuale($codice(9), $modulo)) {
+                $rigo->imuNonDovuta = $quadri->get($codice(9), $modulo) === '1';
+            }
+            if ($quadri->isManuale($codice(10), $modulo)) {
+                $rigo->iap = $quadri->get($codice(10), $modulo) === '1';
+            }
         }
     }
 
