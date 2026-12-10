@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.50.1-alpha] - 2026-12-10 - Ravvedimenti e Sanzioni Civili in un Solo Modello F24
+
+Versioni dei moduli: `Deleghe` 0.9.1; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### 🐛 Correzioni
+
+#### `Deleghe` 0.9.1 — ravvedimenti e sanzioni civili in un solo modello
+
+- nella delega che occupa più modelli F24, tributo, sanzione e interessi di un ravvedimento potevano finire in modelli diversi, perché i righi si collocavano uno per uno nel primo modello con spazio. Ora i righi dello stesso ravvedimento, e le sanzioni civili con i contributi versati in ritardo a cui si riferiscono, vanno insieme nel primo modello che ha spazio per tutti, nella stampa, nel PDF e nel file telematico. Il ravvedimento si perfeziona solo con il versamento di tributo, interessi e sanzione (circolare 42/E del 12/10/2016, § 4.2): ogni modello si paga e si addebita per conto suo, e un modello scartato lascerebbe il ravvedimento a metà. Solo un gruppo più grande di un modello si divide.
+
 ## [0.50.0-alpha] - 2026-12-06 - Icona di Telonio
 
 Versioni dei moduli: `Telonio` 0.12.0; gli altri invariati.

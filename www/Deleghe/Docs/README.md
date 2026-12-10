@@ -352,7 +352,15 @@ dalla stampa e dal file telematico):
   liberi tanti righi quanti sono i crediti della sezione;
 - un credito IMU solo nei modelli con debiti IMU dello stesso comune, un
   credito PPAA solo nei modelli con debiti compensabili con esso;
-- la detrazione per l'abitazione principale una sola volta.
+- la detrazione per l'abitazione principale una sola volta;
+- i righi di un gruppo nello stesso modello, il primo con spazio per tutti:
+  tributo, sanzione e interessi di un ravvedimento (stessa origine e
+  riferimento), sanzioni civili e contributi versati in ritardo a cui si
+  riferiscono (collegati da `ControlloDelega`). Il ravvedimento si
+  perfeziona solo con il versamento di tributo, interessi e sanzione
+  (circolare 42/E del 12/10/2016, § 4.2): in modelli diversi, pagati e
+  addebitati ciascuno per conto suo, uno scartato lascerebbe il
+  ravvedimento a metà. Solo un gruppo più grande di un modello si divide.
 
 ## Ravvedimento operoso
 

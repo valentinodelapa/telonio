@@ -2,6 +2,8 @@
 
 namespace Deleghe\Application\Services;
 
+use Deleghe\Application\Entities\Ravvedimento;
+use Deleghe\Application\Entities\SanzioneCivile;
 use Deleghe\Application\Entities\Versamento;
 use Deleghe\Application\Enumerations\ModelloF24;
 use Deleghe\Application\Enumerations\SezioneF24;
@@ -20,7 +22,13 @@ use Deleghe\Application\Enumerations\SezioneF24;
  *   comune almeno pari al credito; un credito verso la PA (PPAA) debiti
  *   pagabili con esso (elenco del D.M. 14/1/2014);
  * - la detrazione per l'abitazione principale si indica una sola volta,
- *   nel primo modello con la sezione IMU.
+ *   nel primo modello con la sezione IMU;
+ * - i righi di uno stesso gruppo (tributo, sanzione e interessi di un
+ *   ravvedimento; contributi e sanzioni civili) vanno nello stesso modello,
+ *   il primo che ha spazio per tutti: ogni modello si paga e si addebita da
+ *   sé, e un modello non pagato lascerebbe il ravvedimento non perfezionato
+ *   (circolare 42/E del 2016, § 4.2). Solo un gruppo più grande di un
+ *   modello si divide.
  */
 class RipartizioneModelli
 {
@@ -29,14 +37,31 @@ class RipartizioneModelli
     private array $errori = [];
     /** @var callable(Versamento): bool */
     private $compensabileCreditiPa;
+    /** @var callable(Versamento): ?string */
+    private $gruppo;
 
     /**
      * @param callable(Versamento): bool|null $compensabileCreditiPa debiti
      *        pagabili con i crediti verso la PA (default: nessuno)
+     * @param callable(Versamento): ?string|null $gruppo gruppo del rigo da
+     *        tenere nello stesso modello (default: getGruppoOrigine)
      */
-    public function __construct(?callable $compensabileCreditiPa = null)
+    public function __construct(?callable $compensabileCreditiPa = null, ?callable $gruppo = null)
     {
         $this->compensabileCreditiPa = $compensabileCreditiPa ?? fn() => false;
+        $this->gruppo = $gruppo ?? self::getGruppoOrigine(...);
+    }
+
+    /**
+     * Righi generati da un ravvedimento o da un calcolo delle sanzioni
+     * civili: il gruppo è il calcolo che li ha generati.
+     */
+    public static function getGruppoOrigine(Versamento $riga): ?string
+    {
+        if (in_array($riga->origine, [Ravvedimento::ORIGINE, SanzioneCivile::ORIGINE], true) && ($riga->riferimentoOrigine !== null)) {
+            return $riga->origine . ':' . $riga->riferimentoOrigine;
+        }
+        return null;
     }
 
     /** @var array<string, int> righi da lasciare liberi per i crediti, per sezione ('' = semplificato) */
@@ -56,11 +81,14 @@ class RipartizioneModelli
             $chiave = $modello === ModelloF24::semplificato ? '' : $credito->sezione->value;
             $this->riservati[$chiave] = ($this->riservati[$chiave] ?? 0) + 1;
         }
-        foreach ($righe as $riga) {
-            $debito = EsitoControllo::centesimi($riga->importoDebito);
-            if ($debito > 0) {
-                $this->collocaDebito($modelli, $modello, $riga, $debito);
+        $gruppi = [];
+        foreach ($righe as $indice => $riga) {
+            if (EsitoControllo::centesimi($riga->importoDebito) > 0) {
+                $gruppi[($this->gruppo)($riga) ?? 'rigo-' . $indice][] = $riga;
             }
+        }
+        foreach ($gruppi as $gruppo) {
+            $this->collocaDebiti($modelli, $modello, $gruppo);
         }
         usort($crediti, fn(Versamento $a, Versamento $b) => $b->importoCredito <=> $a->importoCredito);
         foreach ($crediti as $riga) {
@@ -83,17 +111,66 @@ class RipartizioneModelli
         return $this->errori;
     }
 
-    private function collocaDebito(array &$modelli, ModelloF24 $tipo, Versamento $riga, int $debito): void
+    /**
+     * Righi a debito di un gruppo nel primo modello con spazio per tutti, o
+     * in un nuovo modello; il gruppo più grande di un modello vuoto si
+     * colloca rigo per rigo.
+     *
+     * @param Versamento[] $gruppo
+     */
+    private function collocaDebiti(array &$modelli, ModelloF24 $tipo, array $gruppo): void
     {
+        $destinazione = null;
         foreach ($modelli as $compilato) {
-            if ($this->haSpazio($compilato, $tipo, $riga, true)) {
-                $compilato->aggiungi($riga, $debito, 0);
-                return;
+            if ($this->haSpazioDebiti($compilato, $tipo, $gruppo)) {
+                $destinazione = $compilato;
+                break;
             }
         }
-        $nuovo = new ModelloCompilato();
-        $nuovo->aggiungi($riga, $debito, 0);
-        $modelli[] = $nuovo;
+        if ($destinazione === null) {
+            $destinazione = new ModelloCompilato();
+            if ((count($gruppo) > 1) && ($this->haSpazioDebiti($destinazione, $tipo, $gruppo) === false)) {
+                foreach ($gruppo as $riga) {
+                    $this->collocaDebiti($modelli, $tipo, [$riga]);
+                }
+                return;
+            }
+            $modelli[] = $destinazione;
+        }
+        foreach ($gruppo as $riga) {
+            $destinazione->aggiungi($riga, EsitoControllo::centesimi($riga->importoDebito), 0);
+        }
+    }
+
+    /**
+     * Spazio nel modello per tutti i righi a debito del gruppo, esclusi i
+     * righi riservati ai crediti, con un solo codice ente nella sezione
+     * altri enti previdenziali.
+     *
+     * @param Versamento[] $gruppo
+     */
+    private function haSpazioDebiti(ModelloCompilato $compilato, ModelloF24 $tipo, array $gruppo): bool
+    {
+        $ente = $compilato->getCodiceAltroEnte();
+        $necessari = [];
+        foreach ($gruppo as $riga) {
+            if ($riga->sezione === SezioneF24::altriEnti) {
+                if (($ente !== null) && ($ente !== $riga->codiceEnte)) {
+                    return false;
+                }
+                $ente = $riga->codiceEnte;
+            }
+            $chiave = $tipo === ModelloF24::semplificato ? '' : $riga->sezione->value;
+            $necessari[$chiave] = ($necessari[$chiave] ?? 0) + 1;
+        }
+        foreach ($necessari as $chiave => $numero) {
+            $sezione = $chiave === '' ? null : SezioneF24::from($chiave);
+            $righi = $sezione === null ? ModelloF24::RIGHI_SEMPLIFICATO : $sezione->getRigheModello();
+            if (($compilato->contaRighe($sezione) + $numero) > ($righi - $this->riserva($chiave, $righi))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function collocaCredito(array $modelli, ModelloF24 $tipo, Versamento $riga, int $credito): void
@@ -137,9 +214,6 @@ class RipartizioneModelli
     }
 
     /**
-     * @param bool $debito per i debiti si escludono i righi riservati ai crediti
-     */
-    /**
      * Debiti del modello pagabili con i crediti verso la PA non ancora
      * coperti da crediti PPAA.
      */
@@ -158,14 +232,14 @@ class RipartizioneModelli
         return max(0, $margine);
     }
 
-    private function haSpazio(ModelloCompilato $compilato, ModelloF24 $tipo, Versamento $riga, bool $debito = false): bool
+    private function haSpazio(ModelloCompilato $compilato, ModelloF24 $tipo, Versamento $riga): bool
     {
         if (($riga->sezione === SezioneF24::altriEnti) && ($compilato->getCodiceAltroEnte() !== null) && ($compilato->getCodiceAltroEnte() !== $riga->codiceEnte)) {
             return false;
         }
         return match ($tipo) {
-            ModelloF24::semplificato => $compilato->contaRighe() < ModelloF24::RIGHI_SEMPLIFICATO - ($debito ? $this->riserva('', ModelloF24::RIGHI_SEMPLIFICATO) : 0),
-            default => $compilato->contaRighe($riga->sezione) < $riga->sezione->getRigheModello() - ($debito ? $this->riserva($riga->sezione->value, $riga->sezione->getRigheModello()) : 0),
+            ModelloF24::semplificato => $compilato->contaRighe() < ModelloF24::RIGHI_SEMPLIFICATO,
+            default => $compilato->contaRighe($riga->sezione) < $riga->sezione->getRigheModello(),
         };
     }
 

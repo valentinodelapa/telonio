@@ -219,6 +219,89 @@ class ControlloDelegaAndCompensazioniTest extends SuiteTestCase
         $this->assertNotEmpty($ripartizione->getErrori());
     }
 
+    public function testRipartizioneTieneNelloStessoModelloIGruppi(): void
+    {
+        $ctErario = $this->creaCodiceTributo('4001', SezioneCodiceTributo::erario);
+        $nuovoRigo = function (?string $origine = null, ?string $riferimento = null, SezioneF24 $sezione = SezioneF24::erario) use ($ctErario): Versamento {
+            $rigo = new Versamento($this->dataMapper);
+            $rigo->sezione = $sezione;
+            $rigo->codiceTributo = $ctErario;
+            $rigo->importoDebito = 100.0;
+            $rigo->importoCredito = 0.0;
+            $rigo->origine = $origine;
+            $rigo->riferimentoOrigine = $riferimento;
+            return $rigo;
+        };
+        $posizioni = function (array $modelli, array $righe): array {
+            $posizioni = [];
+            foreach ($righe as $chiave => $rigo) {
+                foreach ($modelli as $numero => $modello) {
+                    foreach ($modello->righe as $voci) {
+                        foreach ($voci as $voce) {
+                            if ($voce['riga'] === $rigo) {
+                                $posizioni[$chiave] = $numero;
+                            }
+                        }
+                    }
+                }
+            }
+            return $posizioni;
+        };
+        $ripartizione = new RipartizioneModelli();
+
+        // 4 righi, poi tributo, sanzione e interessi di un ravvedimento, poi altri 2 righi (6 righi Erario per modello):
+        // il ravvedimento non sta nei 2 righi rimasti del primo modello e va tutto nel secondo, gli altri 2 righi nel primo
+        $righe = ['a' => $nuovoRigo(), 'b' => $nuovoRigo(), 'c' => $nuovoRigo(), 'd' => $nuovoRigo()];
+        foreach (['tributo', 'sanzione', 'interessi'] as $chiave) {
+            $righe[$chiave] = $nuovoRigo(Ravvedimento::ORIGINE, 'ravvedimento-1');
+        }
+        $righe['e'] = $nuovoRigo();
+        $righe['f'] = $nuovoRigo();
+        $modelli = $ripartizione->ripartisci(ModelloF24::ordinario, array_values($righe));
+        $this->assertCount(2, $modelli);
+        $this->assertSame(['a' => 0, 'b' => 0, 'c' => 0, 'd' => 0, 'tributo' => 1, 'sanzione' => 1, 'interessi' => 1, 'e' => 0, 'f' => 0], $posizioni($modelli, $righe));
+
+        // due ravvedimenti distinti e un calcolo delle sanzioni civili: ogni gruppo resta unito
+        $righe = ['a' => $nuovoRigo(), 'b' => $nuovoRigo(), 'c' => $nuovoRigo(), 'd' => $nuovoRigo(), 'e' => $nuovoRigo()];
+        $righe['r1t'] = $nuovoRigo(Ravvedimento::ORIGINE, 'ravvedimento-1');
+        $righe['r2t'] = $nuovoRigo(Ravvedimento::ORIGINE, 'ravvedimento-2');
+        $righe['r1s'] = $nuovoRigo(Ravvedimento::ORIGINE, 'ravvedimento-1');
+        $righe['r2s'] = $nuovoRigo(Ravvedimento::ORIGINE, 'ravvedimento-2');
+        $righe['sc'] = $nuovoRigo(SanzioneCivile::ORIGINE, 'sanzione-civile-1', SezioneF24::inps);
+        $modelli = $ripartizione->ripartisci(ModelloF24::ordinario, array_values($righe));
+        $posizione = $posizioni($modelli, $righe);
+        $this->assertSame($posizione['r1t'], $posizione['r1s']);
+        $this->assertSame($posizione['r2t'], $posizione['r2s']);
+        $this->assertSame(0, $posizione['e']);
+        $this->assertSame(1, $posizione['r1t']);
+
+        // gruppo indicato dal chiamante (contributi versati in ritardo e loro sanzioni civili), anche nel semplificato (10 righi)
+        $contributi = $nuovoRigo(null, null, SezioneF24::inps);
+        $sanzioni = $nuovoRigo(SanzioneCivile::ORIGINE, 'sanzione-civile-1', SezioneF24::inps);
+        $righe = [];
+        for ($i = 0; $i < 9; $i++) {
+            $righe['r' . $i] = $nuovoRigo();
+        }
+        $righe['contributi'] = $contributi;
+        $righe['sanzioni'] = $sanzioni;
+        $gruppi = new RipartizioneModelli(null, fn(Versamento $rigo) => $rigo === $contributi ? SanzioneCivile::ORIGINE . ':sanzione-civile-1' : RipartizioneModelli::getGruppoOrigine($rigo));
+        $modelli = $gruppi->ripartisci(ModelloF24::semplificato, array_values($righe));
+        $posizione = $posizioni($modelli, $righe);
+        $this->assertSame(1, $posizione['contributi']);
+        $this->assertSame(1, $posizione['sanzioni']);
+        $this->assertSame(9, $modelli[0]->contaRighe());
+
+        // gruppo più grande di un modello: si divide rigo per rigo
+        $righe = [];
+        for ($i = 0; $i < 8; $i++) {
+            $righe[] = $nuovoRigo(Ravvedimento::ORIGINE, 'ravvedimento-9');
+        }
+        $modelli = $ripartizione->ripartisci(ModelloF24::ordinario, $righe);
+        $this->assertCount(2, $modelli);
+        $this->assertSame(6, $modelli[0]->contaRighe(SezioneF24::erario));
+        $this->assertSame(2, $modelli[1]->contaRighe(SezioneF24::erario));
+    }
+
     public function testControlloDelegaRigheSezioniETestata(): void
     {
         $controllo = new ControlloDelega($this->dataMapper);

@@ -9,6 +9,7 @@ use Telonio\Application\HelperClasses\CodiceFiscale;
 use Deleghe\Application\Entities\CausaleContributo;
 use Deleghe\Application\Entities\CodiceTributo;
 use Deleghe\Application\Entities\Delega;
+use Deleghe\Application\Entities\SanzioneCivile;
 use Deleghe\Application\Entities\Versamento;
 use Deleghe\Application\Enumerations\ObbligoCampo;
 use Deleghe\Application\Enumerations\SezioneF24;
@@ -16,6 +17,7 @@ use Deleghe\Application\Enumerations\TabellaF24;
 use Deleghe\Application\Models\CausaleContributoModel;
 use Deleghe\Application\Models\CodiceTabellaF24Model;
 use Deleghe\Application\Models\CreditoModel;
+use Deleghe\Application\Models\SanzioneCivileModel;
 use Deleghe\Application\Models\VersamentoModel;
 use SismaFramework\Orm\CustomTypes\SismaDate;
 use SismaFramework\Orm\HelperClasses\DataMapper;
@@ -463,7 +465,7 @@ class ControlloDelega
         $this->verificaCreditiArchivio($delega, $tutte, $esito);
         $this->verificaSaldo($delega, $righePerSezione, $esito);
         if ($esito->getSaldo() >= 0) {
-            $ripartizione = new RipartizioneModelli(fn(Versamento $riga) => $this->isCompensabileCreditiPa($riga));
+            $ripartizione = new RipartizioneModelli(fn(Versamento $riga) => $this->isCompensabileCreditiPa($riga), $this->getGruppi($delega));
             $esito->modelli = $ripartizione->ripartisci($delega->modello, $tutte);
             array_push($esito->errori, ...$ripartizione->getErrori());
             if (count($esito->modelli) > 1) {
@@ -472,6 +474,27 @@ class ControlloDelega
         }
         $this->verificaAddebito($delega, $esito);
         return $esito;
+    }
+
+    /**
+     * Gruppi dei righi da tenere nello stesso modello: i righi generati da
+     * un ravvedimento o da un calcolo delle sanzioni civili e, con questi,
+     * i contributi versati in ritardo a cui le sanzioni civili si
+     * riferiscono.
+     *
+     * @return callable(Versamento): ?string
+     */
+    private function getGruppi(Delega $delega): callable
+    {
+        $tardivi = [];
+        if (isset($delega->id)) {
+            foreach ((new SanzioneCivileModel($this->dataMapper))->getElenco($delega) as $sanzioneCivile) {
+                if ($sanzioneCivile->versamentoTardivo !== null) {
+                    $tardivi[$sanzioneCivile->versamentoTardivo->id] = SanzioneCivile::ORIGINE . ':' . $sanzioneCivile->getRiferimentoOrigine();
+                }
+            }
+        }
+        return fn(Versamento $riga): ?string => RipartizioneModelli::getGruppoOrigine($riga) ?? (isset($riga->id) ? ($tardivi[$riga->id] ?? null) : null);
     }
 
     /**
