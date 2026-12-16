@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.50.2-alpha] - 2026-12-17 - Righi Uguali Accorpati nel Modello F24
+
+Versioni dei moduli: `Deleghe` 0.9.2; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### 🐛 Correzioni
+
+#### `Deleghe` 0.9.2 — righi uguali accorpati nel modello F24
+
+- due ravvedimenti dello stesso anno con tributi diversi della sezione erario (es. 4033 e 4034) generavano ciascuno un rigo di interessi (1989) e uno di sanzione (8901) uguali: il modello F24 riportava due volte lo stesso codice tributo con lo stesso anno, e la delega veniva rifiutata allo sportello. Ora i versamenti a debito con gli stessi dati identificativi occupano un solo rigo con la somma degli importi, nella stampa, nel PDF e nel file telematico, e la ripartizione sui modelli tiene conto dei righi risparmiati. I versamenti restano distinti, ognuno legato al suo ravvedimento: eliminandone uno si tolgono solo i suoi interessi e la sua sanzione. Non si accorpano i righi a credito.
+
 ## [0.50.1-alpha] - 2026-12-10 - Ravvedimenti e Sanzioni Civili in un Solo Modello F24
 
 Versioni dei moduli: `Deleghe` 0.9.1; gli altri invariati.

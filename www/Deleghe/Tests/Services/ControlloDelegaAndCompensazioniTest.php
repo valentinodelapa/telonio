@@ -163,6 +163,7 @@ class ControlloDelegaAndCompensazioniTest extends SuiteTestCase
             $r = new Versamento($this->dataMapper);
             $r->sezione = SezioneF24::erario;
             $r->codiceTributo = $ctErario;
+            $r->annoRiferimento = 2000 + $i;
             $r->importoDebito = 100.0;
             $r->importoCredito = 0.0;
             $righe[] = $r;
@@ -222,10 +223,12 @@ class ControlloDelegaAndCompensazioniTest extends SuiteTestCase
     public function testRipartizioneTieneNelloStessoModelloIGruppi(): void
     {
         $ctErario = $this->creaCodiceTributo('4001', SezioneCodiceTributo::erario);
-        $nuovoRigo = function (?string $origine = null, ?string $riferimento = null, SezioneF24 $sezione = SezioneF24::erario) use ($ctErario): Versamento {
+        $anno = 2000;
+        $nuovoRigo = function (?string $origine = null, ?string $riferimento = null, SezioneF24 $sezione = SezioneF24::erario) use ($ctErario, &$anno): Versamento {
             $rigo = new Versamento($this->dataMapper);
             $rigo->sezione = $sezione;
             $rigo->codiceTributo = $ctErario;
+            $rigo->annoRiferimento = $anno++;
             $rigo->importoDebito = 100.0;
             $rigo->importoCredito = 0.0;
             $rigo->origine = $origine;
@@ -300,6 +303,50 @@ class ControlloDelegaAndCompensazioniTest extends SuiteTestCase
         $this->assertCount(2, $modelli);
         $this->assertSame(6, $modelli[0]->contaRighe(SezioneF24::erario));
         $this->assertSame(2, $modelli[1]->contaRighe(SezioneF24::erario));
+    }
+
+    public function testRipartizioneAccorpaIRighiUguali(): void
+    {
+        $codici = [];
+        foreach (['4033', '4034', '1989', '8901', '4001'] as $codice) {
+            $codici[$codice] = $this->creaCodiceTributo($codice, SezioneCodiceTributo::erario);
+        }
+        $nuovoRigo = function (string $codice, float $importo, ?string $riferimento = null, int $anno = 2025) use ($codici): Versamento {
+            $rigo = new Versamento($this->dataMapper);
+            $rigo->sezione = SezioneF24::erario;
+            $rigo->codiceTributo = $codici[$codice];
+            $rigo->annoRiferimento = $anno;
+            $rigo->importoDebito = $importo;
+            $rigo->importoCredito = 0.0;
+            $rigo->origine = $riferimento === null ? null : Ravvedimento::ORIGINE;
+            $rigo->riferimentoOrigine = $riferimento;
+            return $rigo;
+        };
+        $righe = [
+            $nuovoRigo('4001', 10.0, null, 2023),
+            $nuovoRigo('4001', 20.0, null, 2024),
+            $nuovoRigo('4033', 100.0, 'ravvedimento-1'),
+            $nuovoRigo('8901', 1.5, 'ravvedimento-1'),
+            $nuovoRigo('1989', 0.5, 'ravvedimento-1'),
+            $nuovoRigo('4034', 200.0, 'ravvedimento-2'),
+            $nuovoRigo('8901', 3.0, 'ravvedimento-2'),
+            $nuovoRigo('1989', 1.0, 'ravvedimento-2'),
+        ];
+        $modelli = (new RipartizioneModelli())->ripartisci(ModelloF24::ordinario, $righe);
+        $this->assertCount(1, $modelli);
+        $voci = $modelli[0]->righe[SezioneF24::erario->value];
+        $this->assertSame(['4001', '4001', '4033', '8901', '1989', '4034'], array_map(fn(array $voce) => $voce['riga']->codiceTributo->codice, $voci));
+        $this->assertSame(450, $voci[3]['debito']);
+        $this->assertSame(150, $voci[4]['debito']);
+        $this->assertSame(33600, $modelli[0]->getDebito());
+        $this->assertSame(1.5, $righe[3]->importoDebito);
+        $this->assertSame(3.0, $righe[6]->importoDebito);
+
+        $compilato = new ModelloCompilato();
+        $compilato->aggiungi($righe[3], 150, 0);
+        $compilato->aggiungi($righe[6], 0, 300);
+        $compilato->aggiungi($nuovoRigo('8901', 1.0, null, 2024), 100, 0);
+        $this->assertSame(3, $compilato->contaRighe(SezioneF24::erario));
     }
 
     public function testControlloDelegaRigheSezioniETestata(): void

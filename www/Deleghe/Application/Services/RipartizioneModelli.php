@@ -143,9 +143,10 @@ class RipartizioneModelli
     }
 
     /**
-     * Spazio nel modello per tutti i righi a debito del gruppo, esclusi i
-     * righi riservati ai crediti, con un solo codice ente nella sezione
-     * altri enti previdenziali.
+     * Spazio nel modello per tutti i righi a debito del gruppo (i righi
+     * uguali a uno già presente vi si accorpano), esclusi i righi riservati
+     * ai crediti, con un solo codice ente nella sezione altri enti
+     * previdenziali.
      *
      * @param Versamento[] $gruppo
      */
@@ -153,6 +154,7 @@ class RipartizioneModelli
     {
         $ente = $compilato->getCodiceAltroEnte();
         $necessari = [];
+        $righiNuovi = [];
         foreach ($gruppo as $riga) {
             if ($riga->sezione === SezioneF24::altriEnti) {
                 if (($ente !== null) && ($ente !== $riga->codiceEnte)) {
@@ -160,6 +162,11 @@ class RipartizioneModelli
                 }
                 $ente = $riga->codiceEnte;
             }
+            $chiaveRigo = ModelloCompilato::getChiaveRigo($riga);
+            if ($compilato->haDebitoUguale($riga) || isset($righiNuovi[$chiaveRigo])) {
+                continue;
+            }
+            $righiNuovi[$chiaveRigo] = true;
             $chiave = $tipo === ModelloF24::semplificato ? '' : $riga->sezione->value;
             $necessari[$chiave] = ($necessari[$chiave] ?? 0) + 1;
         }

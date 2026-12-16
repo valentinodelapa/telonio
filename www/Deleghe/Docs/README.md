@@ -360,7 +360,15 @@ dalla stampa e dal file telematico):
   perfeziona solo con il versamento di tributo, interessi e sanzione
   (circolare 42/E del 12/10/2016, § 4.2): in modelli diversi, pagati e
   addebitati ciascuno per conto suo, uno scartato lascerebbe il
-  ravvedimento a metà. Solo un gruppo più grande di un modello si divide.
+  ravvedimento a metà. Solo un gruppo più grande di un modello si divide;
+- i versamenti a debito con gli stessi dati identificativi (sezione, codice
+  tributo, ente, rateazione, anno e gli altri campi del rigo) in un solo
+  rigo con la somma degli importi (`ModelloCompilato::aggiungi`), come gli
+  interessi (es. 1989) e le sanzioni (es. 8901) di più ravvedimenti dello
+  stesso anno: lo stesso codice e anno ripetuti nella sezione fanno
+  rifiutare la delega allo sportello. I versamenti restano distinti, ognuno
+  con la sua origine, e si accorpano solo nel modello stampato e nel file
+  telematico; non si accorpano i righi a credito.
 
 ## Ravvedimento operoso
 
