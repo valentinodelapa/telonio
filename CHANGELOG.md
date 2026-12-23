@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.51.0-alpha] - 2026-12-23 - Oneri e Spese dei Contribuenti
+
+Versioni dei moduli: `Oneri` 0.1.0 (nuovo), `Telonio` 0.13.0, `Dichiarativi` 0.27.0; gli altri invariati.
+
+**Aggiornamento**: `aggiorna.sh` (cioè `sisma aggiorna-database`) installa il nuovo modulo `Oneri`: esegue `Oneri/Database/schema.sql` (tabelle nuove, `CREATE TABLE IF NOT EXISTS`) e `Oneri/Database/dati-riferimento.sql` (tipi di spesa del 2025). Dopo l'aggiornamento eliminare `www/Cache/referenceCache.json`, se presente, per le relazioni delle nuove tabelle con `soggetto`, `studio`, `intermediario` e `documento_identita`. Nessun passo manuale; le dichiarazioni Redditi PF e 730 già proposte vanno riproposte dopo aver registrato le spese.
+
+### ✨ Nuove Funzionalità
+
+#### `Oneri` 0.1.0 — oneri e spese dei contribuenti
+
+- **Archivio delle spese**: per ogni persona fisica e anno, le spese detraibili e deducibili per tipo (codici dei righi del quadro E del 730 e del quadro RP del Redditi PF, dalle istruzioni dei modelli 2026) e per familiare (legami familiari dell'anagrafica), documento per documento (data, importo, quota a carico, fornitore, numero, metodo di pagamento, allegato PDF o immagine) oppure con un totale riepilogativo quando il cliente porta solo un riepilogo. Le spese pagate in contanti dei tipi con obbligo di tracciabilità sono escluse dalla proposta con un avviso, salvo l'esenzione (farmaci, dispositivi medici, strutture pubbliche o accreditate); i limiti per familiare o per evento (es. 210 euro per lo sport dei ragazzi, 1.000 euro per l'istruzione non universitaria) sono applicati con un avviso.
+- **Documenti da raccogliere**: elenco dei documenti da chiedere al cliente, proposto dall'anno precedente (tipi di spesa e familiari delle spese, documenti liberi), con lo stato, il termine di consegna nello scadenzario di `GestioneStudio` e la stampa per il cliente dei documenti ancora da consegnare. Registrando la spesa corrispondente il documento risulta consegnato.
+- **Dichiarazione precompilata**: importazione del file ricevuto dall'Agenzia delle Entrate (fornitura P73 in XML o ZIP, anche con più contribuenti) e confronto per tipo di spesa con l'archivio; "Integra" registra la differenza positiva come spesa riepilogativa di origine precompilata, mentre le spese documentate assenti dalla precompilata restano evidenziate.
+- **Richiesta delle precompilate**: deleghe alla consultazione (numero, data, tipo di firma, documento di identità, PDF firmato con l'impronta SHA-256) e richiesta massiva per il 730 o il Redditi PF con i controlli e il file telematico a record fissi (CRP26, CRF26); reddito complessivo e rigo differenza dell'anno precedente sono ripresi dalla dichiarazione in `Dichiarativi`.
+- Indicatori delle spese registrate nella scrivania; dati demo per Mario Rossi (spese del 2025, raccolte dei documenti 2025 e 2026, delega, richiesta inviata e precompilata importata con le differenze da verificare).
+
+#### `Telonio` 0.13.0 — modulo Oneri nella suite
+
+- Voce "Oneri e spese" nel menu e nella scrivania; lo scadenzario raccoglie anche le scadenze di `Oneri`.
+
+#### `Dichiarativi` 0.27.0 — oneri del quadro RP dall'archivio delle spese
+
+- La proposta del Redditi PF e del 730 porta nei righi delle sezioni I e II del quadro RP (nel 730 negli stessi righi del quadro E) i totali dell'archivio di `Oneri`, con gli avvisi; i righi con codice (RP7, RP8-RP13, RP26) occupano il primo rigo libero dei moduli, aggiungendo quelli necessari. I contributi alla previdenza complementare versati direttamente al fondo si sommano nella colonna 2 dei righi da RP27 a RP30 a quelli non dedotti dal sostituto delle Certificazioni Uniche (istruzioni del rigo E27 del 730), anche senza Certificazioni Uniche. I valori corretti a mano restano e le differenze sono segnalate. Richiede `Oneri` 0.1.0.
+- Reddito complessivo e rigo differenza della dichiarazione dell'anno precedente (730, altrimenti Redditi PF) forniti a `Oneri` per la richiesta delle precompilate.
+- Demo: il Redditi PF di Mario Rossi propone gli oneri dall'archivio, comprese le spese dei figli (tasse universitarie di Marco, scuola e sport di Giulia con il limite di 210 euro).
+
 ## [0.50.2-alpha] - 2026-12-17 - Righi Uguali Accorpati nel Modello F24
 
 Versioni dei moduli: `Deleghe` 0.9.2; gli altri invariati.

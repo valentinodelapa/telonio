@@ -1,0 +1,188 @@
+{
+    "pages": {
+        "common": {
+            "campi": {
+                "contribuente": "Contribuente",
+                "anno": "Anno",
+                "tipoSpesa": "Tipo di spesa",
+                "familiare": "Sostenuta per",
+                "dataPagamento": "Data di pagamento",
+                "descrizione": "Descrizione",
+                "importo": "Importo",
+                "percentuale": "Quota a carico (%)",
+                "metodoPagamento": "Pagamento",
+                "numeroDocumento": "Numero del documento",
+                "codiceFiscaleFornitore": "Codice fiscale del fornitore o del beneficiario",
+                "riepilogativa": "Totale riepilogativo (senza il dettaglio dei documenti)",
+                "esenteTracciabilita": "Esente dall'obbligo di pagamento tracciabile (farmaci, dispositivi medici, strutture pubbliche o accreditate)",
+                "allegato": "Documento (PDF, JPEG o PNG, massimo 5 MB)",
+                "note": "Note",
+                "termineConsegna": "Termine di consegna",
+                "dataRichiesta": "Data della richiesta al cliente",
+                "stato": "Stato",
+                "dataConsegna": "Consegnato il",
+                "numeroDelega": "Numero della delega",
+                "dataConferimento": "Data di conferimento",
+                "tipoFirma": "Firma della delega",
+                "documentoIdentita": "Documento di identità del contribuente",
+                "pdfDelega": "PDF della delega firmata",
+                "impronta": "impronta",
+                "modello": "Modello",
+                "richiedente": "Richiedente",
+                "dataInvio": "Inviata il",
+                "annoImposta": "Anno d'imposta",
+                "tipoRichiedente": "Tipo di richiedente",
+                "fornitore": "Fornitore che trasmette (se diverso dal richiedente)",
+                "cellulare": "Cellulare per le comunicazioni",
+                "email": "Posta elettronica per le comunicazioni",
+                "protocollo": "Protocollo telematico",
+                "delega": "Delega",
+                "redditoComplessivo": "Reddito complessivo dell'anno precedente",
+                "rigoDifferenza": "Rigo differenza dell'anno precedente",
+                "assenzaDichiarazione": "Nessuna dichiarazione presentata l'anno precedente"
+            },
+            "azioni": {
+                "salva": "Salva",
+                "annulla": "Annulla",
+                "modifica": "Modifica",
+                "elimina": "Elimina",
+                "cerca": "Cerca",
+                "apri": "Apri",
+                "stampa": "Stampa",
+                "nuovaSpesa": "Nuova spesa",
+                "salvaENuova": "Salva e inserisci un'altra",
+                "gestisciDocumenti": "Documenti da raccogliere",
+                "importaPrecompilata": "Importa la precompilata",
+                "confronta": "Confronta con l'archivio",
+                "nuovaDelega": "Nuova delega",
+                "proponi": "Proponi dal %d",
+                "nuovoDocumento": "Nuovo documento",
+                "stampaElenco": "Stampa l'elenco per il cliente",
+                "nuovaRichiesta": "Nuova richiesta",
+                "intermediari": "Intermediari",
+                "fileTelematico": "File telematico",
+                "togli": "Togli dalla richiesta",
+                "aggiungiSelezionati": "Aggiungi i selezionati",
+                "segnaInviata": "Segna come inviata",
+                "riportaBozza": "Riporta in bozza",
+                "importa": "Importa",
+                "integraTutte": "Integra tutte le differenze (%d)",
+                "integra": "Integra",
+                "eliminaPrecompilata": "Elimina la precompilata importata"
+            },
+            "navContribuenti": "Contribuenti",
+            "navRichieste": "Richieste della precompilata",
+            "navImporta": "Importa precompilata",
+            "selezionare": "— Seleziona —",
+            "nessuno": "— Nessuno —",
+            "contribuenteStesso": "Il contribuente",
+            "campiObbligatori": "I campi con * sono obbligatori.",
+            "confermaElimina": "Confermi l'eliminazione?",
+            "importataIl": "Importata il",
+            "documentiConsegnati": "%d di %d documenti consegnati",
+            "schedaAnagrafica": "Scheda anagrafica"
+        },
+        "contribuenteOneri": {
+            "index": {
+                "pageTitle": "Oneri e spese",
+                "aiuto": "Scegli il contribuente: nella sua scheda dell'anno si registrano le spese detraibili e deducibili, si raccolgono i documenti e si confronta la dichiarazione precompilata. I totali sono proposti nei quadri E del 730 e RP del Redditi PF.",
+                "segnapostoRicerca": "Cerca per nominativo o codice fiscale",
+                "etichettaTutti": "Includi i soggetti non clienti",
+                "nessunRisultato": "Nessun contribuente trovato.",
+                "risultati": "contribuenti",
+                "colonnaSpese": "Spese",
+                "colonnaTotale": "Totale a carico"
+            },
+            "show": {
+                "titoloAnno": "Oneri",
+                "sezioneDocumenti": "Raccolta dei documenti",
+                "nessunaRaccolta": "Nessun documento richiesto per l'anno.",
+                "sezionePrecompilata": "Dichiarazione precompilata",
+                "nessunaPrecompilata": "Precompilata non ancora importata.",
+                "sezioneDeleghe": "Deleghe alla consultazione",
+                "nessunaDelega": "Nessuna delega registrata.",
+                "sezioneSpese": "Spese dell'anno",
+                "nessunaSpesa": "Nessuna spesa registrata per l'anno.",
+                "colonnaACarico": "A carico",
+                "riepilogativa": "riepilogo",
+                "nonAmmessa": "pagata in contanti: non detraibile",
+                "totaleAmmesso": "Totale ammesso",
+                "sezioneRighi": "Righi proposti nella dichiarazione",
+                "aiutoRighi": "Totali per rigo, già ricondotti ai limiti di legge e arrotondati all'euro: la proposta del 730 e del Redditi PF li riporta nei quadri E e RP, mantenendo i valori modificati a mano.",
+                "nessunRigo": "Nessun importo da proporre.",
+                "colonnaRigo": "Rigo 730 / Redditi"
+            }
+        },
+        "spesa": {
+            "form": {
+                "aiuto": "Registra un documento di spesa oppure, con il totale riepilogativo, l'importo complessivo per tipo quando il cliente porta solo un riepilogo. Le spese pagate in contanti sono escluse dalla proposta se il tipo richiede il pagamento tracciabile.",
+                "sostituisciAllegato": "caricando un altro file lo sostituisci"
+            }
+        },
+        "raccoltaDocumenti": {
+            "show": {
+                "aiuto": "Elenco dei documenti da chiedere al cliente per la dichiarazione. Proponi dall'anno precedente riprende i tipi di spesa e i documenti dell'anno prima; registrando una spesa del tipo e del familiare richiesti il documento risulta consegnato.",
+                "nessunDocumento": "Nessun documento in elenco.",
+                "sezioneRichiesta": "Richiesta al cliente",
+                "aiutoTermine": "Con il termine di consegna la raccolta compare nello scadenzario finché restano documenti da consegnare."
+            },
+            "stampa": {
+                "introduzione": "Per preparare la dichiarazione dei redditi relativa all'anno %d le chiediamo di consegnarci i documenti seguenti, se presenti.",
+                "chiusura": "Per le spese sanitarie e le altre spese con obbligo di tracciabilità consegni anche la prova del pagamento con mezzi tracciabili (ricevuta del POS, estratto conto, bonifico)."
+            }
+        },
+        "documentoRichiesto": {
+            "form": {
+                "aiuto": "Con il tipo di spesa e il familiare il documento risulta consegnato quando registri la spesa corrispondente; senza tipo è un promemoria libero (es. certificazione unica, contratto di locazione)."
+            }
+        },
+        "delegaPrecompilata": {
+            "form": {
+                "aiuto": "Delega del contribuente alla consultazione della dichiarazione precompilata (provvedimento dell'Agenzia delle Entrate). Il PDF della delega firmata determina l'impronta che la richiesta riporta; il documento di identità serve con la firma autografa o elettronica.",
+                "nessunDocumento": "Il contribuente non ha documenti di identità registrati:"
+            }
+        },
+        "richiestaPrecompilata": {
+            "index": {
+                "aiuto": "Richiesta massiva delle dichiarazioni precompilate per i clienti con delega: si genera il file da trasmettere con Entratel e, quando arrivano le precompilate, si importano dalla pagina Importa precompilata.",
+                "nessunaRichiesta": "Nessuna richiesta."
+            },
+            "form": {
+                "aiuto": "Il richiedente è l'intermediario o il CAF delegato; il fornitore è chi trasmette il file, se diverso. Cellulare e posta elettronica sono quelli per le comunicazioni dell'Agenzia: se mancano si usano quelli dell'intermediario.",
+                "stessoRichiedente": "— Il richiedente —",
+                "nessunIntermediario": "Non ci sono intermediari dello studio: registrali in Deleghe F24."
+            },
+            "show": {
+                "aiuto": "Il file contiene per ogni contribuente gli estremi della delega e, come elementi di riscontro, il reddito complessivo e il rigo differenza della dichiarazione dell'anno precedente, ripresi dai Dichiarativi quando presenti.",
+                "titoloErrori": "Da completare prima di generare il file:",
+                "sezioneContribuenti": "Contribuenti",
+                "nessunContribuente": "Nessun contribuente nella richiesta.",
+                "sezioneAggiungi": "Aggiungi contribuenti",
+                "segnapostoRicerca": "Cerca per nominativo o codice fiscale",
+                "nessunCandidato": "Nessun contribuente da aggiungere.",
+                "senzaDelega": "Senza delega alla consultazione:"
+            },
+            "contribuente": {
+                "aiuto": "Reddito complessivo e rigo differenza della dichiarazione dell'anno %d: indicali oppure spunta l'assenza della dichiarazione."
+            }
+        },
+        "precompilata": {
+            "importa": {
+                "aiuto": "Carica il file ricevuto dall'Agenzia delle Entrate (XML o archivio ZIP, anche con più contribuenti): per ogni contribuente dello studio si registrano gli importi del quadro E, da confrontare con le spese in archivio.",
+                "campoFile": "File della precompilata",
+                "sezioneEsiti": "Esito dell'importazione",
+                "colonnaEsito": "Esito"
+            },
+            "show": {
+                "aiuto": "Per ogni tipo di spesa: importo della precompilata, spese registrate dallo studio, spese già integrate dalla precompilata e differenza. Integra registra la differenza positiva come spesa riepilogativa di origine precompilata; se l'archivio ha di più prevalgono i documenti.",
+                "nessunaVoce": "La precompilata non contiene oneri del quadro E.",
+                "colonnaPrecompilata": "Precompilata",
+                "colonnaArchivio": "Archivio",
+                "colonnaIntegrato": "Integrato",
+                "colonnaDifferenza": "Differenza",
+                "legenda": "In giallo le spese della precompilata non coperte dall'archivio; in azzurro i tipi per cui l'archivio supera la precompilata.",
+                "confermaEliminaPrecompilata": "Confermi l'eliminazione? Le spese già integrate restano nell'archivio."
+            }
+        }
+    }
+}

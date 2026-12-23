@@ -1,0 +1,73 @@
+id;campo;codice;rigo730;descrizione;anno_dal;anno_al;tracciabile;limite_rigo;norma
+1;RP001002;;E1 col. 2;Spese sanitarie;2025;;1;;art. 15, c. 1, lett. c), Tuir
+2;RP001001;;E1 col. 1;Spese sanitarie per patologie che danno diritto all'esenzione dal ticket;2025;;1;;art. 15, c. 2, Tuir
+3;RP002001;;E2;Spese sanitarie per familiari non a carico affetti da patologie esenti;2025;;1;;art. 15, c. 2, Tuir
+4;RP003001;;E3;Spese sanitarie per persone con disabilità;2025;;1;;art. 15, c. 1, lett. c), Tuir
+5;RP004002;;E4;Spese per i veicoli delle persone con disabilità;2025;;1;;art. 15, c. 1, lett. c), Tuir
+6;RP005002;;E5;Spese per l'acquisto di cani guida;2025;;1;;art. 15, c. 1, lett. c), Tuir
+7;RP007002;7;E7;Interessi per mutui ipotecari per l'acquisto dell'abitazione principale stipulati fino al 31/12/2021;2025;;1;;art. 15, c. 1, lett. b), Tuir
+8;RP007002;48;E7;Interessi per mutui ipotecari per l'acquisto dell'abitazione principale stipulati dal 1/1/2022 al 31/12/2024;2025;;1;;art. 15, c. 1, lett. b), Tuir
+9;RP007002;57;E7;Interessi per mutui ipotecari per l'acquisto dell'abitazione principale stipulati dal 1/1/2025;2025;;1;;art. 15, c. 1, lett. b), e art. 16-ter Tuir
+10;RP008002;8;E8-E10;Interessi per mutui ipotecari per l'acquisto di altri immobili;2025;;1;;art. 15, c. 1, lett. a), Tuir
+11;RP008002;9;E8-E10;Interessi per mutui contratti nel 1997 per il recupero edilizio;2025;;1;;art. 1, D.L. 669/1996
+12;RP008002;10;E8-E10;Interessi per mutui ipotecari per la costruzione dell'abitazione principale stipulati fino al 31/12/2021;2025;;1;;art. 15, c. 1-ter, Tuir
+13;RP008002;11;E8-E10;Interessi per prestiti o mutui agrari stipulati fino al 31/12/2021;2025;;1;;art. 15, c. 1, lett. a), Tuir
+14;RP008002;12;E8-E10;Spese per istruzione diverse da quelle universitarie (per alunno);2025;;1;1000;art. 15, c. 1, lett. e-bis), Tuir
+15;RP008002;13;E8-E10;Spese per istruzione universitaria;2025;;1;;art. 15, c. 1, lett. e), Tuir
+16;RP008002;14;E8-E10;Spese funebri (per decesso);2025;;1;1550;art. 15, c. 1, lett. d), Tuir
+17;RP008002;15;E8-E10;Spese per addetti all'assistenza personale;2025;;1;;art. 15, c. 1, lett. i-septies), Tuir
+18;RP008002;16;E8-E10;Spese per attività sportive per ragazzi (per ragazzo);2025;;1;210;art. 15, c. 1, lett. i-quinquies), Tuir
+19;RP008002;17;E8-E10;Spese per intermediazione immobiliare;2025;;1;;art. 15, c. 1, lett. b-bis), Tuir
+20;RP008002;18;E8-E10;Canoni di locazione degli studenti universitari fuori sede;2025;;1;;art. 15, c. 1, lett. i-sexies), Tuir
+21;RP008002;21;E8-E10;Erogazioni liberali alle società e associazioni sportive dilettantistiche;2025;;1;;art. 15, c. 1, lett. i-ter), Tuir
+22;RP008002;22;E8-E10;Contributi associativi alle società di mutuo soccorso;2025;;1;;art. 15, c. 1, lett. i-bis), Tuir
+23;RP008002;24;E8-E10;Erogazioni liberali a favore della società di cultura La Biennale di Venezia;2025;;1;;art. 15, c. 1, lett. i), Tuir
+24;RP008002;25;E8-E10;Spese relative a beni soggetti a regime vincolistico;2025;;1;;art. 15, c. 1, lett. g), Tuir
+25;RP008002;26;E8-E10;Erogazioni liberali per attività culturali e artistiche;2025;;1;;art. 15, c. 1, lett. h), Tuir
+26;RP008002;27;E8-E10;Erogazioni liberali a favore di enti operanti nello spettacolo;2025;;1;;art. 15, c. 1, lett. i), Tuir
+27;RP008002;28;E8-E10;Erogazioni liberali a favore di fondazioni operanti nel settore musicale;2025;;1;;art. 25, c. 2, D.Lgs. 367/1996
+28;RP008002;29;E8-E10;Spese veterinarie;2025;;1;;art. 15, c. 1, lett. c-bis), Tuir
+29;RP008002;30;E8-E10;Spese per servizi di interpretariato dei soggetti riconosciuti sordi;2025;;1;;art. 15, c. 1, lett. c-ter), Tuir
+30;RP008002;31;E8-E10;Erogazioni liberali a favore degli istituti scolastici;2025;;1;;art. 15, c. 1, lett. i-octies), Tuir
+31;RP008002;32;E8-E10;Contributi per il riscatto della laurea dei familiari a carico;2025;;1;;art. 2, c. 5-quater, D.Lgs. 184/1997
+32;RP008002;33;E8-E10;Spese per asili nido (per figlio);2025;;1;632;art. 1, c. 335, L. 266/2005
+33;RP008002;35;E8-E10;Erogazioni liberali al fondo per l'ammortamento dei titoli di Stato;2025;;1;;art. 45, c. 1, D.P.R. 398/2003
+34;RP008002;36;E8-E10;Premi per assicurazioni sulla vita e contro gli infortuni (contratti fino al 31/12/2024);2025;;1;;art. 15, c. 1, lett. f), Tuir
+35;RP008002;38;E8-E10;Premi per assicurazioni per la tutela delle persone con disabilità grave (contratti fino al 31/12/2024);2025;;1;;art. 15, c. 1, lett. f), Tuir
+36;RP008002;39;E8-E10;Premi per assicurazioni per il rischio di non autosufficienza (contratti fino al 31/12/2024);2025;;1;;art. 15, c. 1, lett. f-bis), Tuir
+37;RP008002;40;E8-E10;Abbonamenti ai servizi di trasporto pubblico;2025;;1;;art. 15, c. 1, lett. i-decies), Tuir
+38;RP008002;43;E8-E10;Premi per assicurazioni per il rischio di eventi calamitosi (contratti fino al 31/12/2024);2025;;1;;art. 15, c. 1, lett. f-ter), Tuir
+39;RP008002;44;E8-E10;Spese per minori o maggiorenni con DSA;2025;;1;;art. 15, c. 2-bis, Tuir
+40;RP008002;45;E8-E10;Iscrizione annuale o abbonamento AFAM per ragazzi (per ragazzo);2025;;1;1000;art. 15, c. 1, lett. e-ter), Tuir
+41;RP008002;46;E8-E10;Interessi per mutui ipotecari per la costruzione dell'abitazione principale stipulati dal 1/1/2022 al 31/12/2024;2025;;1;;art. 15, c. 1-ter, Tuir
+42;RP008002;47;E8-E10;Interessi per prestiti o mutui agrari stipulati dal 1/1/2022 al 31/12/2024;2025;;1;;art. 15, c. 1, lett. a), Tuir
+43;RP008002;51;E8-E10;Premi per assicurazioni sulla vita e contro gli infortuni (contratti dal 1/1/2025);2025;;1;;art. 15, c. 1, lett. f), e art. 16-ter Tuir
+44;RP008002;52;E8-E10;Premi per assicurazioni per la tutela delle persone con disabilità grave (contratti dal 1/1/2025);2025;;1;;art. 15, c. 1, lett. f), e art. 16-ter Tuir
+45;RP008002;53;E8-E10;Premi per assicurazioni per il rischio di non autosufficienza (contratti dal 1/1/2025);2025;;1;;art. 15, c. 1, lett. f-bis), e art. 16-ter Tuir
+46;RP008002;54;E8-E10;Premi per assicurazioni per il rischio di eventi calamitosi (contratti dal 1/1/2025);2025;;1;;art. 15, c. 1, lett. f-ter), e art. 16-ter Tuir
+47;RP008002;55;E8-E10;Interessi per mutui ipotecari per la costruzione dell'abitazione principale stipulati dal 1/1/2025;2025;;1;;art. 15, c. 1-ter, e art. 16-ter Tuir
+48;RP008002;56;E8-E10;Interessi per prestiti o mutui agrari stipulati dal 1/1/2025;2025;;1;;art. 15, c. 1, lett. a), e art. 16-ter Tuir
+49;RP008002;61;E8-E10;Erogazioni liberali alle ONLUS e alle popolazioni colpite da calamità pubbliche o eventi straordinari (26%);2025;;1;;art. 15, c. 1.1, Tuir
+50;RP008002;62;E8-E10;Erogazioni liberali ai partiti politici (26%);2025;;1;;art. 11, D.L. 149/2013
+51;RP008002;71;E8-E10;Erogazioni liberali alle ONLUS, APS ed ETS (30%);2025;;1;;art. 83, c. 1, D.Lgs. 117/2017
+52;RP008002;76;E8-E10;Erogazioni liberali alle organizzazioni di volontariato ed ETS (35%);2025;;1;;art. 83, c. 1, D.Lgs. 117/2017
+53;RP008002;81;E8-E10;Premi per il rischio di eventi calamitosi delle assicurazioni stipulate con la cessione del sismabonus al 110% (90%);2025;;1;;art. 119, c. 4-bis, D.L. 34/2020
+54;RP008002;98;E8-E10;Altre spese detraibili incluse nel riordino delle detrazioni;2025;;1;;art. 16-ter Tuir
+55;RP008002;99;E8-E10;Altre spese detraibili non incluse nel riordino delle detrazioni;2025;;1;;art. 15 Tuir
+56;RP021001;;E21;Contributi previdenziali e assistenziali;2025;;0;;art. 10, c. 1, lett. e), Tuir
+57;RP022002;;E22;Assegno periodico corrisposto al coniuge (codice fiscale del coniuge come fornitore);2025;;0;;art. 10, c. 1, lett. c), Tuir
+58;RP023001;;E23;Contributi per gli addetti ai servizi domestici e familiari;2025;;0;;art. 10, c. 2, Tuir
+59;RP024001;;E24;Erogazioni liberali a favore delle istituzioni religiose;2025;;0;;art. 10, c. 1, lett. i), Tuir
+60;RP025001;;E25;Spese mediche e di assistenza specifica delle persone con disabilità;2025;;0;;art. 10, c. 1, lett. b), Tuir
+61;RP026002;6;E26;Contributi ai fondi integrativi del Servizio sanitario nazionale;2025;;0;;art. 10, c. 1, lett. e-ter), Tuir
+62;RP026002;7;E26;Erogazioni liberali alle organizzazioni non governative (ONG);2025;;1;;art. 10, c. 1, lett. g), Tuir
+63;RP026002;8;E26;Erogazioni liberali a fondazioni e associazioni riconosciute per beni culturali e ricerca scientifica;2025;;1;;art. 14, D.L. 35/2005
+64;RP026002;9;E26;Erogazioni liberali a enti universitari, di ricerca pubblica e vigilati ed enti parco;2025;;1;;art. 10, c. 1, lett. l-quater), Tuir
+65;RP026002;12;E26;Erogazioni liberali a favore di trust o fondi speciali;2025;;0;;art. 1, c. 3, L. 112/2016
+66;RP026002;13;E26;Contributi a casse di assistenza sanitaria versati dai lavoratori in quiescenza;2025;;0;;art. 51, c. 2, lett. a), Tuir
+67;RP026002;21;E26;Altri oneri deducibili;2025;;0;;art. 10 Tuir
+68;RP027002;;E27 col. 2;Contributi a forme pensionistiche complementari a deducibilità ordinaria (non dedotti dal sostituto);2025;;0;;art. 10, c. 1, lett. e-bis), Tuir; art. 8, D.Lgs. 252/2005
+69;RP028002;;E28 col. 2;Contributi a forme pensionistiche complementari dei lavoratori di prima occupazione (non dedotti dal sostituto);2025;;0;;art. 8, c. 6, D.Lgs. 252/2005
+70;RP029002;;E29 col. 2;Contributi a fondi pensione in squilibrio finanziario (non dedotti dal sostituto);2025;;0;;art. 20, c. 7, D.Lgs. 252/2005
+71;RP030002;;E30 col. 2;Contributi a forme pensionistiche complementari per i familiari a carico (non dedotti dal sostituto);2025;;0;;art. 8, c. 5, D.Lgs. 252/2005
+72;RP036002;;E36;Erogazioni liberali alle ONLUS, OV, APS ed ETS dedotte dal reddito;2025;;1;;art. 83, c. 2, D.Lgs. 117/2017

@@ -59,6 +59,9 @@ THE SOFTWARE.
         <testsuite name="Dichiarativi">
             <directory suffix="Test.php">./Dichiarativi/Tests</directory>
         </testsuite>
+        <testsuite name="Oneri">
+            <directory suffix="Test.php">./Oneri/Tests</directory>
+        </testsuite>
     </testsuites>
     <php>
         <!-- la suite completa supera i 128M predefiniti (picco circa 175M) -->
@@ -89,6 +92,8 @@ THE SOFTWARE.
             <directory suffix=".php">./Contabilita/Console</directory>
             <directory suffix=".php">./Dichiarativi/Application</directory>
             <directory suffix=".php">./Dichiarativi/Console</directory>
+            <directory suffix=".php">./Oneri/Application</directory>
+            <directory suffix=".php">./Oneri/Console</directory>
         </include>
         <exclude>
             <directory>./Telonio/Application/Views</directory>
@@ -99,6 +104,7 @@ THE SOFTWARE.
             <directory>./GestioneStudio/Application/Views</directory>
             <directory>./Contabilita/Application/Views</directory>
             <directory>./Dichiarativi/Application/Views</directory>
+            <directory>./Oneri/Application/Views</directory>
         </exclude>
     </source>
 </phpunit>

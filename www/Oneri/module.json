@@ -1,0 +1,16 @@
+{
+  "name": "Oneri",
+  "version": "0.1.0",
+  "framework_version": "12.14.0",
+  "description": "Spese detraibili e deducibili dei contribuenti per familiare e anno, documenti da raccogliere, deleghe e richiesta delle dichiarazioni precompilate, importazione della precompilata",
+  "authors": [
+    "Valentino de Lapa <valentino.delapa@gmail.com>"
+  ],
+  "requires": {
+    "sismaframework": ">=12.14.0",
+    "Telonio": ">=0.13.0",
+    "Anagrafica": ">=0.15.0",
+    "Deleghe": ">=0.5.0"
+  },
+  "license": "MIT"
+}

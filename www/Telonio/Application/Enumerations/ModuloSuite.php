@@ -18,6 +18,7 @@ enum ModuloSuite: string
     case successioni = 'Successioni';
     case contabilita = 'Contabilita';
     case dichiarativi = 'Dichiarativi';
+    case oneri = 'Oneri';
     case bilancio = 'Bilancio';
     case parcellazione = 'Parcellazione';
     case gestioneStudio = 'GestioneStudio';
@@ -31,6 +32,7 @@ enum ModuloSuite: string
             self::successioni => 'Successioni',
             self::contabilita => 'Contabilità',
             self::dichiarativi => 'Dichiarazioni fiscali',
+            self::oneri => 'Oneri e spese',
             self::bilancio => 'Bilancio',
             self::parcellazione => 'Parcelle e fatture',
             self::gestioneStudio => 'Gestione studio',
@@ -46,6 +48,7 @@ enum ModuloSuite: string
             self::successioni => 'Dichiarazioni di successione e volture catastali, autoliquidazione e file telematico',
             self::contabilita => 'Contabilità in partita doppia, registri e liquidazioni IVA, fatture elettroniche, giornale e bilancio di verifica',
             self::dichiarativi => 'Dichiarazione IVA annuale dalla contabilità e Redditi persone fisiche, file telematici e versamenti per le deleghe',
+            self::oneri => 'Spese detraibili e deducibili dei contribuenti, documenti da raccogliere e dichiarazioni precompilate',
             self::bilancio => 'Bilancio CEE, nota integrativa e analisi di bilancio',
             self::parcellazione => 'Parcelle, fatture elettroniche e incassi dello studio',
             self::gestioneStudio => 'Scadenzario, pratiche, attività e controllo di gestione',
@@ -61,6 +64,7 @@ enum ModuloSuite: string
             self::successioni => 'bi-diagram-3',
             self::contabilita => 'bi-journal-text',
             self::dichiarativi => 'bi-file-earmark-text',
+            self::oneri => 'bi-wallet2',
             self::bilancio => 'bi-bar-chart',
             self::parcellazione => 'bi-receipt',
             self::gestioneStudio => 'bi-calendar-check',
@@ -76,6 +80,7 @@ enum ModuloSuite: string
             self::successioni => '/defunto/index',
             self::contabilita => '/azienda/index',
             self::dichiarativi => '/contribuente-dichiarativi/index',
+            self::oneri => '/contribuente-oneri/index',
             self::gestioneStudio => '/scadenzario/index',
             default => '#',
         };

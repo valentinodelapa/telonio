@@ -62,18 +62,21 @@ class PropostaRedditi
         array_push($this->avvisi, ...$familiari->getAvvisi());
 
         $bonus = (new PropostaBonusEdilizi($this->dataMapper))->carica($soggetto, $anno);
+        $oneri = (new PropostaOneri($this->dataMapper))->carica($soggetto, $anno);
+        array_push($this->avvisi, ...$oneri->getAvvisi());
         $esteri = (new PropostaEsteri($this->dataMapper))->carica($soggetto, $anno);
         $plusvalenze = (new PropostaPlusvalenze($this->dataMapper))->carica($soggetto, $anno);
         $partecipazioni = (new PropostaPartecipazioni($this->dataMapper))->carica($soggetto, $anno);
         array_push($this->avvisi, ...$partecipazioni->getAvvisi());
         array_push($this->avvisi, ...$esteri->getAvvisi());
 
-        $moduli = max(1, (int) ceil(count($righiRa) / self::RIGHI_RA), (int) ceil(count($righiRb) / self::RIGHI_RB), count($pagineFa), $bonus->getModuliNecessari(), $esteri->getModuliNecessari(), $plusvalenze->getModuliNecessari(), $partecipazioni->getModuliNecessari(), max($quadri->getModuli() ?: [1]));
+        $moduli = max(1, (int) ceil(count($righiRa) / self::RIGHI_RA), (int) ceil(count($righiRb) / self::RIGHI_RB), count($pagineFa), $bonus->getModuliNecessari(), $oneri->getModuliNecessari(), $esteri->getModuliNecessari(), $plusvalenze->getModuliNecessari(), $partecipazioni->getModuliNecessari(), max($quadri->getModuli() ?: [1]));
         for ($modulo = 1; $modulo <= $moduli; $modulo++) {
             $quadri->usaModulo($modulo)->avviaProposta(...self::QUADRI);
         }
         PropostaFamiliari::proponi($quadri, $pagineFa);
         $bonus->proponiRighi($quadri, $soggetto);
+        $oneri->proponiRighi($quadri);
         $quadri->usaModulo(1);
         $this->proponiTerreni($quadri, $righiRa);
         $cedolare = $this->proponiFabbricati($quadri, $righiRb);
@@ -82,7 +85,7 @@ class PropostaRedditi
         $altri = new PropostaAltriRedditi($this->dataMapper);
         $altri->proponi($quadri, $soggetto, $anno);
         array_push($this->avvisi, ...$altri->getAvvisi());
-        $certificazioni = CertificazioniLavoro::carica($this->dataMapper, $soggetto, $anno);
+        $certificazioni = CertificazioniLavoro::carica($this->dataMapper, $soggetto, $anno)->aggiungiPrevidenzaDiretta($oneri->getPrevidenzaDiretta());
         $this->proponiCedolare($quadri, $cedolare, $certificazioni);
         array_push($this->avvisi, ...(new PropostaImpresa($this->dataMapper))->proponi($soggetto, $anno, $quadri));
         $esteri->proponi($quadri, $soggetto, $anno);

@@ -46,6 +46,8 @@ use Dichiarativi\Application\Services\Redditi\PuntiCertificazioneUnica as Punti;
 use Dichiarativi\Application\Services\Redditi\VersamentiRedditi;
 use Imu\Application\Fixtures\ImmobileMassimenoRossiFixture;
 use Imu\Application\Fixtures\PossessoMassimenoRossiFixture;
+use Oneri\Application\Fixtures\SpeseRossi2025Fixture;
+use Oneri\Application\HelperClasses\SpeseDemo;
 use SismaFramework\Core\BaseClasses\BaseFixture;
 use SismaFramework\Orm\CustomTypes\SismaDate;
 
@@ -62,6 +64,11 @@ use SismaFramework\Orm\CustomTypes\SismaDate;
  *   (a carico, detrazione per i 12 mesi da 21 anni, al 100 per cento perché
  *   la coniuge è a carico) e la figlia Giulia di 15 anni (nel prospetto,
  *   senza detrazione: assegno unico);
+ * - oneri dall'archivio delle spese del modulo Oneri (spese sanitarie,
+ *   con le cure dentistiche pagate in contanti escluse, interessi del
+ *   mutuo, premi assicurativi, previdenza complementare, erogazione a un
+ *   ETS, tasse universitarie di Marco, scuola e sport di Giulia con il
+ *   limite di 210 euro): quadro RP, sezioni I e II;
  * - rate dei bonus edilizi dall'archivio degli interventi della casa di
  *   Roma (ristrutturazione 2021, facciata condominiale 2024, schermature
  *   solari 2023, bagno e mobili 2025): quadro RP, sezioni III e IV, righi
@@ -108,6 +115,7 @@ class RedditiRossi2025Fixture extends BaseFixture
                 ->addDependency(ImmobileMassimenoRossiFixture::class)
                 ->addDependency(PossessoMassimenoRossiFixture::class)
                 ->addDependency(InterventiCasaRossiFixture::class)
+                ->addDependency(SpeseRossi2025Fixture::class)
                 ->addDependency(IntermediarioStudioFixture::class);
     }
 
@@ -172,6 +180,10 @@ class RedditiRossi2025Fixture extends BaseFixture
         $demo->legame($rossi, $laura, RuoloLegame::coniuge, '2002-06-15');
         $demo->legame($rossi, $marco, RuoloLegame::figlio, '2003-03-15');
         $demo->legame($rossi, $giulia, RuoloLegame::figlio, '2010-09-20');
+        $spese = new SpeseDemo($this->dataMapper);
+        $this->dataMapper->save($spese->documento($rossi, 2025, 15, 1650.0, '2025-10-30', 'Tasse universitarie a.a. 2025/2026', familiare: $marco));
+        $this->dataMapper->save($spese->documento($rossi, 2025, 14, 480.0, '2025-09-15', 'Contributo scolastico e mensa', familiare: $giulia));
+        $this->dataMapper->save($spese->documento($rossi, 2025, 18, 320.0, '2025-10-01', 'Iscrizione annuale alla società di pallavolo', familiare: $giulia));
 
         // attività estere del 2025
         foreach ([

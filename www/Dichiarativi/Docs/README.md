@@ -97,9 +97,10 @@ dichiarazione:
 ## Installazione
 
 Il modulo è registrato in `MODULE_FOLDERS` e in `ModuloSuite`; richiede
-Telonio (>= 0.6.2), Anagrafica (>= 0.6.0), Deleghe (>= 0.5.0) e
+Telonio (>= 0.6.2), Anagrafica (>= 0.6.0), Deleghe (>= 0.5.0),
 Contabilita (>= 0.7.0, per i righi della dichiarazione dei conti e i
-componenti del reddito per cassa). `sisma aggiorna-database` esegue
+componenti del reddito per cassa) e Oneri (>= 0.1.0, per le spese dei
+quadri RP ed E). `sisma aggiorna-database` esegue
 `Dichiarativi/Database/schema.sql` e
 `Dichiarativi/Database/dati-riferimento.sql` (catalogo dei campi e dei
 quadri e aliquote delle addizionali all'IRPEF, generato da `sisma
@@ -881,8 +882,10 @@ VL9 e VW24.
 La dichiarazione si crea dalla scheda del contribuente persona fisica e si
 propone (e ripropone) con i dati della suite; i valori corretti a mano
 restano tali alle riproposte, come per l'IVA. I quadri non proposti si
-compilano a mano dal catalogo (ad esempio le spese del quadro RP, i
-crediti d'imposta), e la proposta ne usa i valori nei calcoli.
+compilano a mano dal catalogo (ad esempio i crediti d'imposta), e la
+proposta ne usa i valori nei calcoli. Le spese del quadro RP vengono
+dall'archivio del modulo `Oneri` (vedi "Archivi"); i righi si possono
+comunque correggere o completare a mano.
 Nel frontespizio si indicano anche le scelte dell'otto per mille
 (istituzione e, per lo Stato, la finalità), del cinque per mille (finalità
 e codice fiscale del beneficiario) e del due per mille (partito della
@@ -903,6 +906,21 @@ tabella del modello, `Services\Redditi\PartitiDuePerMille`).
   affitto di terreni), date, canone annuo e variazioni (ISTAT,
   rinegoziazione), cedolare secca con revoca, pertinenze locate insieme,
   estremi di registrazione o codice identificativo e CIN;
+- **Spese del contribuente** (modulo `Oneri`): spese detraibili e
+  deducibili per tipo e familiare, documento per documento o con un
+  totale riepilogativo; `PropostaOneri` porta nei righi delle sezioni I e
+  II del quadro RP (nel 730 negli stessi righi del quadro E) i totali
+  già ricondotti ai limiti per familiare e senza le spese pagate in
+  contanti dei tipi con obbligo di tracciabilità, con gli avvisi
+  ("Oneri: ..."); i righi con codice (RP7, RP8-RP13, RP26) occupano il
+  primo rigo libero dei moduli, aggiungendo quelli necessari; i
+  contributi alla previdenza complementare versati direttamente al fondo
+  si sommano nella colonna 2 dei righi da RP27 a RP30 ai contributi non
+  dedotti dal sostituto delle Certificazioni Uniche
+  (`CertificazioniLavoro::aggiungiPrevidenzaDiretta`). La classe
+  `DichiarazionePrecedente` fornisce a `Oneri` reddito complessivo e rigo
+  differenza della dichiarazione dell'anno precedente (730, altrimenti
+  Redditi PF) per la richiesta delle precompilate;
 - **Interventi edilizi** (Anagrafica, scheda del fabbricato): dati del
   rigo del quadro RP nell'anno della spesa, spesa del contribuente,
   percentuale e numero delle rate (dalle tabelle delle specifiche);

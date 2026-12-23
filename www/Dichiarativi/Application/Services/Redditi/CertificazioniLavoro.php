@@ -35,12 +35,22 @@ final class CertificazioniLavoro
     /** Giorni dei rapporti contemporanei, contati una volta sola anche nel rigo RC14, col. 8 */
     private int $sovrapposti = 0;
 
+    private array $previdenzaDiretta = [];
+
     /**
      * @param array<array{0: CertificazioneUnica, 1: array<int, float>}> $certificazioni certificazione e valori per punto
      */
     public function __construct(private array $certificazioni = [])
     {
 
+    }
+
+    public function aggiungiPrevidenzaDiretta(array $perRigo): self
+    {
+        foreach ($perRigo as $rigo => $importo) {
+            $this->previdenzaDiretta[$rigo] = ($this->previdenzaDiretta[$rigo] ?? 0) + $importo;
+        }
+        return $this;
     }
 
     public static function carica(DataMapper $dataMapper, Soggetto $soggetto, int $anno): self
@@ -82,6 +92,9 @@ final class CertificazioniLavoro
         if (count($this->certificazioni) === 0) {
             if ($this->haQuadroRc($quadri)) {
                 CalcoloQuadroRc::proponi($quadri);
+            }
+            if ($this->previdenzaDiretta !== []) {
+                $this->proponiPrevidenza($quadri);
             }
             return;
         }
@@ -471,6 +484,9 @@ final class CertificazioniLavoro
                 $righi[30][0] += $familiariEsclusi;
                 $righi[30][1] += $familiariNonEsclusi;
             }
+        }
+        foreach ($this->previdenzaDiretta as $rigo => $importo) {
+            $righi[$rigo][1] += $importo;
         }
         if ($senzaCodice) {
             $this->avvisi[] = 'Quadro RP: contributi di previdenza complementare (punti 412 e 413 delle Certificazioni Uniche) senza il codice del punto 411: indicali a mano nei righi da RP27 a RP30.';
