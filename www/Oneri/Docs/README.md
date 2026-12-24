@@ -23,6 +23,18 @@ I totali alimentano i quadri E del 730 e RP del Redditi PF del modulo
    interessi del mutuo, prospetto del fondo pensione). La spesa è del
    contribuente o di un familiare collegato in anagrafica (legami
    familiari del soggetto e coniuge registrato dall'altro lato).
+   **Carica documenti** (`/spesa/carica/soggetto/<id>/anno/<anno>`):
+   scelti il tipo di spesa e il familiare, si selezionano insieme tutti
+   i file ricevuti dal cliente (PDF, JPEG o PNG fino a 5 MB ciascuno);
+   la pagina li invia uno alla volta, così il limite della richiesta
+   (`POST_MAX_SIZE`) vale per il singolo file. Ogni file diventa una
+   spesa "da completare" con il documento allegato e la descrizione
+   ricavata dal nome del file: aprendola si indicano importo, data e
+   pagamento con l'anteprima del documento affiancata. Finché non è
+   completata la spesa non entra nei totali né nel confronto con la
+   precompilata, e la scheda del contribuente e la proposta della
+   dichiarazione lo segnalano con un avviso; completandola il documento
+   richiesto corrispondente risulta consegnato.
 4. **Documenti da raccogliere** (`/raccolta-documenti/show/...`): elenco
    dei documenti da chiedere, proposto dall'anno precedente (tipi di
    spesa e familiari delle spese, documenti liberi dell'elenco), con lo
@@ -30,6 +42,14 @@ I totali alimentano i quadri E del 730 e RP del Redditi PF del modulo
    termine di consegna e la stampa per il cliente dei documenti ancora
    da consegnare. Registrando una spesa del tipo e del familiare di un
    documento aperto, il documento risulta consegnato.
+   **Richiedi al cliente** (`/raccolta-documenti/invia/...`): messaggio
+   proposto con l'elenco dei documenti ancora da consegnare, il termine
+   e le note della raccolta, modificabile prima dell'invio. Si invia
+   dalla casella e-mail o PEC dello studio (Studio > Posta in uscita)
+   all'indirizzo del cliente in anagrafica, oppure si copia il testo per
+   mandarlo con un altro canale (WhatsApp, SMS) e si segnano i documenti
+   come richiesti: in entrambi i casi i documenti da richiedere diventano
+   richiesti e la raccolta prende la data della richiesta.
 5. **Importa precompilata** (`/precompilata/importa`): il file ricevuto
    dall'Agenzia (XML, ZIP o file firmato `.p7m`, anche con più
    contribuenti) registra per ogni
@@ -52,11 +72,17 @@ che per un modulo nuovo esegue:
 2. `Oneri/Database/dati-riferimento.sql` (tipi di spesa: necessario
    anche in produzione)
 
+e, per un database creato con una versione precedente, gli script
+`Oneri/Database/aggiornamento-<versione>.sql` non ancora eseguiti
+(0.3: colonna `da_completare` della tabella `spesa`).
+
 Le fixture del modulo (`sisma fixtures`) creano per Mario Rossi le spese
 del 2025 (spese sanitarie, tra cui cure dentistiche pagate in contanti
 escluse dalla proposta, interessi del mutuo, polizza vita, fondo
 pensione, erogazione a un ETS), la raccolta dei documenti del 2025
-(completata) e del 2026 (con il termine di consegna nello scadenzario),
+(completata) e del 2026 (con il termine di consegna nello scadenzario e
+un documento ancora da richiedere), due documenti del 2026 caricati in
+blocco e da completare (scontrino della farmacia, visita oculistica),
 la delega alla consultazione con il PDF firmato, la richiesta del Redditi
 PF precompilato inviata e la precompilata importata, con le differenze
 da verificare (cure dentistiche in contanti, contributi al fondo
@@ -74,8 +100,9 @@ Rossi in `Dichiarativi`, che crea i familiari.
   tutti gli studi.
 - `spesa`: spesa del contribuente per anno, tipo e familiare, con quota a
   carico, metodo di pagamento, esenzione dalla tracciabilità, flag
-  riepilogativa, origine (manuale o precompilata) e allegato
-  (`file_allegato`, contenuto in base64).
+  riepilogativa, flag da completare (documento caricato in blocco),
+  origine (manuale o precompilata) e allegato (`file_allegato`,
+  contenuto in base64).
 - `raccolta_documenti` e `documento_richiesto`: elenco dei documenti per
   contribuente e anno, con il termine di consegna.
 - `delega_precompilata`: delega alla consultazione (numero, data, tipo di
@@ -154,7 +181,8 @@ nuovo.
 Le raccolte dei documenti con il termine di consegna compaiono nello
 scadenzario di `GestioneStudio` (completate quando non restano documenti
 da consegnare); la scrivania mostra il numero delle spese registrate
-dell'anno precedente e dell'anno corrente.
+dell'anno precedente e dell'anno corrente e quello dei documenti caricati
+ancora da completare.
 
 ## Tabelle di riferimento
 
@@ -186,4 +214,11 @@ dello studio dell'utente. I tipi di spesa sono comuni.
 
 ## Da completare
 
-- Portale del cliente per il caricamento dei documenti.
+- Richiesta dei documenti a più clienti insieme dall'elenco dei
+  contribuenti.
+- Cartella di ingresso sincronizzata (ad esempio con Syncthing) da cui
+  importare i documenti ricevuti per cliente.
+
+Il portale per i clienti non è previsto: Telonio è pensato per
+un'installazione privata, raggiungibile solo dalla rete dello studio, e
+un portale richiederebbe di esporlo su internet.

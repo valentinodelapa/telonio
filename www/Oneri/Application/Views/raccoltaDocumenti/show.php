@@ -18,7 +18,10 @@ require Layout::percorso('header');
     <div class="d-flex flex-wrap gap-2">
         <form method="post" action="/raccolta-documenti/proponi/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>"><?= $campoCsrf ?><button type="submit" class="btn btn-outline-primary"><i class="bi bi-arrow-repeat me-1"></i><?= Html::e(sprintf($azioni['proponi'], $anno - 1)) ?></button></form>
         <a href="/documento-richiesto/create/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i><?= Html::e($azioni['nuovoDocumento']) ?></a>
-        <?php if ($conteggio['aperti'] > 0): ?><a href="/raccolta-documenti/stampa/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i><?= Html::e($azioni['stampaElenco']) ?></a><?php endif; ?>
+        <?php if ($conteggio['aperti'] > 0): ?>
+            <a href="/raccolta-documenti/invia/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>" class="btn btn-outline-primary"><i class="bi bi-send me-1"></i><?= Html::e($azioni['richiediAlCliente']) ?></a>
+            <a href="/raccolta-documenti/stampa/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>" target="_blank" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i><?= Html::e($azioni['stampaElenco']) ?></a>
+        <?php endif; ?>
     </div>
 </div>
 <p class="small text-body-secondary"><?= Html::e($aiuto) ?></p>

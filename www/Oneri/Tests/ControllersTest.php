@@ -2,7 +2,10 @@
 
 namespace Oneri\Tests;
 
+use Anagrafica\Application\Entities\Recapito;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use Deleghe\Application\Entities\Intermediario;
+use PHPMailer\PHPMailer\PHPMailer;
 use Oneri\Application\Controllers\ContribuenteOneriController;
 use Oneri\Application\Controllers\DelegaPrecompilataController;
 use Oneri\Application\Controllers\DocumentoRichiestoController;
@@ -13,6 +16,7 @@ use Oneri\Application\Controllers\SpesaController;
 use Oneri\Application\Entities\ContribuenteRichiesta;
 use Oneri\Application\Entities\DelegaPrecompilata;
 use Oneri\Application\Entities\DocumentoRichiesto;
+use Oneri\Application\Entities\FileAllegato;
 use Oneri\Application\Entities\Precompilata;
 use Oneri\Application\Entities\RaccoltaDocumenti;
 use Oneri\Application\Entities\RichiestaPrecompilata;
@@ -26,6 +30,11 @@ use Oneri\Application\Enumerations\TipoRichiedente;
 use SismaFramework\Core\Exceptions\AccessDeniedException;
 use SismaFramework\Core\HelperClasses\Session;
 use SismaFramework\Orm\CustomTypes\SismaDate;
+use SismaFramework\Orm\HelperClasses\DataMapper;
+use Telonio\Application\Entities\CasellaPosta;
+use Telonio\Application\Enumerations\CifraturaSmtp;
+use Telonio\Application\Enumerations\TipoCasellaPosta;
+use Telonio\Application\Services\Posta\InvioPosta;
 use Telonio\Tests\TestResultSet;
 
 class ControllersTest extends OneriTestCase
@@ -112,6 +121,158 @@ class ControllersTest extends OneriTestCase
 
         $controller->scarica($spesa);
         $this->assertSame('contribuente-oneri/show/soggetto/100/anno/2025', $cattura->redirectUrl);
+    }
+
+    public function testCaricamentoDeiDocumentiInBlocco(): void
+    {
+        $cattura = $this->catturaRenderERouter();
+        $this->rispondi(['tipo_spesa' => [$this->tipoSanitarie]]);
+        $controller = new class($this->dataMapper) extends SpesaController {
+
+            #[\Override]
+            protected function verificaFileCaricato(string $percorso): bool
+            {
+                return true;
+            }
+        };
+        $pdf = tempnam(sys_get_temp_dir(), 'oneri');
+        file_put_contents($pdf, "%PDF-1.4\n%%EOF\n");
+        $testo = tempnam(sys_get_temp_dir(), 'oneri');
+        file_put_contents($testo, 'testo semplice');
+        $file = ['allegati' => [
+                'name' => ['scontrino.pdf', 'appunti.txt', ''],
+                'type' => ['application/pdf', 'text/plain', ''],
+                'tmp_name' => [$pdf, $testo, ''],
+                'error' => [UPLOAD_ERR_OK, UPLOAD_ERR_OK, UPLOAD_ERR_NO_FILE],
+                'size' => [filesize($pdf), filesize($testo), 0],
+        ]];
+
+        try {
+            $controller->carica($this->creaRequest(metodo: 'GET'), $this->contribuente, 2025);
+            $this->assertSame('spesa/carica', $cattura->vista);
+            $this->assertArrayHasKey(1, $cattura->vars['tipiSpesa']);
+
+            $controller->carica($this->creaRequest(['tipoSpesa' => '']), $this->contribuente, 2025);
+            $this->assertSame('spesa/carica', $cattura->vista);
+            $this->assertSame(['Scegli il tipo di spesa dei documenti.'], $cattura->vars['erroriCaricamento']);
+
+            $controller->carica($this->creaRequest(['tipoSpesa' => '1', 'familiare' => '999']), $this->contribuente, 2025);
+            $this->assertSame(['Scegli un familiare collegato al contribuente in Anagrafica.'], $cattura->vars['erroriCaricamento']);
+
+            $controller->carica($this->creaRequest(['tipoSpesa' => '1']), $this->contribuente, 2025);
+            $this->assertSame(['Scegli almeno un file da caricare.'], $cattura->vars['erroriCaricamento']);
+
+            $controller->carica($this->creaRequest(['tipoSpesa' => '1'], [], $file), $this->contribuente, 2025);
+            $this->assertSame('contribuente-oneri/show/soggetto/100/anno/2025', $cattura->redirectUrl);
+            $messaggi = Session::getItem('messaggiFlash', true);
+            $this->assertSame(sprintf(SpesaController::MESSAGGIO_CARICATI, 1), $messaggi[0]['testo']);
+            $this->assertStringStartsWith('appunti.txt: Formato del file non ammesso', $messaggi[1]['testo']);
+
+            $controller->carica($this->creaRequest(['tipoSpesa' => '1', 'risposta' => 'json'], [], $file), $this->contribuente, 2025);
+            $this->assertSame(1, $cattura->json['caricati']);
+            $this->assertCount(1, $cattura->json['errori']);
+        } finally {
+            unlink($pdf);
+            unlink($testo);
+        }
+    }
+
+    public function testCompletamentoDiUnaSpesaCaricata(): void
+    {
+        $cattura = $this->catturaRenderERouter();
+        $this->rispondi(['tipo_spesa' => [$this->tipoSanitarie]]);
+        $controller = new SpesaController($this->dataMapper);
+        $spesa = $this->creaSpesa($this->tipoSanitarie, 0.0);
+        $spesa->id = 9;
+        $spesa->daCompletare = true;
+        $spesa->nomeFileAllegato = 'scontrino.pdf';
+        $spesa->tipoMimeAllegato = 'application/pdf';
+        $spesa->fileAllegato = FileAllegato::daContenuto('%PDF-1.4', $this->dataMapper);
+
+        $controller->update($this->creaRequest(metodo: 'GET'), $spesa);
+        $this->assertSame('spesa/form', $cattura->vista);
+        $this->assertSame('Completa la spesa 2025', $cattura->vars['pageTitle']);
+
+        $controller->anteprima($spesa);
+        $this->assertSame('commonParts/anteprima', $cattura->vista);
+        $this->assertSame('%PDF-1.4', $cattura->vars['contenuto']);
+
+        $controller->update($this->creaRequest(['tipoSpesa' => '1', 'importo' => '42,30', 'percentuale' => '100', 'metodoPagamento' => 'T', 'dataPagamento' => '2025-11-18']), $spesa);
+        $this->assertSame('contribuente-oneri/show/soggetto/100/anno/2025', $cattura->redirectUrl);
+        $this->assertFalse($spesa->daCompletare);
+        $this->assertSame(42.3, $spesa->importo);
+    }
+
+    public function testRichiestaDeiDocumentiAlCliente(): void
+    {
+        $cattura = $this->catturaRenderERouter();
+        $raccolta = new RaccoltaDocumenti($this->dataMapper);
+        $raccolta->id = 3;
+        $raccolta->studio = $this->studioPredefinito;
+        $raccolta->soggetto = $this->contribuente;
+        $raccolta->anno = 2025;
+        $documento = new DocumentoRichiesto($this->dataMapper);
+        $documento->id = 4;
+        $documento->raccoltaDocumenti = $raccolta;
+        $documento->descrizione = 'Spese sanitarie';
+        $documento->tipoSpesa = $this->tipoSanitarie;
+        $casella = new CasellaPosta($this->dataMapper);
+        $casella->id = 1;
+        $casella->studio = $this->studioPredefinito;
+        $casella->tipoCasella = TipoCasellaPosta::email;
+        $casella->host = 'smtp.example.com';
+        $casella->porta = 587;
+        $casella->cifratura = CifraturaSmtp::starttls;
+        $casella->indirizzo = 'studio@example.com';
+        $recapito = new Recapito($this->dataMapper);
+        $recapito->id = 1;
+        $recapito->soggetto = $this->contribuente;
+        $recapito->tipoRecapito = TipoRecapito::email;
+        $recapito->valore = 'mario@example.com';
+        $recapito->principale = true;
+        $this->rispondi(['raccolta_documenti' => [$raccolta], 'documento_richiesto' => [$documento], 'casella_posta' => [$casella], 'recapito' => [$recapito]]);
+        $inviati = [];
+        $controller = new class($this->dataMapper, $inviati) extends RaccoltaDocumentiController {
+
+            public function __construct(DataMapper $dataMapper, private array &$inviati)
+            {
+                parent::__construct($dataMapper);
+            }
+
+            #[\Override]
+            protected function getInvioPosta(): InvioPosta
+            {
+                return new InvioPosta($this->dataMapper, function (PHPMailer $mailer): bool {
+                    $this->inviati[] = $mailer;
+                    return $mailer->preSend();
+                });
+            }
+        };
+
+        $controller->invia($this->creaRequest(metodo: 'GET'), $this->contribuente, 2025);
+        $this->assertSame('raccoltaDocumenti/invia', $cattura->vista);
+        $this->assertSame([TipoCasellaPosta::email], $cattura->vars['caselle']);
+        $this->assertSame('mario@example.com', $cattura->vars['dati']['destinatario']);
+        $this->assertStringContainsString('- Spese sanitarie', $cattura->vars['dati']['testo']);
+
+        $controller->invia($this->creaRequest(['tipoCasella' => 'P', 'destinatario' => 'non-valido', 'oggetto' => '', 'testo' => ' ']), $this->contribuente, 2025);
+        $this->assertSame(['tipoCasella', 'destinatario', 'oggetto', 'testo'], array_keys($cattura->vars['erroriInvio']));
+        $this->assertCount(0, $inviati);
+
+        $controller->invia($this->creaRequest(['tipoCasella' => 'E', 'destinatario' => 'mario@example.com', 'oggetto' => 'Documenti', 'testo' => "Elenco\r\n- Spese sanitarie"]), $this->contribuente, 2025);
+        $this->assertSame('raccolta-documenti/show/soggetto/100/anno/2025', $cattura->redirectUrl);
+        $this->assertCount(1, $inviati);
+        $this->assertSame('Documenti', $inviati[0]->Subject);
+        $this->assertSame(StatoDocumento::richiesto, $documento->stato);
+        $this->assertNotNull($raccolta->dataRichiesta);
+
+        $documento->stato = StatoDocumento::daRichiedere;
+        $controller->segnaRichiesti($this->creaRequest(), $this->contribuente, 2025);
+        $this->assertSame(StatoDocumento::richiesto, $documento->stato);
+
+        $documento->stato = StatoDocumento::consegnato;
+        $controller->invia($this->creaRequest(metodo: 'GET'), $this->contribuente, 2025);
+        $this->assertSame('raccolta-documenti/show/soggetto/100/anno/2025', $cattura->redirectUrl);
     }
 
     public function testRaccoltaEDocumentiRichiesti(): void

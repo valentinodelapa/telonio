@@ -52,14 +52,14 @@ require __DIR__ . '/../commonParts/nav.php';
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($contribuenti as ['soggetto' => $soggetto, 'numeroSpese' => $numeroSpese, 'totale' => $totaleSpese]): ?>
+                    <?php foreach ($contribuenti as ['soggetto' => $soggetto, 'numeroSpese' => $numeroSpese, 'totale' => $totaleSpese, 'daCompletare' => $speseDaCompletare]): ?>
                         <?php $url = '/contribuente-oneri/show/soggetto/' . $soggetto->id . '/anno/' . $anno; ?>
                         <tr>
                             <td>
                                 <a href="<?= Html::e($url) ?>" class="fw-semibold text-decoration-none"><?= Html::e($soggetto->nominativo) ?></a>
                                 <div class="small text-body-secondary font-monospace"><?= Html::e($soggetto->codiceFiscale) ?></div>
                             </td>
-                            <td class="text-end"><?= $numeroSpese === 0 ? '' : Html::e($numeroSpese) ?></td>
+                            <td class="text-end"><?= $numeroSpese === 0 ? '' : Html::e($numeroSpese) ?><?php if ($speseDaCompletare > 0): ?> <span class="badge text-bg-info" title="<?= Html::e($daCompletare) ?>"><?= Html::e($speseDaCompletare) ?></span><?php endif; ?></td>
                             <td class="text-end text-nowrap"><?= Html::e(Importo::euro($totaleSpese, true)) ?></td>
                             <td class="text-end"><a href="<?= Html::e($url) ?>" class="btn btn-sm btn-outline-primary"><?= Html::e($azioni['apri']) ?> <i class="bi bi-chevron-right"></i></a></td>
                         </tr>

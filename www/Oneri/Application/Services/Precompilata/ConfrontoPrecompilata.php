@@ -29,6 +29,9 @@ class ConfrontoPrecompilata
             $righe[$voce->tipoSpesa->id]['codiceFiscale'] ??= $voce->codiceFiscale;
         }
         foreach ((new SpesaModel($this->dataMapper))->getPerAnno($precompilata->soggetto, $precompilata->anno) as $spesa) {
+            if ($spesa->daCompletare) {
+                continue;
+            }
             $righe[$spesa->tipoSpesa->id] ??= $this->rigaVuota($spesa->tipoSpesa);
             $colonna = $spesa->origine === OrigineSpesa::precompilata ? 'integrato' : 'archivio';
             $righe[$spesa->tipoSpesa->id][$colonna] += $spesa->isAmmessa() ? $spesa->getImportoACarico() : 0.0;

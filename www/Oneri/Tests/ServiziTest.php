@@ -10,11 +10,17 @@ use Oneri\Application\Entities\VocePrecompilata;
 use Oneri\Application\Enumerations\OrigineSpesa;
 use Oneri\Application\Enumerations\StatoDocumento;
 use Oneri\Application\Forms\SpesaForm;
+use Oneri\Application\Services\CaricamentoDocumenti;
+use Oneri\Application\Services\IndirizziPosta;
+use Oneri\Application\Services\MessaggioRaccolta;
 use Oneri\Application\Services\Precompilata\ConfrontoPrecompilata;
 use Oneri\Application\Services\Precompilata\ImportazionePrecompilata;
 use Oneri\Application\Services\ProposteDocumenti;
 use Oneri\Application\Services\ScadenzeModulo;
+use Anagrafica\Application\Entities\Recapito;
+use Anagrafica\Application\Enumerations\TipoRecapito;
 use SismaFramework\Orm\CustomTypes\SismaDate;
+use Telonio\Application\Enumerations\TipoCasellaPosta;
 use Telonio\Application\Enumerations\ModuloSuite;
 use Telonio\Tests\TestResultSet;
 
@@ -62,6 +68,76 @@ class ServiziTest extends OneriTestCase
 
         $aggiunti = (new ProposteDocumenti($this->dataMapper))->proponiDallAnnoPrecedente($this->contribuente, 2025);
         $this->assertSame(2, $aggiunti);
+    }
+
+    public function testCaricamentoDocumentiCreaSpeseDaCompletare(): void
+    {
+        $sanitarie = $this->creaTipo(1, 'RP001002');
+        $file = [['contenuto' => '%PDF-1.4 scontrino', 'nomeFile' => 'scontrino_farmacia 18-11.pdf', 'tipoMime' => 'application/pdf'], ['contenuto' => 'jpeg', 'nomeFile' => 'ricevuta.jpg', 'tipoMime' => 'image/jpeg']];
+
+        $spese = (new CaricamentoDocumenti($this->dataMapper))->carica($this->contribuente, 2026, $sanitarie, null, $file);
+
+        $this->assertCount(2, $spese);
+        $this->assertTrue($spese[0]->daCompletare);
+        $this->assertSame(0.0, $spese[0]->importo);
+        $this->assertSame(2026, $spese[0]->anno);
+        $this->assertSame('scontrino farmacia 18-11', $spese[0]->descrizione);
+        $this->assertSame('scontrino_farmacia 18-11.pdf', $spese[0]->nomeFileAllegato);
+        $this->assertSame('%PDF-1.4 scontrino', $spese[0]->fileAllegato->getContenutoBinario());
+        $this->assertSame('image/jpeg', $spese[1]->tipoMimeAllegato);
+        $this->assertSame('.pdf', CaricamentoDocumenti::descrizioneDalNomeFile('.pdf'));
+    }
+
+    public function testRichiestaDeiDocumentiAlCliente(): void
+    {
+        $sanitarie = $this->creaTipo(1, 'RP001002');
+        $raccolta = $this->raccolta(2025, '2026-04-30');
+        $raccolta->note = 'Ci porti anche il nuovo contratto di affitto.';
+        $daRichiedere = $this->documento($raccolta, 'Spese sanitarie con la prova del pagamento', $sanitarie);
+        $richiesto = $this->documento($raccolta, 'Certificazione Unica 2026', null, StatoDocumento::richiesto);
+        $consegnato = $this->documento($raccolta, 'Interessi del mutuo', null, StatoDocumento::consegnato);
+        $this->testAdapter->impostaSelectCallback(fn(string $query) => match (true) {
+                    str_contains($query, 'FROM `documento_richiesto`') => new TestResultSet([$daRichiedere, $richiesto, $consegnato]),
+                    default => new TestResultSet([]),
+                });
+        $proposte = new ProposteDocumenti($this->dataMapper);
+        $aperti = $proposte->getDocumentiAperti($raccolta);
+
+        $this->assertSame([$daRichiedere, $richiesto], $aperti);
+        $this->assertSame('Documenti da consegnare per la dichiarazione 2026 - ' . $this->contribuente->nominativo, MessaggioRaccolta::getOggetto($raccolta));
+        $testo = MessaggioRaccolta::getTesto($raccolta, $aperti, 'Studio Demo');
+        $this->assertStringStartsWith('Gentile Mario Rossi,', $testo);
+        $this->assertStringContainsString("dichiarazione dei redditi 2026 (anno d'imposta 2025) le chiediamo di consegnarci entro il 30/04/2026, se presenti,", $testo);
+        $this->assertStringContainsString("- Spese sanitarie con la prova del pagamento\n- Certificazione Unica 2026\n\nCi porti anche il nuovo contratto di affitto.", $testo);
+        $this->assertStringEndsWith("Studio Demo\n", $testo);
+
+        $this->assertSame(1, $proposte->segnaRichiesti($raccolta));
+        $this->assertSame(StatoDocumento::richiesto, $daRichiedere->stato);
+        $this->assertSame(StatoDocumento::consegnato, $consegnato->stato);
+        $this->assertSame((new SismaDate())->format('Y-m-d'), $raccolta->dataRichiesta->format('Y-m-d'));
+        $this->assertSame([], $proposte->getDocumentiAperti(new RaccoltaDocumenti($this->dataMapper)));
+    }
+
+    public function testIndirizziDiPostaDelCliente(): void
+    {
+        $recapiti = [];
+        foreach ([[TipoRecapito::email, 'mario@example.com', false], [TipoRecapito::pec, 'altra@pec.it', false], [TipoRecapito::pec, 'mario.rossi@pec.it', true], [TipoRecapito::telefono, '061234567', true], [TipoRecapito::email, 'mario@example.com', true]] as $indice => [$tipo, $valore, $principale]) {
+            $recapito = new Recapito($this->dataMapper);
+            $recapito->id = $indice + 1;
+            $recapito->soggetto = $this->contribuente;
+            $recapito->tipoRecapito = $tipo;
+            $recapito->valore = $valore;
+            $recapito->principale = $principale;
+            $recapiti[] = $recapito;
+        }
+        $this->testAdapter->impostaSelectCallback(fn(string $query) => str_contains($query, 'recapito') ? new TestResultSet($recapiti) : new TestResultSet([]));
+
+        $indirizzi = (new IndirizziPosta($this->dataMapper))->getIndirizzi($this->contribuente);
+
+        $this->assertSame(['E' => ['mario@example.com'], 'P' => ['mario.rossi@pec.it', 'altra@pec.it']], [TipoCasellaPosta::email->value => $indirizzi[TipoCasellaPosta::email->value], TipoCasellaPosta::pec->value => $indirizzi[TipoCasellaPosta::pec->value]]);
+        $this->assertSame(TipoCasellaPosta::pec, IndirizziPosta::getCasellaProposta([TipoCasellaPosta::pec, TipoCasellaPosta::email], $indirizzi));
+        $this->assertSame(TipoCasellaPosta::email, IndirizziPosta::getCasellaProposta([TipoCasellaPosta::email], ['E' => [], 'P' => []]));
+        $this->assertNull(IndirizziPosta::getCasellaProposta([], $indirizzi));
     }
 
     public function testSpesaRegistrataSegnaConsegnatoIlDocumento(): void

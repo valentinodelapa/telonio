@@ -28,6 +28,7 @@ class Spesa extends BaseEntity
     protected MetodoPagamento $metodoPagamento;
     protected bool $esenteTracciabilita = false;
     protected bool $riepilogativa = false;
+    protected bool $daCompletare = false;
     protected OrigineSpesa $origine;
     protected ?string $nomeFileAllegato = null;
     protected ?string $tipoMimeAllegato = null;

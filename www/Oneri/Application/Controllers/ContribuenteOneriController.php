@@ -31,7 +31,8 @@ class ContribuenteOneriController extends OneriController
         $contribuenti = [];
         foreach ($soggettoModel->cerca($this->studio, $testo, TipoSoggetto::personaFisica, null, $tutti === false, ($pagina - 1) * self::RISULTATI_PER_PAGINA, self::RISULTATI_PER_PAGINA) as $soggetto) {
             $spese = iterator_to_array($spesaModel->getPerAnno($soggetto, $anno));
-            $contribuenti[] = ['soggetto' => $soggetto, 'numeroSpese' => count($spese), 'totale' => array_sum(array_map(fn($spesa) => $spesa->getImportoACarico(), $spese))];
+            $contribuenti[] = ['soggetto' => $soggetto, 'numeroSpese' => count($spese), 'totale' => array_sum(array_map(fn($spesa) => $spesa->getImportoACarico(), $spese)),
+                'daCompletare' => count(array_filter($spese, fn($spesa) => $spesa->daCompletare))];
         }
         $this->vars += ['contribuenti' => $contribuenti, 'totale' => $totale, 'pagina' => $pagina, 'pagine' => $pagine, 'testo' => $testo,
             'inclusiTutti' => $tutti, 'anno' => $anno, 'anni' => self::getAnni(), 'briciole' => ['Oneri' => null]];

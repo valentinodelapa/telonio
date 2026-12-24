@@ -21,6 +21,7 @@ require Layout::percorso('header');
     </div>
     <div class="d-flex flex-wrap gap-2">
         <?php require __DIR__ . '/../commonParts/selettoreAnno.php'; ?>
+        <a href="/spesa/carica/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>" class="btn btn-outline-primary"><i class="bi bi-cloud-arrow-up me-1"></i><?= Html::e($azioni['caricaDocumenti']) ?></a>
         <a href="/spesa/create/soggetto/<?= Html::e($id) ?>/anno/<?= Html::e($anno) ?>" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i><?= Html::e($azioni['nuovaSpesa']) ?></a>
     </div>
 </div>
@@ -93,19 +94,19 @@ require Layout::percorso('header');
                 </thead>
                 <tbody>
                     <?php foreach ($spese as $spesa): ?>
-                        <tr class="<?= $spesa->isAmmessa() ? '' : 'table-warning' ?>">
+                        <tr class="<?= $spesa->daCompletare ? 'table-info' : ($spesa->isAmmessa() ? '' : 'table-warning') ?>">
                             <td class="small"><?= Html::e($spesa->tipoSpesa->getEtichetta()) ?></td>
                             <td class="small"><?= Html::e($spesa->familiare?->nominativo ?? $contribuenteStesso) ?></td>
                             <td class="small text-nowrap"><?= $spesa->riepilogativa ? '<span class="badge text-bg-light">' . Html::e($riepilogativa) . '</span>' : Html::data($spesa->dataPagamento) ?></td>
                             <td class="small">
                                 <?= Html::e($spesa->descrizione) ?>
                                 <span class="badge <?= Html::e($spesa->origine->getClasseBadge()) ?>"><?= Html::e($spesa->origine->getLabel()) ?></span>
-                                <?php if ($spesa->isAmmessa() === false): ?><span class="badge text-bg-warning"><?= Html::e($nonAmmessa) ?></span><?php endif; ?>
+                                <?php if ($spesa->daCompletare): ?><span class="badge text-bg-info"><?= Html::e($daCompletare) ?></span><?php elseif ($spesa->isAmmessa() === false): ?><span class="badge text-bg-warning"><?= Html::e($nonAmmessa) ?></span><?php endif; ?>
                                 <?php if ($spesa->haAllegato()): ?><a href="/spesa/scarica/spesa/<?= Html::e($spesa->id) ?>" title="<?= Html::e($spesa->nomeFileAllegato) ?>"><i class="bi bi-paperclip"></i></a><?php endif; ?>
                             </td>
                             <td class="text-end text-nowrap"><?= Html::e(Importo::euro($spesa->importo)) ?></td>
                             <td class="text-end text-nowrap"><?= Html::e(Importo::euro($spesa->getImportoACarico())) ?></td>
-                            <td class="text-end"><a href="/spesa/update/spesa/<?= Html::e($spesa->id) ?>" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a></td>
+                            <td class="text-end"><a href="/spesa/update/spesa/<?= Html::e($spesa->id) ?>" class="btn btn-sm <?= $spesa->daCompletare ? 'btn-primary' : 'btn-outline-secondary' ?>" title="<?= Html::e($spesa->daCompletare ? $azioni['completa'] : $azioni['modifica']) ?>"><i class="bi <?= $spesa->daCompletare ? 'bi-input-cursor-text' : 'bi-pencil' ?>"></i></a></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

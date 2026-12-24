@@ -70,10 +70,33 @@ abstract class OneriController extends SuiteController
     protected function leggiAllegato(Request $request, string $campo, array $tipiAmmessi = self::TIPI_ALLEGATO): ?array
     {
         $file = $request->files[$campo] ?? null;
-        if ((is_array($file) === false) || (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE)) {
+        if (self::isFileAssente($file)) {
             return null;
         }
-        if (($file['error'] !== UPLOAD_ERR_OK) || (is_uploaded_file($file['tmp_name']) === false) || ($file['size'] > self::DIMENSIONE_MASSIMA_ALLEGATO)) {
+        return $this->leggiFile($file, $tipiAmmessi);
+    }
+
+    protected function leggiAllegati(Request $request, string $campo): array
+    {
+        $letti = ['file' => [], 'errori' => []];
+        foreach (self::elencoFileCaricati($request->files[$campo] ?? null) as $file) {
+            try {
+                $letti['file'][] = $this->leggiFile($file, self::TIPI_ALLEGATO);
+            } catch (\UnexpectedValueException $errore) {
+                $letti['errori'][] = basename((string) $file['name']) . ': ' . $errore->getMessage();
+            }
+        }
+        return $letti;
+    }
+
+    protected function verificaFileCaricato(string $percorso): bool
+    {
+        return is_uploaded_file($percorso);
+    }
+
+    private function leggiFile(array $file, array $tipiAmmessi): array
+    {
+        if (($file['error'] !== UPLOAD_ERR_OK) || ($this->verificaFileCaricato((string) $file['tmp_name']) === false) || ($file['size'] > self::DIMENSIONE_MASSIMA_ALLEGATO)) {
             throw new \UnexpectedValueException('File non caricato (massimo 5 MB).');
         }
         $contenuto = (string) file_get_contents($file['tmp_name']);
@@ -82,5 +105,25 @@ abstract class OneriController extends SuiteController
             throw new \UnexpectedValueException('Formato del file non ammesso (' . implode(', ', $tipiAmmessi) . ').');
         }
         return ['contenuto' => $contenuto, 'nomeFile' => mb_substr(basename((string) $file['name']), 0, 100), 'tipoMime' => $tipoMime];
+    }
+
+    private static function isFileAssente(mixed $file): bool
+    {
+        return (is_array($file) === false) || (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE);
+    }
+
+    private static function elencoFileCaricati(mixed $caricati): array
+    {
+        if ((is_array($caricati) === false) || (is_array($caricati['name'] ?? null) === false)) {
+            return self::isFileAssente($caricati) ? [] : [$caricati];
+        }
+        $elenco = [];
+        foreach (array_keys($caricati['name']) as $indice) {
+            $file = array_combine(array_keys($caricati), array_column($caricati, $indice));
+            if (self::isFileAssente($file) === false) {
+                $elenco[] = $file;
+            }
+        }
+        return $elenco;
     }
 }

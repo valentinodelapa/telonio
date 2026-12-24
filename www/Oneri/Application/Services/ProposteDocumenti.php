@@ -73,6 +73,30 @@ class ProposteDocumenti
         return false;
     }
 
+    public function segnaRichiesti(RaccoltaDocumenti $raccolta): int
+    {
+        $segnati = 0;
+        foreach ((new DocumentoRichiestoModel($this->dataMapper))->getElenco($raccolta) as $documento) {
+            if ($documento->stato === StatoDocumento::daRichiedere) {
+                $documento->stato = StatoDocumento::richiesto;
+                $this->dataMapper->save($documento);
+                $segnati++;
+            }
+        }
+        $raccolta->dataRichiesta = new SismaDate();
+        $this->dataMapper->save($raccolta);
+        return $segnati;
+    }
+
+    public function getDocumentiAperti(RaccoltaDocumenti $raccolta): array
+    {
+        if (isset($raccolta->id) === false) {
+            return [];
+        }
+        $documenti = iterator_to_array((new DocumentoRichiestoModel($this->dataMapper))->getElenco($raccolta));
+        return array_values(array_filter($documenti, fn(DocumentoRichiesto $documento) => $documento->stato->isAperto()));
+    }
+
     public static function descrizione(TipoSpesa $tipo, ?Soggetto $familiare): string
     {
         return mb_substr($tipo->descrizione . ($familiare === null ? '' : ' - ' . $familiare->nominativo), 0, 150);

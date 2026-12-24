@@ -55,4 +55,15 @@ class RiepilogoOneriTest extends OneriTestCase
         $this->assertSame('BNCLRA82A41F205Z', $voci[0]->codiceFiscale);
         $this->assertSame(6000, $voci[0]->importo);
     }
+
+    public function testLeSpeseDaCompletareRestanoFuoriDaiTotali(): void
+    {
+        $sanitarie = $this->creaTipo(1, 'RP001002');
+        $caricata = $this->creaSpesa($sanitarie, 0.0);
+        $caricata->daCompletare = true;
+        $riepilogo = new RiepilogoOneri($this->dataMapper);
+        $voci = $riepilogo->calcolaVoci([$this->creaSpesa($sanitarie, 100.0), $caricata]);
+        $this->assertSame([1 => 100], RiepilogoOneri::totalePerTipo($voci));
+        $this->assertSame(['1 documenti caricati sono ancora da completare: non sono compresi nei totali.'], $riepilogo->getAvvisi());
+    }
 }

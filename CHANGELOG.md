@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.53.0-alpha] - 2026-12-24 - Richiesta dei Documenti e Caricamento in Blocco
+
+Versioni dei moduli: `Oneri` 0.3.0; gli altri invariati.
+
+**Aggiornamento**: `aggiorna.sh` (cioè `sisma aggiorna-database`) esegue `Oneri/Database/aggiornamento-0.3.sql` (nuova colonna `da_completare` della tabella `spesa`; idempotente). Nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Oneri` 0.3.0 — documenti caricati in blocco e richiesta al cliente
+
+- **Caricamento dei documenti in blocco**: dalla scheda del contribuente, "Carica documenti" accetta insieme tutti i file ricevuti dal cliente (PDF, JPEG o PNG fino a 5 MB ciascuno) per un tipo di spesa e un familiare; la pagina li invia uno alla volta, così il limite della richiesta vale per il singolo file. Ogni file diventa una spesa da completare con il documento allegato e la descrizione dal nome del file: aprendola si indicano importo, data e pagamento con l'anteprima del documento affiancata. Le spese da completare restano fuori dai totali, dalla proposta della dichiarazione e dal confronto con la precompilata, con un avviso; l'elenco dei contribuenti e la scrivania ne mostrano il numero. Completandola, il documento richiesto corrispondente risulta consegnato.
+- **Richiesta dei documenti al cliente**: dalla raccolta dei documenti, "Richiedi al cliente" propone il messaggio con l'elenco dei documenti ancora da consegnare, il termine e le note, modificabile prima dell'invio dalla casella e-mail o PEC dello studio all'indirizzo del cliente in anagrafica. In alternativa il testo si copia per mandarlo con un altro canale (WhatsApp, SMS) e i documenti si segnano come richiesti. In entrambi i casi i documenti da richiedere diventano richiesti e la raccolta prende la data della richiesta.
+- **Anteprima degli allegati**: la scheda di ogni spesa con un documento allegato lo mostra accanto ai dati.
+
 ## [0.52.0-alpha] - 2026-12-24 - Precompilata Firmata e Annullamento delle Richieste
 
 Versioni dei moduli: `Oneri` 0.2.0; gli altri invariati.

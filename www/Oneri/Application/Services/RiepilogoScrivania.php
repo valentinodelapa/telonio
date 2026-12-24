@@ -21,6 +21,7 @@ class RiepilogoScrivania
         return [
             'Spese ' . $anno => $spesaModel->contaPerAnno($studio, $anno),
             'Spese ' . ($anno + 1) => $spesaModel->contaPerAnno($studio, $anno + 1),
+            'Documenti da completare' => $spesaModel->contaDaCompletare($studio),
         ];
     }
 }

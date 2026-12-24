@@ -28,7 +28,12 @@ class RiepilogoOneri
     {
         $this->avvisi = [];
         $gruppi = [];
+        $daCompletare = 0;
         foreach ($spese as $spesa) {
+            if ($spesa->daCompletare) {
+                $daCompletare++;
+                continue;
+            }
             if ($spesa->isAmmessa() === false) {
                 $this->avvisi[] = sprintf('%s: spesa di %s euro pagata in contanti, esclusa (serve un pagamento tracciabile).', $spesa->tipoSpesa->getEtichetta(), number_format($spesa->importo, 2, ',', '.'));
                 continue;
@@ -36,6 +41,9 @@ class RiepilogoOneri
             $chiave = $this->chiaveGruppo($spesa);
             $gruppi[$chiave] ??= ['spesa' => $spesa, 'importo' => 0.0];
             $gruppi[$chiave]['importo'] += $spesa->getImportoACarico();
+        }
+        if ($daCompletare > 0) {
+            $this->avvisi[] = sprintf('%d documenti caricati sono ancora da completare: non sono compresi nei totali.', $daCompletare);
         }
         $voci = [];
         foreach ($gruppi as ['spesa' => $spesa, 'importo' => $importo]) {

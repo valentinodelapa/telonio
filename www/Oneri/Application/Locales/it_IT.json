@@ -39,7 +39,11 @@
                 "delega": "Delega",
                 "redditoComplessivo": "Reddito complessivo dell'anno precedente",
                 "rigoDifferenza": "Rigo differenza dell'anno precedente",
-                "assenzaDichiarazione": "Nessuna dichiarazione presentata l'anno precedente"
+                "assenzaDichiarazione": "Nessuna dichiarazione presentata l'anno precedente",
+                "tipoCasella": "Invia da",
+                "destinatario": "Destinatario",
+                "oggetto": "Oggetto",
+                "testo": "Testo del messaggio"
             },
             "azioni": {
                 "salva": "Salva",
@@ -70,7 +74,14 @@
                 "integra": "Integra",
                 "eliminaPrecompilata": "Elimina la precompilata importata",
                 "fileAnnullamento": "File di annullamento",
-                "segnaAnnullata": "Segna come annullata"
+                "segnaAnnullata": "Segna come annullata",
+                "caricaDocumenti": "Carica documenti",
+                "carica": "Carica",
+                "completa": "Completa i dati",
+                "copiaTesto": "Copia il testo",
+                "inviaRichiesta": "Invia la richiesta",
+                "segnaRichiesti": "Segna come richiesti senza inviare",
+                "richiediAlCliente": "Richiedi al cliente"
             },
             "navContribuenti": "Contribuenti",
             "navRichieste": "Richieste della precompilata",
@@ -82,7 +93,8 @@
             "confermaElimina": "Confermi l'eliminazione?",
             "importataIl": "Importata il",
             "documentiConsegnati": "%d di %d documenti consegnati",
-            "schedaAnagrafica": "Scheda anagrafica"
+            "schedaAnagrafica": "Scheda anagrafica",
+            "daCompletare": "da completare"
         },
         "contribuenteOneri": {
             "index": {
@@ -93,7 +105,8 @@
                 "nessunRisultato": "Nessun contribuente trovato.",
                 "risultati": "contribuenti",
                 "colonnaSpese": "Spese",
-                "colonnaTotale": "Totale a carico"
+                "colonnaTotale": "Totale a carico",
+                "daCompletare": "spese da completare"
             },
             "show": {
                 "titoloAnno": "Oneri",
@@ -118,7 +131,17 @@
         "spesa": {
             "form": {
                 "aiuto": "Registra un documento di spesa oppure, con il totale riepilogativo, l'importo complessivo per tipo quando il cliente porta solo un riepilogo. Le spese pagate in contanti sono escluse dalla proposta se il tipo richiede il pagamento tracciabile.",
-                "sostituisciAllegato": "caricando un altro file lo sostituisci"
+                "sostituisciAllegato": "caricando un altro file lo sostituisci",
+                "avvisoDaCompletare": "Documento caricato in blocco: indica importo, data e modalità di pagamento guardando l'anteprima, poi salva. Finché non lo completi la spesa non entra nei totali.",
+                "apriInNuovaScheda": "Apri in una nuova scheda"
+            },
+            "carica": {
+                "aiuto": "Scegli il tipo di spesa e, se serve, il familiare, poi seleziona tutti i file ricevuti dal cliente (scontrini, fatture, ricevute). Per ogni file si crea una spesa da completare con il documento allegato: la completi aprendola dalla scheda del contribuente, con il documento affiancato.",
+                "campoFile": "Documenti (PDF, JPEG o PNG, massimo 5 MB ciascuno)",
+                "aiutoFile": "Puoi selezionare più file insieme: si caricano uno alla volta.",
+                "fileTroppoGrande": "file più grande di 5 MB, non caricato.",
+                "caricamentoNonRiuscito": "caricamento non riuscito.",
+                "caricamentoInCorso": "Caricamento in corso"
             }
         },
         "raccoltaDocumenti": {
@@ -131,6 +154,14 @@
             "stampa": {
                 "introduzione": "Per preparare la dichiarazione dei redditi relativa all'anno %d le chiediamo di consegnarci i documenti seguenti, se presenti.",
                 "chiusura": "Per le spese sanitarie e le altre spese con obbligo di tracciabilità consegni anche la prova del pagamento con mezzi tracciabili (ricevuta del POS, estratto conto, bonifico)."
+            },
+            "invia": {
+                "aiuto": "Il messaggio elenca i documenti ancora da consegnare. Puoi inviarlo dalla casella dello studio oppure copiarlo e mandarlo con un altro canale (WhatsApp, SMS): in entrambi i casi i documenti da richiedere diventano richiesti al cliente e la richiesta prende la data di oggi.",
+                "documentiDaRichiedere": "%d documenti ancora da consegnare",
+                "nessunaCasella": "Nessuna casella di posta dello studio configurata: puoi copiare il testo e mandarlo con un altro canale.",
+                "configuraCaselle": "Configura la posta in uscita",
+                "aiutoSenzaRecapiti": "Il cliente non ha indirizzi e-mail o PEC in anagrafica: indica il destinatario.",
+                "aiutoAltriCanali": "Inviato il messaggio con un altro canale, segna i documenti come richiesti."
             }
         },
         "documentoRichiesto": {

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `spesa` (
   `metodo_pagamento` CHAR(1) NOT NULL DEFAULT 'T' COMMENT 'Enumerations\\MetodoPagamento',
   `esente_tracciabilita` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Medicinali, dispositivi medici, strutture pubbliche o accreditate',
   `riepilogativa` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Totale unico al posto dei documenti',
+  `da_completare` TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'Documento caricato in blocco: dati della spesa da completare',
   `origine` CHAR(1) NOT NULL DEFAULT 'M' COMMENT 'Enumerations\\OrigineSpesa',
   `nome_file_allegato` VARCHAR(100) NULL,
   `tipo_mime_allegato` VARCHAR(50) NULL,

@@ -6,13 +6,18 @@ use Telonio\Application\HelperClasses\Layout;
 
 $urlAnnulla = '/contribuente-oneri/show/soggetto/' . $soggetto->id . '/anno/' . $anno;
 $campoCsrf = '<input type="hidden" name="' . Html::e(\Config\CSRF_TOKEN_KEY) . '" value="' . Html::e($csrfToken) . '">';
+$conAnteprima = isset($spesa->id) && $spesa->haAllegato();
+$urlAnteprima = $conAnteprima ? '/spesa/anteprima/spesa/' . $spesa->id : '';
 
 require Layout::percorso('header');
 ?>
 <h1 class="h3 mb-1"><?= Html::e($pageTitle) ?></h1>
 <p class="text-body-secondary"><?= Html::e($soggetto->nominativo) ?></p>
 <p class="small text-body-secondary"><?= Html::e($aiuto) ?></p>
+<?php if ($spesa->daCompletare): ?><div class="alert alert-info small"><i class="bi bi-hourglass-split me-1"></i><?= Html::e($avvisoDaCompletare) ?></div><?php endif; ?>
 
+<div class="row g-3">
+<div class="<?= $conAnteprima ? 'col-xl-7' : 'col-12' ?>">
 <form method="post" enctype="multipart/form-data" novalidate>
     <?php require __DIR__ . '/../commonParts/campiNascosti.php'; ?>
     <div class="card shadow-sm">
@@ -46,4 +51,21 @@ require Layout::percorso('header');
 <?php if (isset($spesa->id)): ?>
     <form method="post" action="/spesa/delete/spesa/<?= Html::e($spesa->id) ?>" class="mt-3" data-conferma="<?= Html::e($confermaElimina) ?>"><?= $campoCsrf ?><button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash me-1"></i><?= Html::e($azioni['elimina']) ?></button></form>
 <?php endif; ?>
+</div>
+<?php if ($conAnteprima): ?>
+    <div class="col-xl-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white small d-flex align-items-center gap-2">
+                <i class="bi bi-file-earmark-text text-primary"></i><span class="text-truncate me-auto"><?= Html::e($spesa->nomeFileAllegato) ?></span>
+                <a href="<?= Html::e($urlAnteprima) ?>" target="_blank" rel="noopener" title="<?= Html::e($apriInNuovaScheda) ?>"><i class="bi bi-box-arrow-up-right"></i></a>
+            </div>
+            <?php if (str_starts_with((string) $spesa->tipoMimeAllegato, 'image/')): ?>
+                <img src="<?= Html::e($urlAnteprima) ?>" class="img-fluid" alt="<?= Html::e($spesa->nomeFileAllegato) ?>">
+            <?php else: ?>
+                <iframe src="<?= Html::e($urlAnteprima) ?>" title="<?= Html::e($spesa->nomeFileAllegato) ?>" class="w-100 border-0" style="min-height: 75vh"></iframe>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php endif; ?>
+</div>
 <?php require Layout::percorso('footer'); ?>

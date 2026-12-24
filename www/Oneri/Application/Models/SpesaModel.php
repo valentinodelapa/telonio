@@ -39,4 +39,9 @@ class SpesaModel extends DependentModel
     {
         return $this->countByStudioAndAnno($studio, $anno);
     }
+
+    public function contaDaCompletare(Studio $studio): int
+    {
+        return $this->countByStudioAndDaCompletare($studio, true);
+    }
 }
