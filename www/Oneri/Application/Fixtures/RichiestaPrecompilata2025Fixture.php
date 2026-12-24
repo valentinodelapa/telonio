@@ -36,7 +36,7 @@ class RichiestaPrecompilata2025Fixture extends BaseFixture
         $richiesta->cellulare = '3331234567';
         $richiesta->stato = StatoRichiesta::inviata;
         $richiesta->dataInvio = new SismaDate('2026-04-20');
-        $richiesta->protocollo = '26042012345678901';
+        $richiesta->protocollo = '26042012345678901-000001';
         $this->dataMapper->save($richiesta);
         $contribuente = new ContribuenteRichiesta($this->dataMapper);
         $contribuente->richiestaPrecompilata = $richiesta;

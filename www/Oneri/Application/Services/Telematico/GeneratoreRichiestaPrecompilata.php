@@ -18,6 +18,7 @@ class GeneratoreRichiestaPrecompilata
         TipoDocumento::passaporto->value => 3,
     ];
     private const CODICE_ALTRO_DOCUMENTO = 4;
+    private const ERRORE_RECAPITO = 'Indica il cellulare o l\'indirizzo di posta elettronica del richiedente.';
 
     public function getErrori(RichiestaPrecompilata $richiesta, array $contribuenti): array
     {
@@ -28,8 +29,8 @@ class GeneratoreRichiestaPrecompilata
         if (count($contribuenti) > Tracciato::CONTRIBUENTI_PER_RICHIESTA) {
             $errori[] = 'Una richiesta può contenere al massimo ' . Tracciato::CONTRIBUENTI_PER_RICHIESTA . ' contribuenti.';
         }
-        if (($richiesta->cellulare === null) && ($richiesta->email === null) && ($richiesta->richiedente->email === null) && ($richiesta->richiedente->telefono === null)) {
-            $errori[] = 'Indica il cellulare o l\'indirizzo di posta elettronica del richiedente.';
+        if ($this->mancaRecapito($richiesta)) {
+            $errori[] = self::ERRORE_RECAPITO;
         }
         foreach ($contribuenti as $contribuente) {
             array_push($errori, ...$this->getErroriContribuente($contribuente));
@@ -40,11 +41,36 @@ class GeneratoreRichiestaPrecompilata
     public function genera(RichiestaPrecompilata $richiesta, array $contribuenti): string
     {
         $richiedente = $richiesta->richiedente->soggetto;
-        $record = [(string) $this->recordA($richiesta), (string) $this->recordB($richiesta, count($contribuenti))];
+        $record = [(string) $this->recordA($richiesta), (string) $this->recordB($richiesta)->imposta('numeroRichieste', count($contribuenti))];
         $recordC = $this->recordC($richiedente->codiceFiscale, $contribuenti);
         array_push($record, ...$recordC);
-        $record[] = (string) (new RecordF24(Tracciato::RECORD_Z))->imposta('tipoRecord', 'Z')->imposta('numeroRecordB', 1)->imposta('numeroRecordC', count($recordC));
+        $record[] = $this->recordZ(count($recordC));
         return implode('', $record);
+    }
+
+    public function getErroriAnnullamento(RichiestaPrecompilata $richiesta): array
+    {
+        $errori = [];
+        if ($richiesta->isAnnullabile() === false) {
+            $errori[] = 'Si annulla solo una richiesta inviata, indicando il protocollo telematico completo (17 cifre e progressivo di 6 cifre).';
+        }
+        if ($this->mancaRecapito($richiesta)) {
+            $errori[] = self::ERRORE_RECAPITO;
+        }
+        return $errori;
+    }
+
+    public function generaAnnullamento(RichiestaPrecompilata $richiesta): string
+    {
+        $recordB = $this->recordB($richiesta)
+                ->imposta('protocolloAnnullamento', $richiesta->getNumeroProtocollo())
+                ->imposta('progressivoAnnullamento', $richiesta->getProgressivoProtocollo());
+        return (string) $this->recordA($richiesta) . $recordB . $this->recordZ(0);
+    }
+
+    public function getNomeFileAnnullamento(RichiestaPrecompilata $richiesta): string
+    {
+        return str_replace('.txt', '_annullamento.txt', $this->getNomeFile($richiesta));
     }
 
     public function getNomeFile(RichiestaPrecompilata $richiesta): string
@@ -87,7 +113,17 @@ class GeneratoreRichiestaPrecompilata
                         ->imposta('codiceFiscaleFornitore', $fornitore->codiceFiscale);
     }
 
-    private function recordB(RichiestaPrecompilata $richiesta, int $numeroContribuenti): RecordF24
+    private function mancaRecapito(RichiestaPrecompilata $richiesta): bool
+    {
+        return ($richiesta->cellulare === null) && ($richiesta->email === null) && ($richiesta->richiedente->email === null) && ($richiesta->richiedente->telefono === null);
+    }
+
+    private function recordZ(int $numeroRecordC): string
+    {
+        return (string) (new RecordF24(Tracciato::RECORD_Z))->imposta('tipoRecord', 'Z')->imposta('numeroRecordB', 1)->imposta('numeroRecordC', $numeroRecordC);
+    }
+
+    private function recordB(RichiestaPrecompilata $richiesta): RecordF24
     {
         $richiedente = $richiesta->richiedente->soggetto;
         $record = (new RecordF24(Tracciato::RECORD_B))
@@ -97,7 +133,6 @@ class GeneratoreRichiestaPrecompilata
                 ->imposta('tipoRichiedente', (int) $richiesta->tipoRichiedente->value)
                 ->impostaTroncato('cellulare', preg_replace('/\D/', '', (string) ($richiesta->cellulare ?? $richiesta->richiedente->telefono)))
                 ->impostaTroncato('email', $richiesta->email ?? $richiesta->richiedente->email)
-                ->imposta('numeroRichieste', $numeroContribuenti)
                 ->imposta('impegnoRiservatezza', 1);
         if ($richiedente->isPersonaFisica()) {
             return $record->impostaTroncato('cognome', $richiedente->cognome)->impostaTroncato('nome', $richiedente->nome);

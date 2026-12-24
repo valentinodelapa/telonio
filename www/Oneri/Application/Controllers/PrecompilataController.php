@@ -15,7 +15,7 @@ use SismaFramework\Core\HttpClasses\Response;
 class PrecompilataController extends OneriController
 {
 
-    private const TIPI_FILE = ['application/xml', 'text/xml', 'text/plain', 'application/zip'];
+    private const TIPI_FILE = ['application/xml', 'text/xml', 'text/plain', 'application/zip', 'application/pkcs7-mime', 'application/pkcs7-signature', 'application/octet-stream'];
 
     public function importa(Request $request): Response
     {
@@ -74,7 +74,7 @@ class PrecompilataController extends OneriController
             return [];
         }
         if ($file === null) {
-            $this->aggiungiMessaggio('Scegli il file della precompilata (XML o ZIP).', 'warning');
+            $this->aggiungiMessaggio('Scegli il file della precompilata (XML, ZIP o file firmato .p7m).', 'warning');
             return [];
         }
         try {

@@ -160,12 +160,42 @@ class RichiestaPrecompilataController extends OneriController
     {
         $this->autorizzaStudio($richiesta->studio);
         $this->verificaCsrf($request);
-        $protocollo = preg_replace('/\D/', '', (string) ($request->input['protocollo'] ?? ''));
+        $testo = trim((string) ($request->input['protocollo'] ?? ''));
+        $protocollo = RichiestaPrecompilata::normalizzaProtocollo($testo);
+        if (($testo !== '') && ($protocollo === null)) {
+            $this->aggiungiMessaggio('Protocollo telematico non valido: 17 cifre, seguite dalle 6 del progressivo (es. 26042012345678901-000001).', 'warning');
+            return $this->vaiAllaRichiesta($richiesta);
+        }
         $richiesta->stato = StatoRichiesta::inviata;
         $richiesta->dataInvio = new SismaDate();
-        $richiesta->protocollo = $protocollo === '' ? null : mb_substr($protocollo, 0, 17);
+        $richiesta->protocollo = $protocollo;
         $this->dataMapper->save($richiesta);
         $this->aggiungiMessaggio('Richiesta segnata come inviata. Quando arrivano le precompilate, importale dal contribuente o da Importa precompilata.');
+        return $this->vaiAllaRichiesta($richiesta);
+    }
+
+    public function annullamento(RichiestaPrecompilata $richiesta): Response
+    {
+        $this->autorizzaStudio($richiesta->studio);
+        $generatore = new GeneratoreRichiestaPrecompilata();
+        $errori = $generatore->getErroriAnnullamento($richiesta);
+        if ($errori !== []) {
+            $this->aggiungiMessaggio(implode(' ', $errori), 'danger');
+            return $this->vaiAllaRichiesta($richiesta);
+        }
+        $this->vars += ['contenuto' => $generatore->generaAnnullamento($richiesta), 'nomeFile' => $generatore->getNomeFileAnnullamento($richiesta), 'tipoMime' => 'text/plain; charset=US-ASCII'];
+        return $this->render->generateData('commonParts/scarica', $this->vars);
+    }
+
+    public function annullata(Request $request, RichiestaPrecompilata $richiesta): Response
+    {
+        $this->autorizzaStudio($richiesta->studio);
+        $this->verificaCsrf($request);
+        if ($richiesta->isAnnullabile()) {
+            $richiesta->stato = StatoRichiesta::annullata;
+            $this->dataMapper->save($richiesta);
+            $this->aggiungiMessaggio('Richiesta segnata come annullata: per richiedere di nuovo le precompilate riportala in bozza e trasmettila con un nuovo file.');
+        }
         return $this->vaiAllaRichiesta($richiesta);
     }
 

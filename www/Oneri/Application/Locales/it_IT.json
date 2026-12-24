@@ -68,7 +68,9 @@
                 "importa": "Importa",
                 "integraTutte": "Integra tutte le differenze (%d)",
                 "integra": "Integra",
-                "eliminaPrecompilata": "Elimina la precompilata importata"
+                "eliminaPrecompilata": "Elimina la precompilata importata",
+                "fileAnnullamento": "File di annullamento",
+                "segnaAnnullata": "Segna come annullata"
             },
             "navContribuenti": "Contribuenti",
             "navRichieste": "Richieste della precompilata",
@@ -153,14 +155,17 @@
                 "nessunIntermediario": "Non ci sono intermediari dello studio: registrali in Deleghe F24."
             },
             "show": {
-                "aiuto": "Il file contiene per ogni contribuente gli estremi della delega e, come elementi di riscontro, il reddito complessivo e il rigo differenza della dichiarazione dell'anno precedente, ripresi dai Dichiarativi quando presenti.",
+                "aiuto": "Il file contiene per ogni contribuente gli estremi della delega e, come elementi di riscontro, il reddito complessivo e il rigo differenza della dichiarazione dell'anno precedente, ripresi dai Dichiarativi quando presenti. Una richiesta inviata e non ancora elaborata dall'Agenzia si annulla trasmettendo il file di annullamento con il suo protocollo telematico.",
                 "titoloErrori": "Da completare prima di generare il file:",
                 "sezioneContribuenti": "Contribuenti",
                 "nessunContribuente": "Nessun contribuente nella richiesta.",
                 "sezioneAggiungi": "Aggiungi contribuenti",
                 "segnapostoRicerca": "Cerca per nominativo o codice fiscale",
                 "nessunCandidato": "Nessun contribuente da aggiungere.",
-                "senzaDelega": "Senza delega alla consultazione:"
+                "senzaDelega": "Senza delega alla consultazione:",
+                "segnapostoProtocollo": "Protocollo telematico (17 cifre - 6 cifre)",
+                "confermaAnnullata": "Hai trasmesso il file di annullamento e l'Agenzia l'ha accolto?",
+                "senzaProgressivo": "Per annullare la richiesta indica il protocollo telematico completo di progressivo: riportala in bozza e segnala di nuovo come inviata."
             },
             "contribuente": {
                 "aiuto": "Reddito complessivo e rigo differenza della dichiarazione dell'anno %d: indicali oppure spunta l'assenza della dichiarazione."
@@ -168,7 +173,7 @@
         },
         "precompilata": {
             "importa": {
-                "aiuto": "Carica il file ricevuto dall'Agenzia delle Entrate (XML o archivio ZIP, anche con più contribuenti): per ogni contribuente dello studio si registrano gli importi del quadro E, da confrontare con le spese in archivio.",
+                "aiuto": "Carica il file ricevuto dall'Agenzia delle Entrate (XML, archivio ZIP o file firmato .p7m, anche con più contribuenti): per ogni contribuente dello studio si registrano gli importi del quadro E, da confrontare con le spese in archivio.",
                 "campoFile": "File della precompilata",
                 "sezioneEsiti": "Esito dell'importazione",
                 "colonnaEsito": "Esito"

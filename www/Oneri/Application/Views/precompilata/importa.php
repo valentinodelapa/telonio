@@ -17,7 +17,7 @@ require __DIR__ . '/../commonParts/nav.php';
             <input type="hidden" name="<?= Html::e(\Config\CSRF_TOKEN_KEY) ?>" value="<?= Html::e($csrfToken) ?>">
             <div class="col-md-8">
                 <label for="file" class="form-label"><?= Html::e($campoFile) ?></label>
-                <input type="file" class="form-control" id="file" name="file" accept=".xml,.zip,application/xml,application/zip" required>
+                <input type="file" class="form-control" id="file" name="file" accept=".xml,.zip,.p7m,application/xml,application/zip,application/pkcs7-mime" required>
             </div>
             <div class="col-md-4 d-grid"><button type="submit" class="btn btn-primary"><i class="bi bi-upload me-1"></i><?= Html::e($azioni['importa']) ?></button></div>
         </form>

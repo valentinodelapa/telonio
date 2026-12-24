@@ -14,6 +14,9 @@ use Telonio\Application\Entities\Studio;
 class RichiestaPrecompilata extends ReferencedEntity
 {
 
+    public const CIFRE_NUMERO_PROTOCOLLO = 17;
+    public const CIFRE_PROGRESSIVO_PROTOCOLLO = 6;
+
     protected int $id;
     protected Studio $studio;
     protected int $anno;
@@ -51,5 +54,36 @@ class RichiestaPrecompilata extends ReferencedEntity
     public function isModificabile(): bool
     {
         return $this->stato === StatoRichiesta::bozza;
+    }
+
+    public function getNumeroProtocollo(): ?string
+    {
+        return $this->parteDelProtocollo(0);
+    }
+
+    public function getProgressivoProtocollo(): ?string
+    {
+        return $this->parteDelProtocollo(1);
+    }
+
+    public function isAnnullabile(): bool
+    {
+        return ($this->stato === StatoRichiesta::inviata) && ($this->getProgressivoProtocollo() !== null);
+    }
+
+    public static function normalizzaProtocollo(string $testo): ?string
+    {
+        $cifre = preg_replace('/\D/', '', $testo);
+        return match (strlen($cifre)) {
+            self::CIFRE_NUMERO_PROTOCOLLO => $cifre,
+            self::CIFRE_NUMERO_PROTOCOLLO + self::CIFRE_PROGRESSIVO_PROTOCOLLO => substr($cifre, 0, self::CIFRE_NUMERO_PROTOCOLLO) . '-' . substr($cifre, self::CIFRE_NUMERO_PROTOCOLLO),
+            default => null,
+        };
+    }
+
+    private function parteDelProtocollo(int $indice): ?string
+    {
+        $parte = explode('-', (string) $this->protocollo)[$indice] ?? '';
+        return $parte === '' ? null : $parte;
     }
 }

@@ -8,6 +8,7 @@ use Deleghe\Application\Entities\Intermediario;
 use Oneri\Application\Entities\ContribuenteRichiesta;
 use Oneri\Application\Entities\DelegaPrecompilata;
 use Oneri\Application\Entities\RichiestaPrecompilata;
+use Oneri\Application\Enumerations\StatoRichiesta;
 use Oneri\Application\Enumerations\TipoFirmaDelega;
 use Oneri\Application\Services\Telematico\GeneratoreRichiestaPrecompilata;
 use SismaFramework\Orm\CustomTypes\SismaDate;
@@ -102,5 +103,29 @@ class GeneratoreRichiestaPrecompilataTest extends OneriTestCase
         $contribuente->redditoComplessivo = null;
         $errori = (new GeneratoreRichiestaPrecompilata())->getErrori($this->creaRichiesta(), [$contribuente]);
         $this->assertCount(2, $errori);
+    }
+
+    public function testFileDiAnnullamentoConIlProtocolloDellaRichiesta(): void
+    {
+        $richiesta = $this->creaRichiesta();
+        $richiesta->stato = StatoRichiesta::inviata;
+        $generatore = new GeneratoreRichiestaPrecompilata();
+        $richiesta->protocollo = RichiestaPrecompilata::normalizzaProtocollo('26042012345678901');
+        $this->assertNotSame([], $generatore->getErroriAnnullamento($richiesta));
+
+        $richiesta->protocollo = RichiestaPrecompilata::normalizzaProtocollo('26042012345678901 - 000123');
+        $this->assertSame('26042012345678901-000123', $richiesta->protocollo);
+        $this->assertSame([], $generatore->getErroriAnnullamento($richiesta));
+        $record = str_split($generatore->generaAnnullamento($richiesta), 1900);
+        $this->assertSame(['A', 'B', 'Z'], array_map(fn(string $riga) => $riga[0], $record));
+        $this->assertSame('26042012345678901000123', substr($record[1], 257, 23));
+        $this->assertSame('00001', substr($record[1], 280, 5));
+        $this->assertSame('000000001000000000', substr($record[2], 15, 18));
+        $this->assertSame('CRP26_BNCGNN70A01F205K_5_annullamento.txt', $generatore->getNomeFileAnnullamento($richiesta));
+    }
+
+    public function testProtocolloNonValido(): void
+    {
+        $this->assertNull(RichiestaPrecompilata::normalizzaProtocollo('123'));
     }
 }

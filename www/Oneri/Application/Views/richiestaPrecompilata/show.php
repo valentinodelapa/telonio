@@ -1,6 +1,7 @@
 <?php
 
 use Deleghe\Application\HelperClasses\Importo;
+use Oneri\Application\Enumerations\StatoRichiesta;
 use Telonio\Application\HelperClasses\Html;
 use Telonio\Application\HelperClasses\Layout;
 
@@ -110,12 +111,18 @@ require Layout::percorso('header');
     <?php if ($modificabile): ?>
         <form method="post" action="/richiesta-precompilata/inviata/richiesta/<?= Html::e($id) ?>" class="d-flex gap-2">
             <?= $campoCsrf ?>
-            <input type="text" class="form-control" name="protocollo" placeholder="<?= Html::e($campi['protocollo']) ?>" aria-label="<?= Html::e($campi['protocollo']) ?>" maxlength="17" inputmode="numeric">
+            <input type="text" class="form-control" name="protocollo" placeholder="<?= Html::e($segnapostoProtocollo) ?>" aria-label="<?= Html::e($campi['protocollo']) ?>" maxlength="30">
             <button type="submit" class="btn btn-outline-success text-nowrap"><i class="bi bi-check2-circle me-1"></i><?= Html::e($azioni['segnaInviata']) ?></button>
         </form>
         <form method="post" action="/richiesta-precompilata/delete/richiesta/<?= Html::e($id) ?>" class="ms-auto" data-conferma="<?= Html::e($confermaElimina) ?>"><?= $campoCsrf ?><button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i><?= Html::e($azioni['elimina']) ?></button></form>
     <?php else: ?>
         <form method="post" action="/richiesta-precompilata/riporta-bozza/richiesta/<?= Html::e($id) ?>"><?= $campoCsrf ?><button type="submit" class="btn btn-outline-secondary"><i class="bi bi-arrow-counterclockwise me-1"></i><?= Html::e($azioni['riportaBozza']) ?></button></form>
+        <?php if ($richiesta->isAnnullabile()): ?>
+            <a href="/richiesta-precompilata/annullamento/richiesta/<?= Html::e($id) ?>" class="btn btn-outline-danger ms-auto"><i class="bi bi-file-earmark-x me-1"></i><?= Html::e($azioni['fileAnnullamento']) ?></a>
+            <form method="post" action="/richiesta-precompilata/annullata/richiesta/<?= Html::e($id) ?>" data-conferma="<?= Html::e($confermaAnnullata) ?>"><?= $campoCsrf ?><button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle me-1"></i><?= Html::e($azioni['segnaAnnullata']) ?></button></form>
+        <?php elseif ($richiesta->stato === StatoRichiesta::inviata): ?>
+            <span class="small text-body-secondary align-self-center"><?= Html::e($senzaProgressivo) ?></span>
+        <?php endif; ?>
     <?php endif; ?>
 </div>
 <?php require Layout::percorso('footer'); ?>

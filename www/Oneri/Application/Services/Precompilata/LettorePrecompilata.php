@@ -29,6 +29,8 @@ class LettorePrecompilata
     ];
     private const CAMPO_ASSEGNO_CONIUGE = 'RP022002';
     private const PREFISSO_FORNITURA = '/^(P73|PPZ)(\d{2})$/';
+    private const ESTENSIONI_NELLO_ZIP = ['xml', 'p7m'];
+    private const INIZIO_DER = "\x30";
 
     public function leggi(string $contenuto): array
     {
@@ -41,30 +43,69 @@ class LettorePrecompilata
 
     private function estraiXml(string $contenuto): array
     {
-        if (str_starts_with($contenuto, "PK\x03\x04") === false) {
-            return [$contenuto];
+        if (str_starts_with($contenuto, "PK\x03\x04")) {
+            return $this->estraiDaZip($contenuto);
         }
+        $firmato = self::firmaCms($contenuto);
+        if ($firmato !== null) {
+            return $this->estraiXml($this->estraiContenutoFirmato($firmato));
+        }
+        return [$contenuto];
+    }
+
+    private function estraiDaZip(string $contenuto): array
+    {
         $file = tempnam(sys_get_temp_dir(), 'p73');
         file_put_contents($file, $contenuto);
         $archivio = new \ZipArchive();
-        try {
-            if ($archivio->open($file) !== true) {
-                throw new \UnexpectedValueException('Archivio ZIP non leggibile.');
-            }
-            $documenti = [];
-            for ($indice = 0; $indice < $archivio->numFiles; $indice++) {
-                if (strtolower(pathinfo((string) $archivio->getNameIndex($indice), PATHINFO_EXTENSION)) === 'xml') {
-                    $documenti[] = (string) $archivio->getFromIndex($indice);
-                }
-            }
-            $archivio->close();
-        } finally {
+        if ($archivio->open($file) !== true) {
             unlink($file);
+            throw new \UnexpectedValueException('Archivio ZIP non leggibile.');
+        }
+        $voci = [];
+        for ($indice = 0; $indice < $archivio->numFiles; $indice++) {
+            if (in_array(strtolower(pathinfo((string) $archivio->getNameIndex($indice), PATHINFO_EXTENSION)), self::ESTENSIONI_NELLO_ZIP, true)) {
+                $voci[] = (string) $archivio->getFromIndex($indice);
+            }
+        }
+        $archivio->close();
+        unlink($file);
+        $documenti = [];
+        foreach ($voci as $voce) {
+            array_push($documenti, ...$this->estraiXml($voce));
         }
         if (count($documenti) === 0) {
             throw new \UnexpectedValueException('L\'archivio ZIP non contiene file XML.');
         }
         return $documenti;
+    }
+
+    private static function firmaCms(string $contenuto): ?string
+    {
+        if (str_starts_with(ltrim($contenuto, "\xEF\xBB\xBF \t\r\n"), '<')) {
+            return null;
+        }
+        if (str_starts_with($contenuto, self::INIZIO_DER)) {
+            return $contenuto;
+        }
+        $decodificato = base64_decode(preg_replace('/\s+/', '', $contenuto), true);
+        return (is_string($decodificato) && str_starts_with($decodificato, self::INIZIO_DER)) ? $decodificato : null;
+    }
+
+    private function estraiContenutoFirmato(string $firmato): string
+    {
+        $ingresso = tempnam(sys_get_temp_dir(), 'p7m');
+        $uscita = tempnam(sys_get_temp_dir(), 'xml');
+        file_put_contents($ingresso, $firmato);
+        try {
+            if (openssl_cms_verify($ingresso, OPENSSL_CMS_NOVERIFY | OPENSSL_CMS_BINARY, null, [], null, $uscita, null, null, OPENSSL_ENCODING_DER) === false) {
+                throw new \UnexpectedValueException('File firmato (.p7m) non leggibile.');
+            }
+            return (string) file_get_contents($uscita);
+        } finally {
+            unlink($ingresso);
+            unlink($uscita);
+        }
     }
 
     private function leggiFornitura(string $xml): array

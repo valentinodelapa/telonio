@@ -31,7 +31,8 @@ I totali alimentano i quadri E del 730 e RP del Redditi PF del modulo
    da consegnare. Registrando una spesa del tipo e del familiare di un
    documento aperto, il documento risulta consegnato.
 5. **Importa precompilata** (`/precompilata/importa`): il file ricevuto
-   dall'Agenzia (XML o ZIP, anche con più contribuenti) registra per ogni
+   dall'Agenzia (XML, ZIP o file firmato `.p7m`, anche con più
+   contribuenti) registra per ogni
    contribuente dello studio gli importi del quadro E; la pagina di
    confronto mostra per tipo di spesa precompilata, archivio, integrato e
    differenza, e "Integra" registra la differenza positiva come spesa
@@ -110,7 +111,10 @@ dichiarazione restano e le differenze sono segnalate.
 
 ## Precompilata
 
-`LettorePrecompilata` legge la fornitura P73 (codice fornitura P73 o PPZ
+`LettorePrecompilata` legge la fornitura P73 anche firmata digitalmente
+(CAdES, `.p7m` in DER o in base64, da solo o nell'archivio ZIP): estrae
+il contenuto firmato con le funzioni CMS di OpenSSL, senza verificare la
+catena dei certificati (codice fornitura P73 o PPZ
 dell'anno della dichiarazione: l'anno d'imposta è il precedente): per
 ogni contribuente l'esito della richiesta e gli importi del quadro E del
 primo modulo e dei moduli successivi. I campi non riconosciuti sono
@@ -136,6 +140,14 @@ di riscontro sono ripresi dalla dichiarazione dell'anno precedente in
 l'interfaccia `FonteDichiarazionePrecedente` è implementata dalla classe
 `<Modulo>\Application\Services\DichiarazionePrecedente` dei moduli
 registrati. I CAF possono chiedere solo il 730.
+
+Segnando la richiesta come inviata si indica il protocollo telematico
+della ricevuta (17 cifre e progressivo di 6 cifre). Finché l'Agenzia non
+ha avviato l'elaborazione, la richiesta si annulla trasmettendo il "File
+di annullamento" (record A, B con il protocollo e il progressivo della
+richiesta da annullare, Z; specifiche, par. 2.5.3) e poi segnandola come
+annullata; riportandola in bozza la si può correggere e trasmettere di
+nuovo.
 
 ## Scadenzario dello studio
 
@@ -174,6 +186,4 @@ dello studio dell'utente. I tipi di spesa sono comuni.
 
 ## Da completare
 
-- File firmati `.p7m` della precompilata (oggi XML e ZIP).
-- Annullamento di una richiesta già trasmessa tramite protocollo.
 - Portale del cliente per il caricamento dei documenti.

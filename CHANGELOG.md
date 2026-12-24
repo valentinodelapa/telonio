@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.52.0-alpha] - 2026-12-24 - Precompilata Firmata e Annullamento delle Richieste
+
+Versioni dei moduli: `Oneri` 0.2.0; gli altri invariati.
+
+**Aggiornamento**: nessuna modifica al database, nessun passo manuale.
+
+### ✨ Nuove Funzionalità
+
+#### `Oneri` 0.2.0 — precompilata firmata e annullamento della richiesta
+
+- **Precompilata firmata**: l'importazione accetta anche i file firmati digitalmente (`.p7m` CAdES, in binario o in base64), da soli o dentro l'archivio ZIP: il contenuto firmato si estrae con OpenSSL senza verificare la catena dei certificati.
+- **Annullamento della richiesta**: segnando la richiesta come inviata si indica il protocollo telematico completo (17 cifre e progressivo di 6 cifre, es. `26042012345678901-000001`); un protocollo con un numero di cifre diverso viene rifiutato. Per una richiesta inviata e non ancora elaborata dall'Agenzia si scarica il file di annullamento (record A, B con il protocollo della richiesta da annullare e Z, specifiche par. 2.5.3) e la si segna come annullata; riportata in bozza, la richiesta si può correggere e trasmettere di nuovo. Demo: la richiesta di Mario Rossi ha il protocollo con il progressivo.
+
 ## [0.51.0-alpha] - 2026-12-23 - Oneri e Spese dei Contribuenti
 
 Versioni dei moduli: `Oneri` 0.1.0 (nuovo), `Telonio` 0.13.0, `Dichiarativi` 0.27.0; gli altri invariati.

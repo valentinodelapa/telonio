@@ -221,6 +221,37 @@ class ControllersTest extends OneriTestCase
         $this->assertSame('richiesta-precompilata/index', $cattura->redirectUrl);
     }
 
+    public function testAnnullamentoDellaRichiesta(): void
+    {
+        $cattura = $this->catturaRenderERouter();
+        $this->rispondi();
+        $richiesta = $this->creaRichiesta();
+        $richiesta->cellulare = '3331234567';
+        $controller = new RichiestaPrecompilataController($this->dataMapper);
+
+        $controller->inviata($this->creaRequest(['protocollo' => '123']), $richiesta);
+        $this->assertSame(StatoRichiesta::bozza, $richiesta->stato);
+        $this->assertSame('warning', array_last($this->messaggi())['tipo']);
+
+        $controller->inviata($this->creaRequest(['protocollo' => '26042012345678901']), $richiesta);
+        $controller->annullamento($richiesta);
+        $this->assertSame('danger', array_last($this->messaggi())['tipo']);
+        $controller->annullata($this->creaRequest(), $richiesta);
+        $this->assertSame(StatoRichiesta::inviata, $richiesta->stato);
+
+        $controller->riportaBozza($this->creaRequest(), $richiesta);
+        $controller->inviata($this->creaRequest(['protocollo' => '26042012345678901-000001']), $richiesta);
+        $this->assertTrue($richiesta->isAnnullabile());
+        $controller->annullamento($richiesta);
+        $this->assertSame('commonParts/scarica', $cattura->vista);
+        $this->assertStringEndsWith('_annullamento.txt', $cattura->vars['nomeFile']);
+        $this->assertSame(3 * 1900, strlen($cattura->vars['contenuto']));
+
+        $controller->annullata($this->creaRequest(), $richiesta);
+        $this->assertSame(StatoRichiesta::annullata, $richiesta->stato);
+        $this->assertFalse($richiesta->isModificabile());
+    }
+
     public function testRichiestaDiAltroStudioNonAutorizzata(): void
     {
         $this->catturaRenderERouter();

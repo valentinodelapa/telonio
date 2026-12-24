@@ -9,6 +9,7 @@ class LettorePrecompilataTest extends TestCase
 {
 
     private const FILE = __DIR__ . '/Fixtures/precompilata-p73.xml';
+    private const FILE_FIRMATO = __DIR__ . '/Fixtures/precompilata-p73.xml.p7m';
 
     public function testLeggeIlQuadroEDiOgniContribuente(): void
     {
@@ -35,6 +36,34 @@ class LettorePrecompilataTest extends TestCase
         $documenti = (new LettorePrecompilata())->leggi((string) file_get_contents($file));
         unlink($file);
         $this->assertCount(2, $documenti);
+    }
+
+    public function testFileFirmatoInDerEInBase64(): void
+    {
+        $firmato = (string) file_get_contents(self::FILE_FIRMATO);
+        $lettore = new LettorePrecompilata();
+        $this->assertSame('RSSMRA80A01H501U', $lettore->leggi($firmato)[0]['codiceFiscale']);
+        $this->assertCount(2, $lettore->leggi(chunk_split(base64_encode($firmato), 76)));
+    }
+
+    public function testFileFirmatoNellArchivioZip(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'zip');
+        $archivio = new \ZipArchive();
+        $archivio->open($file, \ZipArchive::OVERWRITE);
+        $archivio->addFromString('fornitura.xml.p7m', (string) file_get_contents(self::FILE_FIRMATO));
+        $archivio->addFromString('leggimi.txt', 'non letto');
+        $archivio->close();
+        $documenti = (new LettorePrecompilata())->leggi((string) file_get_contents($file));
+        unlink($file);
+        $this->assertCount(2, $documenti);
+    }
+
+    public function testFileFirmatoDanneggiato(): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        $this->expectExceptionMessage('.p7m');
+        (new LettorePrecompilata())->leggi(substr((string) file_get_contents(self::FILE_FIRMATO), 0, 300));
     }
 
     public function testFileNonRiconosciuto(): void
